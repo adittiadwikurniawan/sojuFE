@@ -215,8 +215,8 @@ void main() {
     expect(find.text('Aktivitas'), findsOneWidget);
     expect(find.text('Alat Cepat'), findsNothing);
     expect(find.byType(BukuDapurBottomNavBar), findsOneWidget);
-    expect(find.byKey(const Key('bottom_glass_overlay')), findsOneWidget);
-    expect(find.byKey(const Key('bottom_nav_glass')), findsOneWidget);
+    expect(find.byKey(const Key('bottom_glass_overlay')), findsNothing);
+    expect(find.byKey(const Key('bottom_nav_glass')), findsNothing);
   });
 
   testWidgets('tombol kembali audit membuka Beranda saat tanpa riwayat', (
@@ -337,7 +337,7 @@ void main() {
     expect(find.byType(BukuDapurBottomNavBar), findsNothing);
   });
 
-  testWidgets('tombol tambah Analytics membuka popup tanpa pindah rute', (
+  testWidgets('tombol unduh spreadsheet Analytics tersedia tanpa pindah rute', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
@@ -353,25 +353,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AnalyticsTopBar),
-        matching: find.byIcon(Icons.add),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FreeTableCategoryScreen), findsOneWidget);
-    expect(
-      find.text('Atur pos pembukuan pemasukan & custom field'),
-      findsOneWidget,
-    );
-    expect(router.state.uri.path, AppRoutes.analytics);
-
-    await tester.tap(find.byKey(const Key('free_table_save_button')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FreeTableCategoryScreen), findsNothing);
+    expect(find.byKey(const Key('analytics_top_export')), findsOneWidget);
     expect(router.state.uri.path, AppRoutes.analytics);
   });
 
@@ -551,8 +533,8 @@ void main() {
     final Finder nav = find.byType(BukuDapurBottomNavBar);
     final Scaffold shell = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(shell.backgroundColor, SojuColors.homeBackground);
-    expect(shell.extendBody, isTrue);
-    expect(find.byKey(const Key('bottom_glass_overlay')), findsOneWidget);
+    expect(shell.extendBody, isFalse);
+    expect(find.byKey(const Key('bottom_glass_overlay')), findsNothing);
     expect(tester.getSize(nav).height, lessThan(200));
     expect(
       tester.getSize(find.byType(DashboardScreen)).height,

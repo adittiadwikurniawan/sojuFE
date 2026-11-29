@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/services/notification_service.dart';
 import '../../core/themes/app_typography.dart';
 import '../../core/themes/soju_colors.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
@@ -198,6 +199,13 @@ class _QuickManualEntrySheetState extends State<QuickManualEntrySheet> {
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
+
+    // Picu notifikasi push sistem OS (Android/iOS)
+    NotificationService.instance.showNotification(
+      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      title: 'Kas Tercatat: $typeLabel',
+      body: 'Rp ${_formatNumber(amount)} • $category${note.isNotEmpty ? ' ($note)' : ''}',
+    );
 
     messenger.showSnackBar(
       SnackBar(

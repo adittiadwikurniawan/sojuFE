@@ -33,6 +33,15 @@ class _FakeDashboardDataSource implements DashboardDataSource {
           'tanggal': '2026-11-20',
           'pemasukan': 200000,
           'pengeluaran': 50000,
+          'transaksi': <Map<String, Object?>>[
+            <String, Object?>{
+              'id': 1,
+              'jenis': 'Penjualan Sosis Solo',
+              'arah': 'PEMASUKAN',
+              'nominal': 200000,
+              'detail': 'Penjualan Sosis Solo',
+            },
+          ],
         },
       ],
     };

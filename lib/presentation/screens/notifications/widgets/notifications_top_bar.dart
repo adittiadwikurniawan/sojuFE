@@ -16,6 +16,7 @@ class NotificationsTopBar extends StatelessWidget {
     required this.scale,
     required this.topInset,
     this.onBack,
+    this.onTestNotification,
   });
 
   final double scale;
@@ -24,6 +25,7 @@ class NotificationsTopBar extends StatelessWidget {
   final double topInset;
 
   final VoidCallback? onBack;
+  final VoidCallback? onTestNotification;
 
   @override
   Widget build(BuildContext context) {
@@ -72,8 +74,23 @@ class NotificationsTopBar extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                // Spasi simetris agar judul tetap di tengah.
-                SizedBox(width: 49 * scale),
+                GestureDetector(
+                  key: const Key('test_push_notification_btn'),
+                  onTap: onTestNotification,
+                  child: Container(
+                    width: 49 * scale,
+                    height: 49 * scale,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEFF6FF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_rounded,
+                      size: 20 * scale,
+                      color: SojuColors.primary,
+                    ),
+                  ),
+                ),
               ],
             ),
             Text(

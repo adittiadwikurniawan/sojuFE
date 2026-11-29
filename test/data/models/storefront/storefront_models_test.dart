@@ -38,14 +38,14 @@ void main() {
       expect(url, 'http://localhost:4000/uploads/tteokbokki.jpg');
     });
 
-    test('falls back to BLOB endpoint /api/public/products/:id/image', () {
+    test('returns null when gambar and gambarUrl are absent to prevent 404 console errors', () {
       final String? url = resolveProductImageUrl(
         id: 15,
         origin: origin,
         gambarUrl: null,
         gambar: null,
       );
-      expect(url, 'http://localhost:4000/api/public/products/15/image');
+      expect(url, isNull);
     });
 
     test('returns null when id <= 0 and no image specified', () {

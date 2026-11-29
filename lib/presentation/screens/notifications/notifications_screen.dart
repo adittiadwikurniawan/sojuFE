@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/services/notification_service.dart';
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
 import '../../widgets/role_badge_pill.dart';
@@ -89,6 +90,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _showSnack('Rekonsiliasi kas belum tersambung ke API.');
   }
 
+  void _triggerTestNotification() {
+    NotificationService.instance.showNotification(
+      id: 999,
+      title: 'Pesanan Masuk (Web Customer)',
+      body: 'Pesanan #ORD-9821 baru saja dibuat oleh Budi Santoso (Rp 85.000 via QRIS).',
+    );
+    _showSnack('Notifikasi sistem push berhasil dipicu!');
+  }
+
   void _handleAction(
     AppNotificationData notification,
     NotificationActionData action,
@@ -148,6 +158,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       scale: scale,
                       topInset: topInset,
                       onBack: widget.onBack,
+                      onTestNotification: _triggerTestNotification,
                     ),
                     Expanded(
                       child: SingleChildScrollView(
