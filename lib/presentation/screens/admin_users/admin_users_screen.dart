@@ -1277,6 +1277,7 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
   AdminUserRole _selectedRole = AdminUserRole.admin;
   bool _sendInvite = false;
   bool _submitting = false;
+  bool _obscurePassword = true;
   String? _errorText;
 
   static final RegExp _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
@@ -1440,13 +1441,25 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
               TextFormField(
                 key: const Key('create_user_password_field'),
                 controller: _passwordController,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   labelText: _sendInvite
                       ? 'Password Awal (Opsional)'
                       : 'Password Awal',
                   hintText: 'Minimal 8 karakter',
                   border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    key: const Key('create_user_password_visibility_toggle'),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: SojuColors.inkMuted,
+                      size: 20,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
                 ),
                 validator: (String? value) {
                   final String raw = value ?? '';
