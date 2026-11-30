@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
 import '../../domain/entities/auth_session_entity.dart';
+import '../../domain/entities/profile_entity.dart';
 import '../../presentation/providers/auth/auth_controller.dart';
 import '../../presentation/providers/free_tables/free_table_category_controller.dart';
 import '../../presentation/providers/profile/change_password_controller.dart';
@@ -683,6 +685,21 @@ abstract final class AppRouter {
                 updateProfile: DataProviders.updateProfile(),
                 updateProfilePhoto: DataProviders.updateProfilePhoto(),
               ),
+              onPickPhoto: () async {
+                try {
+                  final ImagePicker picker = ImagePicker();
+                  final XFile? file = await picker.pickImage(
+                    source: ImageSource.gallery,
+                    maxWidth: 1024,
+                    maxHeight: 1024,
+                    imageQuality: 85,
+                  );
+                  if (file == null) return null;
+                  return ProfilePhotoDraft(imageUrl: file.path);
+                } catch (_) {
+                  return null;
+                }
+              },
             );
           },
         ),

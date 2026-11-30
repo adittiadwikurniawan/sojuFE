@@ -173,8 +173,7 @@ class _ProfileAccountScreenState extends State<ProfileAccountScreen> {
               Text(
                 hasRealPicker
                     ? 'Pilih foto baru untuk profil Anda.'
-                    : 'Mode demo: gunakan foto contoh atau hapus foto. '
-                        'Pemilih galeri dapat dihubungkan lewat API.',
+                    : 'Pilih foto profil atau gunakan foto standar.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTypography.family,

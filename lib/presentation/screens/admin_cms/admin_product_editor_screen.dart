@@ -995,13 +995,13 @@ class _AdminProductEditorScreenState extends State<AdminProductEditorScreen> {
               ),
             ),
           ] else ...<Widget>[
-            const _FieldLabel('URL Gambar (S3 / HTTPS)'),
+            const _FieldLabel('URL Gambar Eksternal (Opsional)'),
             const SizedBox(height: 6),
             TextField(
               key: const Key('admin_product_image_field'),
               controller: _imgCtrl,
               onChanged: (_) => setState(() {}),
-              decoration: _inputDecoration('https://cdn.soju.id/menu.jpg'),
+              decoration: _inputDecoration('https://... (kosongkan bila unggah dari galeri)'),
             ),
             const SizedBox(height: 12),
             Container(
@@ -1011,7 +1011,7 @@ class _AdminProductEditorScreenState extends State<AdminProductEditorScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Text(
-                'Jika URL gambar dikosongkan, etalase pelanggan otomatis menggunakan fallback gambar BLOB dari server (/api/public/products/:id/image).',
+                'Jika dikosongkan, etalase pelanggan otomatis menggunakan foto produk yang diunggah langsung ke penyimpanan Cloud.',
                 style: TextStyle(
                   fontFamily: AppTypography.family,
                   fontSize: 12.5,
