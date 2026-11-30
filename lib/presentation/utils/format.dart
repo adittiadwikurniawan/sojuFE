@@ -173,18 +173,21 @@ String formatDateRange(DateTimeRange range) {
 
 /// `DateTime(2026, 10, 31)` → `31 Okt`.
 String formatDayMonth(DateTime date) {
-  return '${date.day} ${_monthShortNames[date.month - 1]}';
+  final DateTime local = date.toLocal();
+  return '${local.day} ${_monthShortNames[local.month - 1]}';
 }
 
 /// `DateTime(2026, 10, 31)` → `Sabtu, 31 Okt`.
 String formatWeekdayDate(DateTime date) {
-  return '${weekdayName(date)}, ${formatDayMonth(date)}';
+  final DateTime local = date.toLocal();
+  return '${weekdayName(local)}, ${formatDayMonth(local)}';
 }
 
 /// Jam 24 jam dengan nol di depan: `DateTime(2026, 10, 31, 9, 5)` → `09:05`.
 String formatClock(DateTime time) {
-  final String hour = time.hour.toString().padLeft(2, '0');
-  final String minute = time.minute.toString().padLeft(2, '0');
+  final DateTime local = time.toLocal();
+  final String hour = local.hour.toString().padLeft(2, '0');
+  final String minute = local.minute.toString().padLeft(2, '0');
   return '$hour:$minute';
 }
 
