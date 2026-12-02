@@ -673,36 +673,6 @@ class _AiDraftEditDialogState extends State<_AiDraftEditDialog> {
                           }
                         },
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                _label('Debit (opsional)'),
-                                TextField(
-                                  controller: _debitCtrl,
-                                  decoration: _dec('Kas Tunai'),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                _label('Kredit (opsional)'),
-                                TextField(
-                                  controller: _kreditCtrl,
-                                  decoration: _dec('Pendapatan'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                     if (_errorMessage != null) ...<Widget>[
                       const SizedBox(height: 12),
