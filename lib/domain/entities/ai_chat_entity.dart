@@ -34,7 +34,7 @@ enum AiRoutePath {
       case AiRoutePath.vectorRag:
         return 'Basis Pengetahuan';
       case AiRoutePath.actionDraft:
-        return 'Draft Transaksi';
+        return 'Draf Aksi';
       case AiRoutePath.refusal:
         return 'Di Luar Dokumen';
       case AiRoutePath.unknown:
@@ -107,7 +107,7 @@ class AiCitation {
   String get sourceTypeLabel {
     switch (sourceType.toUpperCase()) {
       case 'SQL_TOOL':
-        return 'Data SQL';
+        return 'Data Pembukuan';
       case 'SOP':
         return 'SOP';
       case 'FAQ':
@@ -118,7 +118,7 @@ class AiCitation {
       case 'PRODUCT':
         return 'Produk';
       case 'CMS':
-        return 'CMS';
+        return 'Info Toko';
       default:
         return sourceType.isEmpty ? 'Dokumen' : sourceType;
     }

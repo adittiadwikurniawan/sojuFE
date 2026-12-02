@@ -322,6 +322,35 @@ class AiChatController extends ChangeNotifier {
     return succeeded;
   }
 
+  /// Memperbarui isi draft aksi di percakapan aktif (setelah dilengkapi lewat popup modal).
+  void updateDraft(AiActionDraft updatedDraft) {
+    final List<AiMessage> nextMessages = _state.messages.map((AiMessage msg) {
+      if (msg.actions.isEmpty) return msg;
+      final bool hasMatch =
+          msg.actions.any((AiActionDraft a) => a.id == updatedDraft.id);
+      if (!hasMatch) return msg;
+      return AiMessage(
+        id: msg.id,
+        conversationId: msg.conversationId,
+        author: msg.author,
+        content: msg.content,
+        routePath: msg.routePath,
+        citations: msg.citations,
+        actions: msg.actions
+            .map((AiActionDraft a) => a.id == updatedDraft.id ? updatedDraft : a)
+            .toList(growable: false),
+        createdAt: msg.createdAt,
+      );
+    }).toList(growable: false);
+
+    _updateState(
+      _state.copyWith(
+        messages: List<AiMessage>.unmodifiable(nextMessages),
+        conversationError: null,
+      ),
+    );
+  }
+
   /// Mengonfirmasi draft transaksi secara eksplisit ke `POST /api/v1/transactions`.
   Future<Result<AiConfirmedTransaction>> confirmDraft(
     AiActionDraft draft,

@@ -224,7 +224,7 @@ class _ChatConversationViewState extends State<ChatConversationView> {
         _AiIdentity(
           scale: widget.scale,
           name: 'Soju AI',
-          tagline: 'Asisten Hybrid RAG',
+          tagline: 'Asisten Pintar SOJU',
         ),
         SizedBox(height: 5 * widget.scale),
         Container(
@@ -265,7 +265,7 @@ class _ChatConversationViewState extends State<ChatConversationView> {
         _AiIdentity(
           scale: widget.scale,
           name: 'Soju AI',
-          tagline: 'Asisten Hybrid RAG',
+          tagline: 'Asisten Pintar SOJU',
         ),
         SizedBox(height: 5 * widget.scale),
         Container(
@@ -373,7 +373,7 @@ class _ChatConversationViewState extends State<ChatConversationView> {
           _AiIdentity(
             scale: widget.scale,
             name: 'Soju AI',
-            tagline: 'Asisten Hybrid RAG',
+            tagline: 'Asisten Pintar SOJU',
             routePath: message.routePath,
             timeLabel: timeLabel,
           ),
@@ -437,6 +437,8 @@ class _ChatConversationViewState extends State<ChatConversationView> {
     final String arah = (action.payload['arah'] ?? '').toString().toUpperCase();
     final bool isExpense =
         action.intent.toUpperCase() == 'PEMBELIAN' || arah == 'PENGELUARAN';
+    final bool isProductDraft = action.type.toUpperCase() == 'CREATE_PRODUCT' ||
+        action.endpoint.trim() == '/api/v1/products';
 
     return ChatDraftCard(
       key: Key('ai_draft_card_${action.id}'),
@@ -445,6 +447,7 @@ class _ChatConversationViewState extends State<ChatConversationView> {
       summaryRows: action.summaryRows,
       totalAmountOverride: action.totalAmount,
       isExpense: isExpense,
+      isProductDraft: isProductDraft,
       isConfirming: isConfirming,
       isConfirmed: confirmed != null,
       confirmedCode: confirmed?.code,
@@ -698,22 +701,16 @@ class _CitationChip extends StatelessWidget {
   final AiCitation citation;
   final VoidCallback? onTap;
 
-  String _cleanTag(String raw) {
-    final String stripped = raw.replaceAll(RegExp(r'[\[\]]'), '').trim();
-    return stripped.isEmpty ? 'DATA' : stripped;
-  }
-
   String _cleanTitle(String raw) {
     return raw.replaceAll(RegExp(r'\s*\(Prisma\)', caseSensitive: false), '').trim();
   }
 
   @override
   Widget build(BuildContext context) {
-    final String tag = _cleanTag(citation.chipLabel);
     final String title = _cleanTitle(citation.title);
     return Semantics(
       button: true,
-      label: 'Lihat sumber $tag $title',
+      label: 'Lihat sumber $title',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(100 * scale),
@@ -740,7 +737,7 @@ class _CitationChip extends StatelessWidget {
               SizedBox(width: 5 * scale),
               Flexible(
                 child: Text(
-                  '$tag • $title',
+                  title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

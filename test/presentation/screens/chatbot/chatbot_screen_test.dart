@@ -262,7 +262,13 @@ void main() {
 
     expect(find.byKey(const Key('ai_citations_sheet')), findsOneWidget);
     expect(find.text('Sumber Referensi'), findsOneWidget);
-    expect(find.text('SOP Penanganan Komplain'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('ai_citations_sheet')),
+        matching: find.text('SOP Penanganan Komplain'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.textContaining('maksimal 15 menit sejak laporan diterima'),
       findsOneWidget,
@@ -290,7 +296,7 @@ void main() {
     expect(repo.confirmCallCount, 1);
     expect(find.text('Tersimpan'), findsWidgets);
     expect(
-      find.text('Transaksi berhasil disimpan (PJL077-54321).'),
+      find.text('Transaksi berhasil disimpan ke pembukuan.'),
       findsOneWidget,
     );
   });

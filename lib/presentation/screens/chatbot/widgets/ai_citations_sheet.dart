@@ -170,9 +170,9 @@ class _CitationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String? relevanceLabel = citation.score == null
-        ? null
-        : 'Relevansi ${(citation.score! * 100).clamp(0, 100).round()}%';
+    final String cleanTitle = citation.title
+        .replaceAll(RegExp(r'\s*\(Prisma\)', caseSensitive: false), '')
+        .trim();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -190,24 +190,7 @@ class _CitationCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: SojuColors.primary,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Text(
-                  citation.chipLabel,
-                  style: const TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: SojuColors.surface,
                   borderRadius: BorderRadius.circular(100),
@@ -219,26 +202,15 @@ class _CitationCard extends StatelessWidget {
                     fontFamily: AppTypography.family,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: SojuColors.analyticsLabel,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (relevanceLabel != null)
-                Text(
-                  relevanceLabel,
-                  style: const TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
                     color: SojuColors.badgeBlue,
                   ),
                 ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
-            citation.title,
+            cleanTitle,
             style: const TextStyle(
               fontFamily: AppTypography.family,
               fontSize: 14,
@@ -257,19 +229,6 @@ class _CitationCard extends StatelessWidget {
               color: SojuColors.analyticsLabel,
             ),
           ),
-          if (citation.sourceRef != null &&
-              citation.sourceRef!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              'Referensi: ${citation.sourceRef}',
-              style: const TextStyle(
-                fontFamily: AppTypography.family,
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: SojuColors.analyticsMuted,
-              ),
-            ),
-          ],
         ],
       ),
     );

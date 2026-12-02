@@ -5,6 +5,7 @@ import '../../../../core/themes/soju_colors.dart';
 import '../../../../domain/entities/ai_chat_entity.dart';
 import '../../../utils/format.dart';
 import '../models/chat_draft.dart';
+import 'ai_draft_edit_dialog.dart';
 
 /// Kartu draft pencatatan di dalam percakapan (komponen `546:4098`).
 ///
@@ -26,6 +27,7 @@ class ChatDraftCard extends StatelessWidget {
     this.summaryRows = const <AiDraftSummaryRow>[],
     this.totalAmountOverride,
     this.isExpense = false,
+    this.isProductDraft = false,
     this.missingFields = const <String>[],
   });
 
@@ -40,6 +42,7 @@ class ChatDraftCard extends StatelessWidget {
   final List<AiDraftSummaryRow> summaryRows;
   final int? totalAmountOverride;
   final bool isExpense;
+  final bool isProductDraft;
   final List<String> missingFields;
 
   int get _effectiveTotal =>
@@ -127,8 +130,8 @@ class ChatDraftCard extends StatelessWidget {
                 border: Border.all(color: SojuColors.demoBorder),
               ),
               child: Text(
-                'Data belum lengkap: ${missingFields.join(', ')}. '
-                'Lengkapi detail lewat chat sebelum menyimpan.',
+                'Data belum lengkap: ${missingFields.map(humanizeAiDraftField).join(', ')}. '
+                'Klik Lengkapi Draf untuk mengisi langsung lewat formulir.',
                 style: TextStyle(
                   fontFamily: AppTypography.family,
                   fontSize: 9.5 * scale,
@@ -144,9 +147,9 @@ class ChatDraftCard extends StatelessWidget {
           SizedBox(height: 8 * scale),
           Text(
             isConfirmed
-                ? (confirmedCode != null && confirmedCode!.isNotEmpty
-                    ? 'Transaksi tersimpan ke pembukuan ($confirmedCode).'
-                    : 'Transaksi sudah tersimpan ke pembukuan.')
+                ? (isProductDraft
+                    ? 'Produk berhasil tersimpan ke katalog.'
+                    : 'Transaksi berhasil tersimpan ke pembukuan.')
                 : draft.note,
             style: TextStyle(
               fontFamily: AppTypography.family,
@@ -465,7 +468,7 @@ class ChatDraftCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(100 * scale),
                 ),
                 child: Text(
-                  draft.correctLabel,
+                  !canConfirm ? 'Lengkapi Draf' : draft.correctLabel,
                   style: TextStyle(
                     fontFamily: AppTypography.family,
                     fontSize: 10.5 * scale,

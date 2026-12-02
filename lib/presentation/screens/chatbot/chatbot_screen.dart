@@ -12,6 +12,7 @@ import '../../../domain/entities/auth_session_entity.dart';
 import '../../providers/ai/ai_chat_controller.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import 'widgets/ai_citations_sheet.dart';
+import 'widgets/ai_draft_edit_dialog.dart';
 import 'widgets/chat_conversation_view.dart';
 import 'widgets/chat_history_section.dart';
 import 'widgets/chat_quick_action_cards.dart';
@@ -52,11 +53,18 @@ class ChatbotScreen extends StatefulWidget {
   static const List<AiQuickActionItem> quickActions = <AiQuickActionItem>[
     AiQuickActionItem(
       title: 'Catat Penjualan',
-      description: 'Buat draft transaksi penjualan cepat lewat chat AI.',
+      description: 'Buat draf transaksi penjualan cepat lewat chat AI.',
       ctaLabel: 'Catat Sales',
       icon: Icons.account_balance_wallet_outlined,
       prompt: 'Catat penjualan hari ini',
       primary: true,
+    ),
+    AiQuickActionItem(
+      title: 'Tambah Barang',
+      description: 'Siapkan draf produk baru lalu lengkapi lewat popup.',
+      ctaLabel: 'Tambah Menu',
+      icon: Icons.add_box_outlined,
+      prompt: 'tambah barang ',
     ),
     AiQuickActionItem(
       title: 'Ringkasan Omzet',
@@ -294,6 +302,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   }
 
   Future<void> _handleConfirmDraft(AiActionDraft draft) async {
+    final bool isProductDraft = draft.type.toUpperCase() == 'CREATE_PRODUCT' ||
+        draft.endpoint.trim() == '/api/v1/products';
     final Result<AiConfirmedTransaction> result =
         await _controller.confirmDraft(draft);
     if (!mounted) {
@@ -301,8 +311,11 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     }
     result.fold(
       onSuccess: (AiConfirmedTransaction tx) {
-        final String codeSuffix = tx.code.isEmpty ? '' : ' (${tx.code})';
-        _showSnack('Transaksi berhasil disimpan$codeSuffix.');
+        _showSnack(
+          isProductDraft
+              ? 'Produk berhasil ditambahkan ke katalog.'
+              : 'Transaksi berhasil disimpan ke pembukuan.',
+        );
       },
       onFailure: (AppFailure failure) {
         _showSnack(failure.message);
@@ -310,13 +323,33 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     );
   }
 
-  void _handleCorrectDraft(AiActionDraft draft) {
-    final String prefix = 'Koreksi draft ${draft.title}: ';
-    _composerController.text = prefix;
-    _composerController.selection = TextSelection.collapsed(
-      offset: prefix.length,
+  Future<void> _handleCorrectDraft(AiActionDraft draft) async {
+    final AiDraftEditResult? result = await showAiDraftEditDialog(
+      context,
+      draft: draft,
     );
-    _showSnack('Silakan ubah jumlah, harga, atau rincian lalu kirim pesan.');
+    if (result == null || !mounted) {
+      return;
+    }
+    if (result.action == AiDraftEditAction.fallbackChat) {
+      final String prefix = 'Koreksi draf ${draft.title}: ';
+      _composerController.text = prefix;
+      _composerController.selection = TextSelection.collapsed(
+        offset: prefix.length,
+      );
+      _showSnack('Silakan ubah jumlah, harga, atau rincian lalu kirim pesan.');
+      return;
+    }
+    final AiActionDraft? updated = result.updatedDraft;
+    if (updated == null) {
+      return;
+    }
+    _controller.updateDraft(updated);
+    if (result.action == AiDraftEditAction.applyAndConfirm) {
+      await _handleConfirmDraft(updated);
+    } else {
+      _showSnack('Draf diperbarui. Silakan cek lalu klik simpan.');
+    }
   }
 
   Future<void> _handleReindexTap() async {
