@@ -30,6 +30,7 @@ class CustomerCartController extends ChangeNotifier {
   String? _syncError;
   bool _isSyncing = false;
   bool _isStaleCartError = false;
+  bool _requiresLogin = false;
 
   CartStatus get status => _status;
   List<CartItem> get items => _items;
@@ -39,6 +40,9 @@ class CustomerCartController extends ChangeNotifier {
   /// Apakah galat muat keranjang disebabkan produk/varian basi (HTTP 400).
   bool get isStaleCartError => _isStaleCartError;
   bool get canClearStaleCart => _isStaleCartError;
+
+  /// Apakah aksi terakhir gagal karena belum masuk / sesi berakhir (HTTP 401).
+  bool get requiresLogin => _requiresLogin;
 
   /// Pesan galat saat memuat keranjang (state error penuh).
   String? get errorMessage => _errorMessage;
@@ -53,6 +57,7 @@ class CustomerCartController extends ChangeNotifier {
     _status = CartStatus.loading;
     _errorMessage = null;
     _isStaleCartError = false;
+    _requiresLogin = false;
     notifyListeners();
     final Result<List<CartItem>> result = await _getCart();
     result.fold(
@@ -60,11 +65,13 @@ class CustomerCartController extends ChangeNotifier {
         _status = CartStatus.error;
         _errorMessage = f.message;
         _isStaleCartError = f is ServerFailure && f.statusCode == 400;
+        _requiresLogin = f is UnauthorizedFailure;
       },
       onSuccess: (List<CartItem> items) {
         _items = List<CartItem>.unmodifiable(items);
         _status = CartStatus.ready;
         _isStaleCartError = false;
+        _requiresLogin = false;
       },
     );
     notifyListeners();
@@ -159,6 +166,7 @@ class CustomerCartController extends ChangeNotifier {
     _syncError = null;
     _isSyncing = false;
     _isStaleCartError = false;
+    _requiresLogin = false;
     notifyListeners();
   }
 
@@ -168,6 +176,7 @@ class CustomerCartController extends ChangeNotifier {
     _status = CartStatus.ready;
     _isSyncing = true;
     _syncError = null;
+    _requiresLogin = false;
     notifyListeners();
 
     final Result<int> result = await _saveCart(_items);
@@ -175,7 +184,9 @@ class CustomerCartController extends ChangeNotifier {
     final bool ok = result.isSuccess;
     if (!ok) {
       _items = previous;
-      _syncError = result.failureOrNull?.message ??
+      final AppFailure? failure = result.failureOrNull;
+      _requiresLogin = failure is UnauthorizedFailure;
+      _syncError = failure?.message ??
           'Gagal menyimpan keranjang. Coba lagi.';
     }
     notifyListeners();

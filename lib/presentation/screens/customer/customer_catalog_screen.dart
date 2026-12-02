@@ -24,6 +24,7 @@ class CustomerCatalogScreen extends StatefulWidget {
     this.catalogControllerFactory,
     this.cartControllerFactory,
     this.onOpenCart,
+    this.onRequireLogin,
   });
 
   final CustomerCatalogController? catalogController;
@@ -31,6 +32,7 @@ class CustomerCatalogScreen extends StatefulWidget {
   final CustomerCatalogController Function()? catalogControllerFactory;
   final CustomerCartController Function()? cartControllerFactory;
   final VoidCallback? onOpenCart;
+  final VoidCallback? onRequireLogin;
 
   @override
   State<CustomerCatalogScreen> createState() => _CustomerCatalogScreenState();
@@ -133,6 +135,19 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
       note: selection.note,
     );
     if (!mounted) return;
+    if (!ok && _cartController.requiresLogin && widget.onRequireLogin != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Silakan masuk terlebih dahulu untuk menambahkan pesanan ke keranjang.',
+            ),
+          ),
+        );
+      widget.onRequireLogin!.call();
+      return;
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

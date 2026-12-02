@@ -21,12 +21,14 @@ class CustomerCartScreen extends StatefulWidget {
     this.controllerFactory,
     this.onCheckout,
     this.onBrowseMenu,
+    this.onRequireLogin,
   });
 
   final CustomerCartController? controller;
   final CustomerCartController Function()? controllerFactory;
   final VoidCallback? onCheckout;
   final VoidCallback? onBrowseMenu;
+  final VoidCallback? onRequireLogin;
 
   @override
   State<CustomerCartScreen> createState() => _CustomerCartScreenState();
@@ -103,6 +105,17 @@ class _CustomerCartScreenState extends State<CustomerCartScreen> {
       );
     }
     if (c.status == CartStatus.error) {
+      if (c.requiresLogin && widget.onRequireLogin != null) {
+        return StorefrontStateView(
+          icon: Icons.lock_outline_rounded,
+          title: 'Masuk untuk melihat keranjang',
+          message:
+              'Silakan masuk ke akun pelanggan SOJU terlebih dahulu untuk menyimpan pesanan dan melanjutkan checkout.',
+          actionLabel: 'Masuk Sekarang',
+          actionKey: const Key('customer_cart_login'),
+          onAction: widget.onRequireLogin,
+        );
+      }
       return StorefrontStateView(
         icon: Icons.cloud_off_rounded,
         title: 'Keranjang gagal dimuat',

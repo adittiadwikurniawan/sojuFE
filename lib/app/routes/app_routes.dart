@@ -240,6 +240,18 @@ abstract final class AppRouter {
       }
     }
 
+    void redirectToLogin(BuildContext context) {
+      if (authController != null && authController.state.isAuthenticated) {
+        authController.logout().whenComplete(() {
+          if (context.mounted) {
+            context.go(AppRoutes.login);
+          }
+        });
+      } else {
+        context.go(AppRoutes.login);
+      }
+    }
+
     return GoRouter(
       initialLocation: initialLocation,
       refreshListenable: authController,
@@ -406,6 +418,7 @@ abstract final class AppRouter {
                 ),
                 cartController: effectiveCartController,
                 onOpenCart: () => context.go(AppRoutes.customerCart),
+                onRequireLogin: () => redirectToLogin(context),
               ),
             ),
             GoRoute(
@@ -415,6 +428,7 @@ abstract final class AppRouter {
                 controller: effectiveCartController,
                 onCheckout: () => context.push(AppRoutes.customerCheckout),
                 onBrowseMenu: () => context.go(AppRoutes.customerMenu),
+                onRequireLogin: () => redirectToLogin(context),
               ),
             ),
             GoRoute(
@@ -465,6 +479,7 @@ abstract final class AppRouter {
                 checkoutOrder: DataProviders.checkoutCustomerOrder(),
                 initialAddress: user?.address ?? '',
               ),
+              onRequireLogin: () => redirectToLogin(context),
               onBack: () {
                 if (context.canPop()) {
                   context.pop();

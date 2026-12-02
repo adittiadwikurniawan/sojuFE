@@ -24,6 +24,7 @@ class CustomerCheckoutScreen extends StatefulWidget {
     this.onBack,
     this.onViewOrders,
     this.onBrowseMenu,
+    this.onRequireLogin,
   });
 
   final CustomerCartController cartController;
@@ -33,6 +34,7 @@ class CustomerCheckoutScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final VoidCallback? onViewOrders;
   final VoidCallback? onBrowseMenu;
+  final VoidCallback? onRequireLogin;
 
   @override
   State<CustomerCheckoutScreen> createState() => _CustomerCheckoutScreenState();
@@ -77,6 +79,23 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
       cartController: widget.cartController,
       addressOverride: _addressTextController.text,
     );
+
+    if (!success &&
+        mounted &&
+        _controller.requiresLogin &&
+        widget.onRequireLogin != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Sesi Anda berakhir. Silakan masuk kembali untuk melanjutkan checkout.',
+            ),
+          ),
+        );
+      widget.onRequireLogin!.call();
+      return;
+    }
 
     if (success && mounted) {
       final order = _controller.order;

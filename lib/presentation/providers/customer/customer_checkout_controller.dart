@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/common/result.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../domain/entities/customer_order_entity.dart';
 import '../../../domain/usecases/customer_order_usecases.dart';
 import '../storefront/customer_cart_controller.dart';
@@ -19,12 +20,14 @@ class CustomerCheckoutController extends ChangeNotifier {
   final CheckoutCustomerOrder _checkoutOrder;
 
   bool _isLoading = false;
+  bool _requiresLogin = false;
   String? _errorMessage;
   CustomerOrder? _order;
   String _deliveryAddress;
   String? _addressError;
 
   bool get isLoading => _isLoading;
+  bool get requiresLogin => _requiresLogin;
   String? get errorMessage => _errorMessage;
   CustomerOrder? get order => _order;
   String get deliveryAddress => _deliveryAddress;
@@ -61,6 +64,7 @@ class CustomerCheckoutController extends ChangeNotifier {
 
     _deliveryAddress = addressToUse;
     _isLoading = true;
+    _requiresLogin = false;
     _errorMessage = null;
     _addressError = null;
     notifyListeners();
@@ -78,7 +82,9 @@ class CustomerCheckoutController extends ChangeNotifier {
       return true;
     }
 
-    _errorMessage = result.failureOrNull?.message ??
+    final AppFailure? failure = result.failureOrNull;
+    _requiresLogin = failure is UnauthorizedFailure;
+    _errorMessage = failure?.message ??
         'Gagal membuat pesanan. Silakan periksa kembali keranjang Anda.';
     notifyListeners();
     return false;
@@ -86,6 +92,7 @@ class CustomerCheckoutController extends ChangeNotifier {
 
   void reset() {
     _isLoading = false;
+    _requiresLogin = false;
     _errorMessage = null;
     _order = null;
     _addressError = null;
