@@ -4,13 +4,14 @@
 // untuk mengelola produk katalog & sinkronisasi visibilitas ke aplikasi Pelanggan.
 
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
+import '../../../core/utils/rupiah_input_formatter.dart';
 import '../../../domain/entities/admin_cms_entity.dart';
 import '../../../domain/entities/storefront_entity.dart';
 import '../customer/widgets/product_detail_sheet.dart';
@@ -67,7 +68,9 @@ class _AdminProductEditorScreenState extends State<AdminProductEditorScreen> {
     _variantCtrl = TextEditingController(text: e?.variant ?? '');
     _unitCtrl = TextEditingController(text: e?.unit ?? 'pcs');
     _priceCtrl = TextEditingController(
-      text: e != null ? e.price.toString() : '',
+      text: e != null
+          ? RupiahInputFormatter.formatDigits(e.price.toString())
+          : '',
     );
     _descCtrl = TextEditingController(text: e?.description ?? '');
     _imgCtrl = TextEditingController(text: e?.imageUrl ?? '');
@@ -974,7 +977,10 @@ class _AdminProductEditorScreenState extends State<AdminProductEditorScreen> {
                         key: const Key('admin_product_price_field'),
                         controller: _priceCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: _inputDecoration('45000'),
+                        inputFormatters: const <TextInputFormatter>[
+                          RupiahInputFormatter(),
+                        ],
+                        decoration: _inputDecoration('45.000'),
                       ),
                     ],
                   ),

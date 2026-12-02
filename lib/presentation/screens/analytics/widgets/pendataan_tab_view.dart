@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../../core/utils/rupiah_input_formatter.dart';
 
 enum PendataanColumnType {
   teks('TEKS', 'Teks'),
@@ -256,12 +258,15 @@ class _PendataanTabViewState extends State<PendataanTabView> {
         ? Map<String, String>.from(table.rows[editIndex])
         : <String, String>{};
     for (final PendataanColumnDef c in table.columns) {
-      _rowCtrls[c.name] = TextEditingController(
-        text: existing[c.name] ??
-            (c.type == PendataanColumnType.dropdown && c.options.isNotEmpty
-                ? c.options.first
-                : ''),
-      );
+      final String rawExisting = existing[c.name] ?? '';
+      final String initialText = rawExisting.isNotEmpty
+          ? (c.type == PendataanColumnType.angka
+              ? RupiahInputFormatter.formatDigits(rawExisting)
+              : rawExisting)
+          : (c.type == PendataanColumnType.dropdown && c.options.isNotEmpty
+              ? c.options.first
+              : '');
+      _rowCtrls[c.name] = TextEditingController(text: initialText);
     }
     setState(() {
       _isCreatingTable = false;
@@ -1033,6 +1038,9 @@ class _PendataanTabViewState extends State<PendataanTabView> {
                 keyboardType: c.type == PendataanColumnType.angka
                     ? TextInputType.number
                     : TextInputType.text,
+                inputFormatters: c.type == PendataanColumnType.angka
+                    ? const <TextInputFormatter>[RupiahInputFormatter()]
+                    : null,
                 onChanged: (_) {
                   if (_rowFieldErrors.containsKey(c.name) ||
                       _rowFormError != null) {
