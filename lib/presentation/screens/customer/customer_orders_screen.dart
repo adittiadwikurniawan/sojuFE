@@ -2,11 +2,14 @@
 //
 // Layar riwayat pesanan pelanggan SOJU (TASK-025) dengan status badges & breakdown.
 
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../../data/data_providers.dart';
 import '../../../../domain/entities/customer_order_entity.dart';
 import '../../providers/customer/customer_orders_controller.dart';
 import '../../utils/external_launcher.dart';
@@ -36,6 +39,8 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     with WidgetsBindingObserver {
   CustomerOrdersController? _internalController;
   int? _pendingPaymentOrderId;
+  Timer? _autoPollTimer;
+  bool _pollInFlight = false;
 
   CustomerOrdersController get _controller =>
       widget.controller ?? _internalController!;
@@ -49,51 +54,106 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_controller.orders.isEmpty && !_controller.isLoading) {
-        _controller.loadOrders();
+        _controller.loadOrders().then((_) => _startAutoPollingIfNeeded());
+      } else {
+        _startAutoPollingIfNeeded();
       }
     });
   }
 
   @override
   void dispose() {
+    _autoPollTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _internalController?.dispose();
     super.dispose();
   }
 
+  int? _findActivePendingOrderId() {
+    if (_pendingPaymentOrderId != null) {
+      final bool stillPending = _controller.orders.any(
+        (CustomerOrder o) =>
+            o.id == _pendingPaymentOrderId &&
+            !o.isPaid &&
+            o.hasSnapUrl &&
+            o.status != CustomerOrderStatus.dibatalkan,
+      );
+      if (stillPending) return _pendingPaymentOrderId;
+    }
+    return _controller.orders
+        .cast<CustomerOrder?>()
+        .firstWhere(
+          (CustomerOrder? o) =>
+              o != null &&
+              !o.isPaid &&
+              o.hasSnapUrl &&
+              o.status != CustomerOrderStatus.dibatalkan,
+          orElse: () => null,
+        )
+        ?.id;
+  }
+
+  void _startAutoPollingIfNeeded() {
+    if (!mounted || !DataProviders.hasApiClient || !_controller.canSyncPayment) {
+      return;
+    }
+    if (_findActivePendingOrderId() == null) {
+      _autoPollTimer?.cancel();
+      _autoPollTimer = null;
+      return;
+    }
+    if (_autoPollTimer != null) return;
+    _autoPollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
+      if (!mounted || _pollInFlight) return;
+      final int? targetId = _findActivePendingOrderId();
+      if (targetId == null) {
+        _autoPollTimer?.cancel();
+        _autoPollTimer = null;
+        return;
+      }
+      _pollInFlight = true;
+      try {
+        await _handleSyncPayment(
+          targetId,
+          autoOpenReceipt: true,
+          silent: true,
+        );
+      } finally {
+        _pollInFlight = false;
+      }
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
-    final int? targetId = _pendingPaymentOrderId ??
-        _controller.orders
-            .cast<CustomerOrder?>()
-            .firstWhere(
-              (CustomerOrder? o) =>
-                  o != null &&
-                  !o.isPaid &&
-                  o.hasSnapUrl &&
-                  o.status != CustomerOrderStatus.dibatalkan,
-              orElse: () => null,
-            )
-            ?.id;
+    final int? targetId = _findActivePendingOrderId();
     _pendingPaymentOrderId = null;
     if (targetId != null) {
-      _handleSyncPayment(targetId, autoOpenReceipt: true);
+      _handleSyncPayment(targetId, autoOpenReceipt: true, silent: true);
     }
   }
 
   Future<void> _handlePayMidtrans(CustomerOrder order) async {
     _pendingPaymentOrderId = order.id;
+    _startAutoPollingIfNeeded();
     await launchMidtransSnapUrl(context, order.snapRedirectUrl);
   }
 
   Future<void> _handleSyncPayment(
     int orderId, {
     bool autoOpenReceipt = false,
+    bool silent = false,
   }) async {
-    final CustomerOrder? updated = await _controller.syncOrderPayment(orderId);
+    final CustomerOrder? updated = await _controller.syncOrderPayment(
+      orderId,
+      silent: silent,
+    );
     if (!mounted) return;
     if (updated != null && updated.isPaid) {
+      _autoPollTimer?.cancel();
+      _autoPollTimer = null;
+      _pendingPaymentOrderId = null;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -107,7 +167,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
       if (autoOpenReceipt) {
         showDigitalReceiptSheet(context, updated);
       }
-    } else if (!autoOpenReceipt) {
+    } else if (!autoOpenReceipt && !silent) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(

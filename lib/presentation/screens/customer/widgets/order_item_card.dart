@@ -4,6 +4,7 @@
 // Struk Digital, tombol Bayar Midtrans, dan Konfirmasi via WhatsApp (tanpa tracking timeline).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
@@ -276,14 +277,79 @@ class OrderItemCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            order.code,
-                            style: const TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: SojuColors.ink,
-                            ),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: <Widget>[
+                              Text(
+                                order.code,
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: SojuColors.ink,
+                                ),
+                              ),
+                              InkWell(
+                                key: Key('order_copy_id_${order.id}'),
+                                onTap: () async {
+                                  final String ref =
+                                      (order.midtransOrderId ?? '').isNotEmpty
+                                          ? order.midtransOrderId!
+                                          : order.code;
+                                  await Clipboard.setData(
+                                    ClipboardData(text: ref),
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'ID Pesanan disalin: $ref',
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: SojuColors.field,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: SojuColors.hairline,
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.copy_rounded,
+                                        size: 12,
+                                        color: SojuColors.brandNavy,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Salin ID',
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: SojuColors.brandNavy,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 3),
                           Text(
@@ -509,6 +575,37 @@ class OrderItemCard extends StatelessWidget {
                         label: Text(
                           isSyncing ? 'Mengecek...' : 'Cek Status',
                           style: const TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    if (canPayMidtrans &&
+                        (order.snapRedirectUrl ?? '').contains('sandbox'))
+                      OutlinedButton.icon(
+                        key: Key('order_sandbox_sim_${order.id}'),
+                        onPressed: () => launchMidtransSnapUrl(
+                          context,
+                          'https://simulator.sandbox.midtrans.com/',
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF1D4ED8),
+                          side: const BorderSide(color: Color(0xFF93C5FD)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                        label: const Text(
+                          'Simulator Sandbox',
+                          style: TextStyle(
                             fontFamily: AppTypography.family,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

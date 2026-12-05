@@ -36,6 +36,7 @@ class CustomerOrdersController extends ChangeNotifier {
   CustomerOrder? get selectedOrderDetail => _selectedOrderDetail;
   bool get isLoadingDetail => _isLoadingDetail;
   int? get syncingOrderId => _syncingOrderId;
+  bool get canSyncPayment => _syncOrderPayment != null;
   bool get isEmpty => _orders.isEmpty;
 
   List<CustomerOrder> get filteredOrders {
@@ -94,7 +95,10 @@ class CustomerOrdersController extends ChangeNotifier {
   }
 
   /// Menyinkronkan status pembayaran Midtrans ke backend dan memperbarui daftar pesanan.
-  Future<CustomerOrder?> syncOrderPayment(int id) async {
+  Future<CustomerOrder?> syncOrderPayment(
+    int id, {
+    bool silent = false,
+  }) async {
     final SyncCustomerOrderPayment? usecase = _syncOrderPayment;
     if (usecase == null) {
       await loadOrders();
@@ -104,11 +108,15 @@ class CustomerOrdersController extends ChangeNotifier {
           );
     }
 
-    _syncingOrderId = id;
-    notifyListeners();
+    if (!silent) {
+      _syncingOrderId = id;
+      notifyListeners();
+    }
 
     final Result<CustomerOrder> result = await usecase(id);
-    _syncingOrderId = null;
+    if (!silent) {
+      _syncingOrderId = null;
+    }
 
     if (result.isSuccess && result.valueOrNull != null) {
       final CustomerOrder updated = result.valueOrNull!;
@@ -125,7 +133,9 @@ class CustomerOrdersController extends ChangeNotifier {
       return updated;
     }
 
-    notifyListeners();
+    if (!silent) {
+      notifyListeners();
+    }
     return null;
   }
 }
