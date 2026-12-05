@@ -15,11 +15,16 @@ class CustomerOrderRepositoryImpl implements CustomerOrderRepository {
   final CustomerOrderDataSource _dataSource;
 
   @override
-  Future<Result<CustomerOrder>> checkout({required String address}) async {
+  Future<Result<CustomerOrder>> checkout({
+    required String address,
+    String? voucherCode,
+  }) async {
     try {
+      final String cleanVoucher = (voucherCode ?? '').trim().toUpperCase();
       final Map<String, Object?> response = await _dataSource.checkout(
         <String, Object?>{
           'alamat': address.trim(),
+          if (cleanVoucher.isNotEmpty) 'voucherKode': cleanVoucher,
           'clientSource': 'mobile',
         },
       );

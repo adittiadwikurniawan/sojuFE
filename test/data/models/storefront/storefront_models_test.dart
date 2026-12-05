@@ -100,6 +100,37 @@ void main() {
       expect(entity.price, 45000);
       expect(entity.imageUrl, 'https://images.example.com/peach.png');
       expect(entity.description, 'Segar beraroma buah persik');
+      expect(entity.promo, isNull);
+      expect(entity.hasPromoDiscount, isFalse);
+      expect(entity.displayPrice, 45000);
+    });
+
+    test('parses promo badge and discounted displayPrice safely', () {
+      final Map<String, Object?> json = <String, Object?>{
+        'id': 2,
+        'kode': 'FRZ-02',
+        'namaBarang': 'Dimsum Ayam',
+        'varian': 'Original',
+        'satuan': 'Pack',
+        'hargaDefault': 30000,
+        'promo': <String, Object?>{
+          'hargaNormal': 30000,
+          'hargaPromo': 25000,
+          'diskonNominal': 5000,
+          'persenDiskon': 17,
+          'badgeLabel': 'Flash Sale -17%',
+          'tipe': 'FLASH_SALE',
+          'namaPromo': 'Flash Sale Sore',
+          'grosirHint': 'Grosir min. 5 Pack hemat Rp2.000/Pack',
+        },
+      };
+
+      final CatalogProduct entity = CatalogProductModel.fromJson(json).entity;
+      expect(entity.promo, isNotNull);
+      expect(entity.hasPromoDiscount, isTrue);
+      expect(entity.displayPrice, 25000);
+      expect(entity.promo!.badgeLabel, 'Flash Sale -17%');
+      expect(entity.promo!.grosirHint, contains('Grosir min. 5'));
     });
 
     test('throws FormatException when id is missing or not a number', () {

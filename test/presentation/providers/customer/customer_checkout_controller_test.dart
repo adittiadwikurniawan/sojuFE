@@ -15,10 +15,15 @@ import 'package:soju_fe/presentation/providers/storefront/customer_cart_controll
 class _FakeOrderRepo implements CustomerOrderRepository {
   Result<CustomerOrder>? resultToReturn;
   String? capturedAddress;
+  String? capturedVoucherCode;
 
   @override
-  Future<Result<CustomerOrder>> checkout({required String address}) async {
+  Future<Result<CustomerOrder>> checkout({
+    required String address,
+    String? voucherCode,
+  }) async {
     capturedAddress = address;
+    capturedVoucherCode = voucherCode;
     return resultToReturn ??
         Result<CustomerOrder>.success(
           CustomerOrder(

@@ -12,6 +12,8 @@ import '../core/services/api_client/api_client.dart';
 import '../core/services/api_client/api_response.dart';
 import '../core/services/token_storage/token_storage.dart';
 import '../domain/entities/sales_chat_entity.dart';
+import '../domain/entities/storefront_entity.dart';
+import 'models/storefront/storefront_models.dart';
 import '../domain/repositories/admin_cms_repository.dart';
 import '../domain/repositories/admin_crm_repository.dart';
 import '../domain/repositories/admin_order_repository.dart';
@@ -856,5 +858,38 @@ abstract final class DataProviders {
       return 'Transaksi $kode berhasil dicatat & stok diperbarui.';
     }
     return 'Transaksi kasir berhasil dicatat.';
+  }
+
+  /// Pratinjau rincian promo otomatis & voucher toko (`POST /api/customer/checkout/preview`).
+  static Future<CustomerCheckoutPricingPreview?> previewCustomerCheckout({
+    required List<CartItem> items,
+    String? voucherCode,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null || items.isEmpty) return null;
+    try {
+      final String cleanVoucher = (voucherCode ?? '').trim().toUpperCase();
+      final ApiResponse response = await client.post(
+        '/api/customer/checkout/preview',
+        body: <String, Object?>{
+          if (cleanVoucher.isNotEmpty) 'voucherKode': cleanVoucher,
+          'items': items
+              .map(
+                (CartItem item) => <String, Object?>{
+                  'productId': item.productId,
+                  'varian': item.variant,
+                  'jumlah': item.quantity,
+                  'catatan': item.note,
+                },
+              )
+              .toList(growable: false),
+        },
+      );
+      final Object? body = response.body;
+      if (!response.isSuccess || body is! Map) return null;
+      return parseCustomerCheckoutPricingPreview(body['data']);
+    } catch (_) {
+      return null;
+    }
   }
 }

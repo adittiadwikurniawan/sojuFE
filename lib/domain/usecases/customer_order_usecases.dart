@@ -11,8 +11,11 @@ class CheckoutCustomerOrder {
 
   final CustomerOrderRepository _repository;
 
-  Future<Result<CustomerOrder>> call({required String address}) {
-    return _repository.checkout(address: address);
+  Future<Result<CustomerOrder>> call({
+    required String address,
+    String? voucherCode,
+  }) {
+    return _repository.checkout(address: address, voucherCode: voucherCode);
   }
 }
 

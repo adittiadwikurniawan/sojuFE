@@ -13,7 +13,10 @@ class _FakeOrderRepo implements CustomerOrderRepository {
   Result<CustomerOrder>? detailResult;
 
   @override
-  Future<Result<CustomerOrder>> checkout({required String address}) =>
+  Future<Result<CustomerOrder>> checkout({
+    required String address,
+    String? voucherCode,
+  }) =>
       throw UnimplementedError();
 
   @override

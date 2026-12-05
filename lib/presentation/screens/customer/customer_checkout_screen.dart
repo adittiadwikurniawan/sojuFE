@@ -43,6 +43,7 @@ class CustomerCheckoutScreen extends StatefulWidget {
 class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
   CustomerCheckoutController? _internalController;
   late final TextEditingController _addressTextController;
+  late final TextEditingController _voucherTextController;
 
   CustomerCheckoutController get _controller =>
       widget.checkoutController ?? _internalController!;
@@ -54,6 +55,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
       _internalController = widget.checkoutControllerFactory?.call() ??
           CustomerCheckoutController(
             checkoutOrder: DataProviders.checkoutCustomerOrder(),
+            previewCheckout: DataProviders.previewCustomerCheckout,
           );
     }
 
@@ -62,16 +64,39 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
             ? _controller.deliveryAddress
             : (widget.user?.address ?? '');
     _addressTextController = TextEditingController(text: initialAddr);
+    _voucherTextController = TextEditingController(text: _controller.voucherCode);
     if (_controller.deliveryAddress.isEmpty && initialAddr.isNotEmpty) {
       _controller.setDeliveryAddress(initialAddr);
+    }
+    if (widget.cartController.items.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.loadPricingPreview(items: widget.cartController.items);
+      });
     }
   }
 
   @override
   void dispose() {
     _addressTextController.dispose();
+    _voucherTextController.dispose();
     _internalController?.dispose();
     super.dispose();
+  }
+
+  Future<void> _applyVoucher([String? codeOverride]) async {
+    final String code =
+        (codeOverride ?? _voucherTextController.text).trim().toUpperCase();
+    _voucherTextController.text = code;
+    await _controller.applyVoucher(
+      code,
+      items: widget.cartController.items,
+    );
+  }
+
+  Future<void> _clearVoucher() async {
+    _voucherTextController.clear();
+    await _controller.clearVoucher(items: widget.cartController.items);
   }
 
   Future<void> _handleCheckout() async {
@@ -471,6 +496,238 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
 
                             const SizedBox(height: 20),
 
+                            // Bagian 2.5: Voucher Toko SOJU
+                            _buildSectionHeader('Voucher Toko SOJU'),
+                            const SizedBox(height: 8),
+                            Builder(
+                              builder: (BuildContext context) {
+                                final CustomerCheckoutPricingPreview? preview =
+                                    checkout.pricingPreview;
+                                final List<CustomerAvailableVoucher>
+                                    availableVouchers =
+                                    preview?.availableVouchers ??
+                                        const <CustomerAvailableVoucher>[];
+                                return Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: SojuColors.surface,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border:
+                                        Border.all(color: SojuColors.hairline),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: <Widget>[
+                                      Row(
+                                        children: <Widget>[
+                                          Expanded(
+                                            child: TextField(
+                                              key: const Key(
+                                                'customer_checkout_voucher_input',
+                                              ),
+                                              controller:
+                                                  _voucherTextController,
+                                              textCapitalization:
+                                                  TextCapitalization.characters,
+                                              decoration: InputDecoration(
+                                                hintText:
+                                                    'Kode voucher, mis. SOJUHEMAT',
+                                                hintStyle: const TextStyle(
+                                                  fontFamily:
+                                                      AppTypography.family,
+                                                  fontSize: 13,
+                                                  color: SojuColors.inkMuted,
+                                                ),
+                                                filled: true,
+                                                fillColor: SojuColors.field,
+                                                border: OutlineInputBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  borderSide: BorderSide.none,
+                                                ),
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                  vertical: 11,
+                                                ),
+                                              ),
+                                              onSubmitted: (_) =>
+                                                  _applyVoucher(),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          SizedBox(
+                                            height: 44,
+                                            child: FilledButton(
+                                              key: const Key(
+                                                'customer_checkout_voucher_apply',
+                                              ),
+                                              onPressed:
+                                                  checkout.isPreviewLoading
+                                                      ? null
+                                                      : () => _applyVoucher(),
+                                              style: FilledButton.styleFrom(
+                                                backgroundColor:
+                                                    SojuColors.brandNavy,
+                                                foregroundColor:
+                                                    SojuColors.surface,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                checkout.isPreviewLoading
+                                                    ? 'Cek...'
+                                                    : 'Pakai',
+                                                style: const TextStyle(
+                                                  fontFamily:
+                                                      AppTypography.family,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          if (checkout
+                                              .voucherCode.isNotEmpty) ...<Widget>[
+                                            const SizedBox(width: 6),
+                                            IconButton(
+                                              key: const Key(
+                                                'customer_checkout_voucher_clear',
+                                              ),
+                                              tooltip: 'Hapus voucher',
+                                              onPressed: _clearVoucher,
+                                              icon: const Icon(
+                                                Icons.close_rounded,
+                                                size: 18,
+                                                color: SojuColors.inkMuted,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      if (preview?.appliedVoucherCode !=
+                                          null) ...<Widget>[
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFECFDF5),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: const Color(0xFFA7F3D0),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Voucher ${preview!.appliedVoucherCode} aktif • Hemat ${formatRupiah(preview.diskonVoucher)}',
+                                            style: const TextStyle(
+                                              fontFamily: AppTypography.family,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF047857),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (preview?.voucherRejectionReason !=
+                                              null &&
+                                          checkout
+                                              .voucherCode.isNotEmpty) ...<Widget>[
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFFBEB),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: const Color(0xFFFDE68A),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            preview!.voucherRejectionReason!,
+                                            style: const TextStyle(
+                                              fontFamily: AppTypography.family,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF92400E),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (availableVouchers
+                                          .isNotEmpty) ...<Widget>[
+                                        const SizedBox(height: 10),
+                                        const Text(
+                                          'Voucher tersedia:',
+                                          style: TextStyle(
+                                            fontFamily: AppTypography.family,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: SojuColors.inkMuted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          children: availableVouchers.map(
+                                            (CustomerAvailableVoucher v) {
+                                              final bool selected =
+                                                  checkout.voucherCode ==
+                                                      v.kode;
+                                              final String benefit =
+                                                  v.tipePotongan == 'PERSEN'
+                                                      ? '${v.nilai}%'
+                                                      : formatRupiah(v.nilai);
+                                              return ActionChip(
+                                                label: Text(
+                                                  '${v.kode} · $benefit',
+                                                  style: TextStyle(
+                                                    fontFamily:
+                                                        AppTypography.family,
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: selected
+                                                        ? SojuColors.surface
+                                                        : SojuColors.brandNavy,
+                                                  ),
+                                                ),
+                                                backgroundColor: selected
+                                                    ? SojuColors.brandNavy
+                                                    : SojuColors.blueSoft,
+                                                side: const BorderSide(
+                                                  color: SojuColors
+                                                      .freeTableBlueBorder60,
+                                                ),
+                                                onPressed: () =>
+                                                    _applyVoucher(v.kode),
+                                              );
+                                            },
+                                          ).toList(growable: false),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+
+                            const SizedBox(height: 20),
+
                             // Bagian 3: Metode Pembayaran Midtrans Snap (Tanpa COD)
                             _buildSectionHeader('Metode Pembayaran'),
                             const SizedBox(height: 8),
@@ -536,59 +793,112 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                             // Bagian 4: Ringkasan Pembayaran
                             _buildSectionHeader('Ringkasan Pembayaran'),
                             const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: SojuColors.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: SojuColors.hairline),
-                              ),
-                              child: Column(
-                                children: <Widget>[
-                                  _buildPriceRow(
-                                    'Subtotal Menu',
-                                    formatRupiah(cart.totalPrice),
+                            Builder(
+                              builder: (BuildContext context) {
+                                final CustomerCheckoutPricingPreview? preview =
+                                    checkout.pricingPreview;
+                                final int subtotalNormal =
+                                    preview?.subtotalNormal ?? cart.totalPrice;
+                                final int diskonPromo =
+                                    preview?.diskonPromo ?? 0;
+                                final int diskonVoucher =
+                                    preview?.diskonVoucher ?? 0;
+                                final int totalDiskon =
+                                    preview?.totalDiskon ?? 0;
+                                final int totalAkhir =
+                                    preview?.totalAkhir ?? cart.totalPrice;
+                                return Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: SojuColors.surface,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border:
+                                        Border.all(color: SojuColors.hairline),
                                   ),
-                                  const SizedBox(height: 8),
-                                  _buildPriceRow(
-                                    'Biaya Pengiriman',
-                                    'Gratis',
-                                    valueColor: SojuColors.success,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Divider(
-                                    height: 1,
-                                    color: SojuColors.hairline,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                  child: Column(
                                     children: <Widget>[
-                                      const Expanded(
-                                        child: Text(
-                                          'Total Pembayaran',
-                                          style: TextStyle(
-                                            fontFamily: AppTypography.family,
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: SojuColors.ink,
-                                          ),
-                                        ),
+                                      _buildPriceRow(
+                                        'Subtotal Menu',
+                                        formatRupiah(subtotalNormal),
                                       ),
-                                      Text(
-                                        formatRupiah(cart.totalPrice),
-                                        style: const TextStyle(
-                                          fontFamily: AppTypography.family,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800,
-                                          color: SojuColors.primary,
+                                      if (diskonPromo > 0) ...<Widget>[
+                                        const SizedBox(height: 8),
+                                        _buildPriceRow(
+                                          'Diskon Promo',
+                                          '- ${formatRupiah(diskonPromo)}',
+                                          valueColor: SojuColors.success,
                                         ),
+                                      ],
+                                      if (diskonVoucher > 0) ...<Widget>[
+                                        const SizedBox(height: 8),
+                                        _buildPriceRow(
+                                          'Voucher ${preview?.appliedVoucherCode ?? checkout.voucherCode}',
+                                          '- ${formatRupiah(diskonVoucher)}',
+                                          valueColor: SojuColors.success,
+                                        ),
+                                      ],
+                                      const SizedBox(height: 8),
+                                      _buildPriceRow(
+                                        'Biaya Pengiriman',
+                                        'Gratis',
+                                        valueColor: SojuColors.success,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      const Divider(
+                                        height: 1,
+                                        color: SojuColors.hairline,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: <Widget>[
+                                          const Expanded(
+                                            child: Text(
+                                              'Total Pembayaran',
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.family,
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: SojuColors.ink,
+                                              ),
+                                            ),
+                                          ),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: <Widget>[
+                                              if (totalDiskon > 0)
+                                                Text(
+                                                  formatRupiah(subtotalNormal),
+                                                  style: const TextStyle(
+                                                    fontFamily:
+                                                        AppTypography.family,
+                                                    fontSize: 12,
+                                                    decoration: TextDecoration
+                                                        .lineThrough,
+                                                    color: SojuColors.inkMuted,
+                                                  ),
+                                                ),
+                                              Text(
+                                                formatRupiah(totalAkhir),
+                                                style: const TextStyle(
+                                                  fontFamily:
+                                                      AppTypography.family,
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: SojuColors.primary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
 
                             const SizedBox(height: 28),

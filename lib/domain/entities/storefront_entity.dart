@@ -10,6 +10,79 @@ const int kCartMaxQuantity = 99;
 /// Batas panjang catatan per item sesuai backend.
 const int kCartNoteMaxLength = 255;
 
+/// Informasi badge promo & harga coret aman dari `/api/public/products`.
+class CatalogProductPromo {
+  const CatalogProductPromo({
+    required this.hargaNormal,
+    required this.hargaPromo,
+    required this.diskonNominal,
+    required this.persenDiskon,
+    required this.badgeLabel,
+    required this.tipe,
+    required this.namaPromo,
+    this.grosirHint,
+  });
+
+  final int hargaNormal;
+  final int hargaPromo;
+  final int diskonNominal;
+  final int persenDiskon;
+  final String badgeLabel;
+  final String tipe;
+  final String namaPromo;
+  final String? grosirHint;
+}
+
+/// Voucher aktif yang dapat dipilih pelanggan pada halaman checkout.
+class CustomerAvailableVoucher {
+  const CustomerAvailableVoucher({
+    required this.kode,
+    required this.nama,
+    required this.tipePotongan,
+    required this.nilai,
+    required this.minBelanja,
+    required this.memenuhiMinBelanja,
+    this.maksPotongan,
+  });
+
+  final String kode;
+  final String nama;
+  final String tipePotongan;
+  final int nilai;
+  final int minBelanja;
+  final bool memenuhiMinBelanja;
+  final int? maksPotongan;
+}
+
+/// Ringkasan simulasi harga checkout dari `POST /api/customer/checkout/preview`.
+class CustomerCheckoutPricingPreview {
+  const CustomerCheckoutPricingPreview({
+    required this.subtotalNormal,
+    required this.ongkir,
+    required this.diskonPromo,
+    required this.diskonVoucher,
+    required this.totalDiskon,
+    required this.totalAkhir,
+    this.appliedRuleNames = const <String>[],
+    this.appliedVoucherCode,
+    this.appliedVoucherName,
+    this.voucherRejectionReason,
+    this.availableVouchers = const <CustomerAvailableVoucher>[],
+  });
+
+  final int subtotalNormal;
+  final int ongkir;
+  final int diskonPromo;
+  final int diskonVoucher;
+  final int totalDiskon;
+  final int totalAkhir;
+  final List<String> appliedRuleNames;
+  final String? appliedVoucherCode;
+  final String? appliedVoucherName;
+  final String? voucherRejectionReason;
+  final List<CustomerAvailableVoucher> availableVouchers;
+}
+
 /// Produk aktif pada katalog publik.
 class CatalogProduct {
   const CatalogProduct({
@@ -21,6 +94,7 @@ class CatalogProduct {
     required this.price,
     this.imageUrl,
     this.description,
+    this.promo,
   });
 
   final int id;
@@ -38,7 +112,12 @@ class CatalogProduct {
   final String? imageUrl;
   final String? description;
 
+  /// Informasi promo publik & harga coret (opsional).
+  final CatalogProductPromo? promo;
+
   bool get hasVariants => variants.isNotEmpty;
+  bool get hasPromoDiscount => promo != null && promo!.diskonNominal > 0;
+  int get displayPrice => hasPromoDiscount ? promo!.hargaPromo : price;
 }
 
 /// Satu baris item keranjang.

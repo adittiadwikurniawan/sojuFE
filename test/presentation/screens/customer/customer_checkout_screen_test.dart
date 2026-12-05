@@ -18,10 +18,15 @@ import 'package:soju_fe/presentation/screens/customer/customer_checkout_screen.d
 class _FakeOrderRepo implements CustomerOrderRepository {
   Result<CustomerOrder>? resultToReturn;
   String? capturedAddress;
+  String? capturedVoucherCode;
 
   @override
-  Future<Result<CustomerOrder>> checkout({required String address}) async {
+  Future<Result<CustomerOrder>> checkout({
+    required String address,
+    String? voucherCode,
+  }) async {
     capturedAddress = address;
+    capturedVoucherCode = voucherCode;
     return resultToReturn ??
         Result<CustomerOrder>.success(
           CustomerOrder(
@@ -256,5 +261,83 @@ void main() {
     expect(find.text('Menu Soju Peach sedang habis stok'), findsOneWidget);
     // Cart should not be emptied on error
     expect(cartController.isEmpty, isFalse);
+  });
+
+  testWidgets('applies store voucher, displays promo/voucher discounts, and submits voucherCode',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final CustomerCheckoutController voucherController = CustomerCheckoutController(
+      checkoutOrder: CheckoutCustomerOrder(orderRepo),
+      initialAddress: testUser.address ?? '',
+      previewCheckout: ({required List<CartItem> items, String? voucherCode}) async {
+        final bool applied = voucherCode == 'SOJUHEMAT';
+        return CustomerCheckoutPricingPreview(
+          subtotalNormal: 90000,
+          ongkir: 0,
+          diskonPromo: 9000,
+          diskonVoucher: applied ? 5000 : 0,
+          totalDiskon: applied ? 14000 : 9000,
+          totalAkhir: applied ? 76000 : 81000,
+          appliedRuleNames: const <String>['Promo Akhir Pekan 10%'],
+          appliedVoucherCode: applied ? 'SOJUHEMAT' : null,
+          appliedVoucherName: applied ? 'Hemat Rp 5.000' : null,
+          availableVouchers: const <CustomerAvailableVoucher>[
+            CustomerAvailableVoucher(
+              kode: 'SOJUHEMAT',
+              nama: 'Hemat Rp 5.000',
+              tipePotongan: 'NOMINAL',
+              nilai: 5000,
+              minBelanja: 50000,
+              memenuhiMinBelanja: true,
+            ),
+          ],
+        );
+      },
+    );
+    addTearDown(voucherController.dispose);
+
+    await cartController.addProduct(
+      const CatalogProduct(
+        id: 1,
+        code: 'MN-1',
+        name: 'Dimsum Ayam',
+        variants: <String>[],
+        unit: 'Pack',
+        price: 45000,
+      ),
+      quantity: 2,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CustomerCheckoutScreen(
+          cartController: cartController,
+          checkoutController: voucherController,
+          user: testUser,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Voucher Toko SOJU'), findsOneWidget);
+    expect(find.text('Diskon Promo'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('customer_checkout_voucher_input')),
+      'sojuhemat',
+    );
+    await tester.tap(find.byKey(const Key('customer_checkout_voucher_apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Voucher SOJUHEMAT aktif'), findsOneWidget);
+    expect(find.text('Rp 76.000'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('customer_checkout_button')));
+    await tester.tap(find.byKey(const Key('customer_checkout_button')));
+    await tester.pumpAndSettle();
+
+    expect(orderRepo.capturedVoucherCode, 'SOJUHEMAT');
   });
 }

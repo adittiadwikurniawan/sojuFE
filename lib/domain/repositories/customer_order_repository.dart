@@ -7,7 +7,10 @@ import '../entities/customer_order_entity.dart';
 
 abstract class CustomerOrderRepository {
   /// Mengirim checkout pesanan baru berdasarkan isi keranjang aktif di backend.
-  Future<Result<CustomerOrder>> checkout({required String address});
+  Future<Result<CustomerOrder>> checkout({
+    required String address,
+    String? voucherCode,
+  });
 
   /// Mengambil daftar riwayat pesanan pelanggan aktif.
   Future<Result<List<CustomerOrder>>> fetchOrders();

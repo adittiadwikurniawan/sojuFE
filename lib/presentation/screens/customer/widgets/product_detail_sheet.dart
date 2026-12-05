@@ -227,19 +227,88 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        product.unit.isEmpty
-                            ? formatRupiah(product.price)
-                            : '${formatRupiah(product.price)} / ${product.unit}',
-                        style: const TextStyle(
-                          fontFamily: AppTypography.family,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: SojuColors.primary,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          if (product.hasPromoDiscount)
+                            Text(
+                              formatRupiah(product.promo!.hargaNormal),
+                              style: const TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 12,
+                                decoration: TextDecoration.lineThrough,
+                                color: SojuColors.inkMuted,
+                              ),
+                            ),
+                          Text(
+                            product.unit.isEmpty
+                                ? formatRupiah(product.displayPrice)
+                                : '${formatRupiah(product.displayPrice)} / ${product.unit}',
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: product.hasPromoDiscount
+                                  ? const Color(0xFFDC2626)
+                                  : SojuColors.primary,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  if (product.promo != null) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: product.promo!.tipe == 'FLASH_SALE'
+                                ? const Color(0xFFDC2626)
+                                : product.promo!.tipe == 'GROSIR'
+                                    ? const Color(0xFF0F766E)
+                                    : SojuColors.primary,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            product.promo!.badgeLabel,
+                            style: const TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: SojuColors.surface,
+                            ),
+                          ),
+                        ),
+                        if (product.promo!.grosirHint != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              product.promo!.grosirHint!,
+                              style: const TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF047857),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Row(
                     children: <Widget>[
@@ -405,7 +474,7 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                       ),
                     ),
                     child: Text(
-                      'Tambah ke Keranjang • ${formatRupiah(product.price * _quantity)}',
+                      'Tambah ke Keranjang • ${formatRupiah(product.displayPrice * _quantity)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

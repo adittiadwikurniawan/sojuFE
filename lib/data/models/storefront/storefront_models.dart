@@ -56,6 +56,84 @@ List<String> parseVariants(Object? raw) {
       .toList(growable: false);
 }
 
+CatalogProductPromo? _parsePromo(Object? raw) {
+  if (raw is! Map) return null;
+  final String badgeLabel = _str(raw['badgeLabel']);
+  if (badgeLabel.isEmpty) return null;
+  return CatalogProductPromo(
+    hargaNormal: _int(raw['hargaNormal']),
+    hargaPromo: _int(raw['hargaPromo']),
+    diskonNominal: _int(raw['diskonNominal']),
+    persenDiskon: _int(raw['persenDiskon']),
+    badgeLabel: badgeLabel,
+    tipe: _str(raw['tipe']),
+    namaPromo: _str(raw['namaPromo']),
+    grosirHint: _optStr(raw['grosirHint']),
+  );
+}
+
+/// Parser respons `POST /api/customer/checkout/preview`.
+CustomerCheckoutPricingPreview? parseCustomerCheckoutPricingPreview(
+  Object? raw,
+) {
+  if (raw is! Map) return null;
+  final List<String> appliedRuleNames = <String>[];
+  final Object? rawRules = raw['aturanDipakai'];
+  if (rawRules is List) {
+    for (final Object? entry in rawRules) {
+      if (entry is Map) {
+        final String nama = _str(entry['nama']);
+        if (nama.isNotEmpty) appliedRuleNames.add(nama);
+      }
+    }
+  }
+
+  final Object? rawVoucher = raw['voucherDipakai'];
+  final String? appliedVoucherCode =
+      rawVoucher is Map ? _optStr(rawVoucher['kode']) : null;
+  final String? appliedVoucherName =
+      rawVoucher is Map ? _optStr(rawVoucher['nama']) : null;
+
+  final List<CustomerAvailableVoucher> availableVouchers =
+      <CustomerAvailableVoucher>[];
+  final Object? rawAvailable = raw['availableVouchers'];
+  if (rawAvailable is List) {
+    for (final Object? entry in rawAvailable) {
+      if (entry is Map) {
+        final String kode = _str(entry['kode']);
+        if (kode.isEmpty) continue;
+        availableVouchers.add(
+          CustomerAvailableVoucher(
+            kode: kode,
+            nama: _str(entry['nama']),
+            tipePotongan: _str(entry['tipePotongan']),
+            nilai: _int(entry['nilai']),
+            minBelanja: _int(entry['minBelanja']),
+            maksPotongan: entry['maksPotongan'] == null
+                ? null
+                : _int(entry['maksPotongan']),
+            memenuhiMinBelanja: entry['memenuhiMinBelanja'] == true,
+          ),
+        );
+      }
+    }
+  }
+
+  return CustomerCheckoutPricingPreview(
+    subtotalNormal: _int(raw['subtotalNormal']),
+    ongkir: _int(raw['ongkir']),
+    diskonPromo: _int(raw['diskonPromo']),
+    diskonVoucher: _int(raw['diskonVoucher']),
+    totalDiskon: _int(raw['totalDiskon']),
+    totalAkhir: _int(raw['totalAkhir']),
+    appliedRuleNames: appliedRuleNames,
+    appliedVoucherCode: appliedVoucherCode,
+    appliedVoucherName: appliedVoucherName,
+    voucherRejectionReason: _optStr(raw['alasanVoucherDitolak']),
+    availableVouchers: availableVouchers,
+  );
+}
+
 /// DTO produk `/api/public/products`.
 class CatalogProductModel {
   const CatalogProductModel(this.entity);
@@ -80,6 +158,7 @@ class CatalogProductModel {
         unit: _str(json['satuan']),
         price: _int(json['hargaDefault']),
         description: _optStr(json['deskripsi']),
+        promo: _parsePromo(json['promo']),
         imageUrl: resolveProductImageUrl(
           id: id,
           origin: origin,

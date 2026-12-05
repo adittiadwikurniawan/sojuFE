@@ -404,20 +404,32 @@ class _ProductGridCard extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: SojuColors.surfaceMuted,
+                        color: product.promo != null
+                            ? (product.promo!.tipe == 'FLASH_SALE'
+                                ? const Color(0xFFDC2626)
+                                : product.promo!.tipe == 'GROSIR'
+                                    ? const Color(0xFF0F766E)
+                                    : SojuColors.primary)
+                            : SojuColors.surfaceMuted,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        product.unit.isNotEmpty
-                            ? product.unit
-                            : (product.code.isNotEmpty ? product.code : 'Menu'),
+                        product.promo != null
+                            ? product.promo!.badgeLabel
+                            : (product.unit.isNotEmpty
+                                ? product.unit
+                                : (product.code.isNotEmpty
+                                    ? product.code
+                                    : 'Menu')),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTypography.family,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: SojuColors.inkMuted,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: product.promo != null
+                              ? SojuColors.surface
+                              : SojuColors.inkMuted,
                         ),
                       ),
                     ),
@@ -480,18 +492,39 @@ class _ProductGridCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
                   Expanded(
-                    child: Text(
-                      formatRupiah(product.price),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: SojuColors.ink,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (product.hasPromoDiscount)
+                          Text(
+                            formatRupiah(product.promo!.hargaNormal),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 10.5,
+                              decoration: TextDecoration.lineThrough,
+                              color: SojuColors.inkMuted,
+                            ),
+                          ),
+                        Text(
+                          formatRupiah(product.displayPrice),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: product.hasPromoDiscount
+                                ? const Color(0xFFDC2626)
+                                : SojuColors.ink,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 6),
