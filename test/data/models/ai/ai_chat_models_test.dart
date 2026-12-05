@@ -41,7 +41,7 @@ void main() {
 
       expect(citation.id, 'SQL-1');
       expect(citation.isSqlTool, isTrue);
-      expect(citation.sourceTypeLabel, 'Data SQL');
+      expect(citation.sourceTypeLabel, 'Data Pembukuan');
       expect(citation.title, 'Ringkasan Penjualan Hari Ini');
       expect(citation.excerpt, contains('Agregasi transaksi'));
       expect(citation.executedAt, isNotNull);

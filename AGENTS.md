@@ -115,3 +115,44 @@ figma-cli verify "<id>" --measure      # screenshot + dimensions
 figma-cli a11y audit                   # contrast / touch / text checks
 ```
 <!-- /figma-cli rules -->
+
+---
+
+# SOJU Mobile App (`sojuFe`) — Agent & Developer Guide
+
+## 1. Arsitektur (Flutter Clean Architecture)
+- `lib/core/` — tema (`SojuColors`, `AppTypography`), error (`AppFailure`), `ApiClient`, `TokenStorage`, `NotificationService`.
+- `lib/domain/` — entities, repository contracts, use cases.
+- `lib/data/` — remote & mock datasources, DTO models, repository implementations, `DataProviders` (composition root).
+- `lib/presentation/` — `ChangeNotifier` controllers (`providers/`), screens, reusable widgets.
+- `lib/app/` — `AppConfig`, `AppRouter` (`app_routes.dart`, GoRouter sadar-peran).
+
+> **Aturan Strict:** Widget di `presentation/` tidak boleh memanggil `http` secara langsung; semua panggilan jaringan lewat `ApiClient` -> RemoteDataSource -> Repository -> UseCase -> Controller.
+
+## 2. Autentikasi Terpadu & 401 Auto-Refresh
+- **Unified Login:** `LoginScreen` menggunakan 1 form tunggal (tanpa switcher portal) yang memanggil `auth.login(..., unified: true)` -> `POST /api/v1/auth/unified-login`.
+- **Token & Refresh Token:** Disimpan aman melalui `SecureTokenStorage` (`soju_auth_token`, `soju_auth_role`, `soju_auth_refresh_token`).
+- **401 Recovery:** `HttpApiClient` menerapkan single-flight token refresh otomatis (`/api/customer/auth/refresh` atau `/api/v1/auth/refresh`) dan mengulang request 1× tanpa logout mendadak.
+
+## 3. RBAC v3.0 & Navigasi
+- `AdminDrawer` & `AppRouter._isSuperAdminOnlyRoute`:
+  - `ADMIN` dapat mengakses Pesanan Pelanggan, Menu & Toko (`adminCms`), Pelanggan & Promo (`adminCrm`), serta Akun & Pengaturan.
+  - `SUPER_ADMIN` eksklusif untuk Riwayat Aktivitas (`audit`) dan Kelola Pengguna (`adminUsers`).
+
+## 4. Midtrans Auto-Sync, Struk Digital & Notifikasi Real-Time
+- `CustomerOrderRepositoryImpl.checkout` mengirim `clientSource: 'mobile'`.
+- `CustomerOrdersScreen` menggunakan `WidgetsBindingObserver`: saat pengguna kembali dari browser Midtrans (`AppLifecycleState.resumed`), aplikasi otomatis memanggil `syncOrderPayment(id)` (`POST /api/customer/pesanan/:id/sync-payment`), menampilkan SnackBar sukses, dan membuka `showDigitalReceiptSheet(...)`.
+- `NotificationsScreen` (mode live via `DataProviders.createNotificationsController`) mengambil inbox nyata dari `/api/v1/notifications` atau `/api/customer/notifications` dan memicu OS Local Notification (`NotificationService`) saat ada item belum dibaca baru.
+
+## 5. Paritas Native Android & iOS
+- Nama aplikasi: `SOJU` (`AndroidManifest.xml` & `ios/Runner/Info.plist`).
+- Deep link pembayaran: `soju://payment-finish` (terdaftar di `AndroidManifest.xml` intent-filter & `Info.plist` `CFBundleURLTypes`).
+- External launcher schemes: `https`, `http`, `whatsapp` (`<queries>` Android & `LSApplicationQueriesSchemes` iOS).
+- iOS minimum target: `13.0` (`NSPhotoLibraryUsageDescription` & `NSCameraUsageDescription` sudah terpasang).
+
+## 6. Perintah Verifikasi Wajib
+```bash
+flutter analyze
+flutter test
+```
+
