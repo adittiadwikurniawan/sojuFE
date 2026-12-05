@@ -26,6 +26,7 @@ import '../../presentation/screens/admin_users/admin_users_screen.dart';
 import '../../presentation/screens/analytics/analytics_screen.dart';
 import '../../presentation/screens/audit/audit_screen.dart';
 import '../../presentation/screens/auth/auth_screen.dart';
+import '../../presentation/screens/auth/email_verification_pending_screen.dart';
 import '../../presentation/screens/auth/forgot_password_screen.dart';
 import '../../presentation/screens/auth/models/login_form_data.dart';
 import '../../presentation/screens/auth/models/register_form_data.dart';
@@ -98,6 +99,10 @@ abstract final class AppRoutes {
 
   /// Halaman Checkout pengiriman pelanggan (khusus `CUSTOMER`).
   static const String customerCheckout = '/customer/checkout';
+
+  /// Layar sambutan & konfirmasi "Cek Email Kamu" pasca-daftar pelanggan.
+  static const String customerVerifyEmailSent =
+      '/customer/verifikasi-email-terkirim';
 
   // --- Shell Admin & Super Admin (`ADMIN` + `SUPER_ADMIN`, 5 Tab) ---
 
@@ -298,6 +303,25 @@ abstract final class AppRouter {
             controller: authController,
             initialTab: AuthTab.register,
           ),
+        ),
+        GoRoute(
+          path: AppRoutes.customerVerifyEmailSent,
+          builder: (BuildContext context, GoRouterState state) {
+            final String nama = state.uri.queryParameters['nama'] ??
+                authController?.state.user?.name ??
+                'Pelanggan';
+            final String email = state.uri.queryParameters['email'] ??
+                authController?.state.user?.email ??
+                '';
+            return EmailVerificationPendingScreen(
+              name: nama,
+              email: email,
+              onContinue: () => context.go(AppRoutes.customerHome),
+              onResend: DataProviders.hasApiClient
+                  ? DataProviders.resendCustomerVerificationEmail
+                  : null,
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.forgotPassword,
@@ -1209,7 +1233,14 @@ class _AuthRoute extends StatelessWidget {
               promotionAllowed: data.promotionAllowed,
             );
             if (success && context.mounted) {
-              context.go(AppRouter.homeRouteForRole(auth.state.role));
+              final Uri target = Uri(
+                path: AppRoutes.customerVerifyEmailSent,
+                queryParameters: <String, String>{
+                  'nama': data.name.trim(),
+                  'email': data.email.trim(),
+                },
+              );
+              context.go(target.toString());
             }
           },
           onForgotPasswordWithPortal: (AuthPortal portal) => context.go(

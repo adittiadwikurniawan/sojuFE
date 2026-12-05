@@ -103,6 +103,7 @@ void main() {
           'alamat': 'Jl. Merdeka 1',
           'password': 'password123',
           'promosiDiizinkan': false,
+          'clientSource': 'mobile',
         }),
       );
 

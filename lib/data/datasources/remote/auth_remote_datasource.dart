@@ -85,6 +85,7 @@ class AuthRemoteDataSource implements AuthDataSource {
           'alamat': address,
           'password': password,
           'promosiDiizinkan': promotionAllowed,
+          'clientSource': 'mobile',
         },
       ),
     );

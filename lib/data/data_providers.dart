@@ -771,4 +771,35 @@ abstract final class DataProviders {
       return 'Gagal terhubung ke server: $e';
     }
   }
+
+  /// Mengirim ulang email verifikasi akun pelanggan (`POST /api/customer/auth/kirim-ulang-verifikasi`).
+  static Future<String> resendCustomerVerificationEmail(String email) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return 'Tautan verifikasi baru telah dikirim ke email kamu.';
+    }
+    final ApiResponse response = await client.post(
+      '/api/customer/auth/kirim-ulang-verifikasi',
+      authenticated: false,
+      body: <String, Object?>{
+        'email': email.trim(),
+        'clientSource': 'mobile',
+      },
+    );
+    final Object? rawBody = response.body;
+    final String? serverMsg =
+        rawBody is Map && rawBody['message'] is String
+            ? (rawBody['message'] as String).trim()
+            : null;
+    if (!response.isSuccess) {
+      throw Exception(
+        (serverMsg != null && serverMsg.isNotEmpty)
+            ? serverMsg
+            : 'Gagal mengirim ulang email verifikasi (${response.statusCode}).',
+      );
+    }
+    return (serverMsg != null && serverMsg.isNotEmpty)
+        ? serverMsg
+        : 'Tautan verifikasi baru telah dikirim ke email kamu.';
+  }
 }

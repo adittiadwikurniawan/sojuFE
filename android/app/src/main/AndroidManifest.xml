@@ -30,12 +30,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep link return setelah pembayaran Midtrans selesai di browser -->
+            <!-- Deep link return setelah pembayaran Midtrans atau verifikasi email selesai di browser -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="soju" android:host="payment-finish"/>
+                <data android:scheme="soju" android:host="email-verified"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
