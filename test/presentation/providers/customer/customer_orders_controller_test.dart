@@ -67,6 +67,26 @@ class _FakeOrderRepo implements CustomerOrderRepository {
           ),
         );
   }
+
+  @override
+  Future<Result<CustomerOrder>> syncOrderPayment(int id) async {
+    return Result<CustomerOrder>.success(
+      CustomerOrder(
+        id: id,
+        code: 'PSN-$id',
+        customerId: 1,
+        recipientName: 'Budi',
+        recipientEmail: 'budi@test.com',
+        recipientPhone: '081',
+        recipientAddress: 'Jl. A',
+        total: 45000,
+        status: CustomerOrderStatus.menungguKonfirmasi,
+        paymentStatus: CustomerPaymentStatus.paid,
+        paymentMethod: 'qris',
+        createdAt: DateTime(2026, 11, 25),
+      ),
+    );
+  }
 }
 
 void main() {
@@ -78,6 +98,7 @@ void main() {
     controller = CustomerOrdersController(
       getOrders: GetCustomerOrders(repo),
       getOrderDetail: GetCustomerOrderDetail(repo),
+      syncOrderPayment: SyncCustomerOrderPayment(repo),
     );
   });
 
@@ -127,6 +148,17 @@ void main() {
       expect(detail, isNotNull);
       expect(detail?.id, 99);
       expect(controller.selectedOrderDetail?.code, 'PSN-99');
+    });
+
+    test('syncOrderPayment updates paymentStatus to PAID while keeping status menungguKonfirmasi', () async {
+      await controller.loadOrders();
+      final CustomerOrder? synced = await controller.syncOrderPayment(1);
+
+      expect(synced, isNotNull);
+      expect(synced!.isPaid, isTrue);
+      expect(synced.status, CustomerOrderStatus.menungguKonfirmasi);
+      expect(controller.orders.first.isPaid, isTrue);
+      expect(controller.syncingOrderId, isNull);
     });
   });
 }

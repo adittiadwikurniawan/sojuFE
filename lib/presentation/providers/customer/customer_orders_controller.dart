@@ -12,11 +12,14 @@ class CustomerOrdersController extends ChangeNotifier {
   CustomerOrdersController({
     required GetCustomerOrders getOrders,
     GetCustomerOrderDetail? getOrderDetail,
+    SyncCustomerOrderPayment? syncOrderPayment,
   })  : _getOrders = getOrders,
-        _getOrderDetail = getOrderDetail;
+        _getOrderDetail = getOrderDetail,
+        _syncOrderPayment = syncOrderPayment;
 
   final GetCustomerOrders _getOrders;
   final GetCustomerOrderDetail? _getOrderDetail;
+  final SyncCustomerOrderPayment? _syncOrderPayment;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -24,6 +27,7 @@ class CustomerOrdersController extends ChangeNotifier {
   CustomerOrderStatus? _statusFilter;
   CustomerOrder? _selectedOrderDetail;
   bool _isLoadingDetail = false;
+  int? _syncingOrderId;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -31,6 +35,7 @@ class CustomerOrdersController extends ChangeNotifier {
   CustomerOrderStatus? get statusFilter => _statusFilter;
   CustomerOrder? get selectedOrderDetail => _selectedOrderDetail;
   bool get isLoadingDetail => _isLoadingDetail;
+  int? get syncingOrderId => _syncingOrderId;
   bool get isEmpty => _orders.isEmpty;
 
   List<CustomerOrder> get filteredOrders {
@@ -86,5 +91,41 @@ class CustomerOrdersController extends ChangeNotifier {
     }
     notifyListeners();
     return result.valueOrNull;
+  }
+
+  /// Menyinkronkan status pembayaran Midtrans ke backend dan memperbarui daftar pesanan.
+  Future<CustomerOrder?> syncOrderPayment(int id) async {
+    final SyncCustomerOrderPayment? usecase = _syncOrderPayment;
+    if (usecase == null) {
+      await loadOrders();
+      return _orders.cast<CustomerOrder?>().firstWhere(
+            (CustomerOrder? o) => o?.id == id,
+            orElse: () => null,
+          );
+    }
+
+    _syncingOrderId = id;
+    notifyListeners();
+
+    final Result<CustomerOrder> result = await usecase(id);
+    _syncingOrderId = null;
+
+    if (result.isSuccess && result.valueOrNull != null) {
+      final CustomerOrder updated = result.valueOrNull!;
+      final int idx = _orders.indexWhere((CustomerOrder o) => o.id == id);
+      if (idx >= 0) {
+        final List<CustomerOrder> next = List<CustomerOrder>.from(_orders);
+        next[idx] = updated;
+        _orders = next;
+      } else {
+        _orders = <CustomerOrder>[updated, ..._orders];
+      }
+      _errorMessage = null;
+      notifyListeners();
+      return updated;
+    }
+
+    notifyListeners();
+    return null;
   }
 }

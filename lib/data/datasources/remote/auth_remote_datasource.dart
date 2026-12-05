@@ -15,6 +15,23 @@ class AuthRemoteDataSource implements AuthDataSource {
   final ApiClient _apiClient;
 
   @override
+  Future<Map<String, Object?>> unifiedLoginRaw({
+    required String email,
+    required String password,
+  }) {
+    return _mapResponse(
+      _apiClient.post(
+        '/api/v1/auth/unified-login',
+        authenticated: false,
+        body: <String, Object?>{
+          'email': email,
+          'password': password,
+        },
+      ),
+    );
+  }
+
+  @override
   Future<Map<String, Object?>> loginAdminRaw({
     required String email,
     required String password,

@@ -438,8 +438,10 @@ abstract final class AppRouter {
                 controllerFactory: () => CustomerOrdersController(
                   getOrders: DataProviders.getCustomerOrders(),
                   getOrderDetail: DataProviders.getCustomerOrderDetail(),
+                  syncOrderPayment: DataProviders.syncCustomerOrderPayment(),
                 ),
                 onBrowseMenu: () => context.go(AppRoutes.customerMenu),
+                onOpenNotifications: () => context.push(AppRoutes.notifications),
               ),
             ),
             GoRoute(
@@ -652,9 +654,38 @@ abstract final class AppRouter {
         GoRoute(
           path: AppRoutes.notifications,
           builder: (BuildContext context, GoRouterState state) =>
-              NotificationsScreen(
-            onBack: () => _popOrDashboard(context),
-            onReconcile: () => context.go(AppRoutes.analytics),
+              _AuthUserBuilder(
+            controller: authController,
+            builder: (BuildContext context, AuthUser? user) {
+              final bool isCustomer = user?.role.isCustomer ?? false;
+              return NotificationsScreen(
+                controllerFactory: DataProviders.hasApiClient
+                    ? () => DataProviders.createNotificationsController(
+                          isCustomer: isCustomer,
+                        )
+                    : null,
+                onBack: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(
+                      isCustomer ? AppRoutes.customerOrders : AppRoutes.dashboard,
+                    );
+                  }
+                },
+                onReconcile: () => context.go(AppRoutes.analytics),
+                onOpenNotificationUrl: (String? actionUrl) {
+                  if (isCustomer) {
+                    context.go(AppRoutes.customerOrders);
+                  } else if (actionUrl != null &&
+                      actionUrl.contains('orders')) {
+                    context.go(AppRoutes.adminOrders);
+                  } else {
+                    context.go(AppRoutes.adminOrders);
+                  }
+                },
+              );
+            },
           ),
         ),
         GoRoute(
@@ -883,6 +914,9 @@ abstract final class AppRouter {
       onNotificationTap: () => context.push(AppRoutes.notifications),
       onAddTap: () => _showCategoryCreatePopup(context),
       onSeeAllActivities: () => context.push(AppRoutes.activities),
+      onExportExcel: DataProviders.hasReportExport
+          ? DataProviders.exportTransactionsExcel
+          : null,
     );
   }
 
@@ -1021,14 +1055,12 @@ abstract final class AppRouter {
         location.startsWith('${AppRoutes.customerHome}/');
   }
 
-  /// Apakah [location] dikunci khusus untuk `SUPER_ADMIN` (`Users`, `CMS`, `CRM`).
+  /// Apakah [location] dikunci khusus untuk `SUPER_ADMIN` (RBAC v3.0: `Users`, `Audit`).
   static bool _isSuperAdminOnlyRoute(String location) {
     return location == AppRoutes.adminUsers ||
         location.startsWith('${AppRoutes.adminUsers}/') ||
-        location == AppRoutes.adminCms ||
-        location.startsWith('${AppRoutes.adminCms}/') ||
-        location == AppRoutes.adminCrm ||
-        location.startsWith('${AppRoutes.adminCrm}/');
+        location == AppRoutes.audit ||
+        location.startsWith('${AppRoutes.audit}/');
   }
 
   static String? _authRedirect(
@@ -1161,6 +1193,7 @@ class _AuthRoute extends StatelessWidget {
               email: data.email,
               password: data.password,
               portal: data.portal,
+              unified: true,
             );
             if (success && context.mounted) {
               context.go(AppRouter.homeRouteForRole(auth.state.role));

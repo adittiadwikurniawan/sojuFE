@@ -59,6 +59,11 @@ void main() {
     });
 
     testWidgets('AdminDrawer hides Kelola Pengguna for ADMIN and shows it for SUPER_ADMIN', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
@@ -72,7 +77,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('admin_drawer_audit')), findsOneWidget);
+      expect(find.byKey(const Key('admin_drawer_cms')), findsOneWidget);
+      expect(find.byKey(const Key('admin_drawer_crm')), findsOneWidget);
+      expect(find.byKey(const Key('admin_drawer_audit')), findsNothing);
       expect(find.byKey(const Key('admin_drawer_users')), findsNothing);
       expect(find.text('Kelola Pengguna'), findsNothing);
 
@@ -89,6 +96,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('admin_drawer_audit')), findsOneWidget);
       expect(find.byKey(const Key('admin_drawer_users')), findsOneWidget);
       expect(find.text('Kelola Pengguna'), findsOneWidget);
     });

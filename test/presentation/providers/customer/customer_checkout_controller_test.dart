@@ -43,6 +43,10 @@ class _FakeOrderRepo implements CustomerOrderRepository {
   @override
   Future<Result<CustomerOrder>> fetchOrderDetail(int id) async =>
       throw UnimplementedError();
+
+  @override
+  Future<Result<CustomerOrder>> syncOrderPayment(int id) async =>
+      throw UnimplementedError();
 }
 
 class _FakeStorefrontRepo implements StorefrontRepository {

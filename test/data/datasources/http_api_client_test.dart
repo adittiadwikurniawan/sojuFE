@@ -240,6 +240,7 @@ class _MemoryTokenStorage implements TokenStorage {
 
   String? token;
   String? role;
+  String? refreshToken;
 
   @override
   Future<String?> read() async => token;
@@ -258,8 +259,17 @@ class _MemoryTokenStorage implements TokenStorage {
   }
 
   @override
+  Future<String?> readRefreshToken() async => refreshToken;
+
+  @override
+  Future<void> writeRefreshToken(String refreshToken) async {
+    this.refreshToken = refreshToken;
+  }
+
+  @override
   Future<void> clear() async {
     token = null;
     role = null;
+    refreshToken = null;
   }
 }

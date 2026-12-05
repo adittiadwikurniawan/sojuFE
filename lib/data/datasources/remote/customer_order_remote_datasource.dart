@@ -35,6 +35,11 @@ class CustomerOrderRemoteDataSource implements CustomerOrderDataSource {
     return _map(_apiClient.get('/api/customer/pesanan/$id'));
   }
 
+  @override
+  Future<Map<String, Object?>> syncOrderPayment(int id) {
+    return _map(_apiClient.post('/api/customer/pesanan/$id/sync-payment'));
+  }
+
   Future<Map<String, Object?>> _map(Future<ApiResponse> request) async {
     final ApiResponse response;
     try {

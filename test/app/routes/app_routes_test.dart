@@ -20,7 +20,6 @@ import 'package:soju_fe/presentation/providers/auth/auth_controller.dart';
 import 'package:soju_fe/presentation/providers/storefront/customer_cart_controller.dart';
 import 'package:soju_fe/presentation/screens/activities/activities_screen.dart';
 import 'package:soju_fe/presentation/screens/analytics/analytics_screen.dart';
-import 'package:soju_fe/presentation/screens/analytics/widgets/analytics_top_bar.dart';
 import 'package:soju_fe/presentation/screens/audit/audit_screen.dart';
 import 'package:soju_fe/presentation/screens/audit/widgets/audit_top_bar.dart';
 import 'package:soju_fe/presentation/screens/chatbot/chatbot_screen.dart';
@@ -51,6 +50,7 @@ class _FakeRouteAuthRepository implements AuthRepository {
     required String email,
     required String password,
     AuthPortal portal = AuthPortal.admin,
+    bool unified = false,
   }) async {
     final AuthSession? session = loginSession;
     if (session == null) {
@@ -987,28 +987,26 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const Key('admin_drawer_orders')), findsOneWidget);
-        expect(find.byKey(const Key('admin_drawer_audit')), findsOneWidget);
-        expect(find.text('Log Audit'), findsOneWidget);
+        expect(find.byKey(const Key('admin_drawer_cms')), findsOneWidget);
+        expect(find.byKey(const Key('admin_drawer_crm')), findsOneWidget);
+        expect(find.text('Menu & Toko'), findsOneWidget);
+        expect(find.text('Pelanggan & Promo'), findsOneWidget);
 
-        // Menu eksklusif SUPER_ADMIN wajib disembunyikan dari ADMIN.
+        // Menu eksklusif SUPER_ADMIN (RBAC v3.0: Users & Audit) wajib disembunyikan dari ADMIN.
         expect(find.byKey(const Key('admin_drawer_users')), findsNothing);
-        expect(find.byKey(const Key('admin_drawer_cms')), findsNothing);
-        expect(find.byKey(const Key('admin_drawer_crm')), findsNothing);
+        expect(find.byKey(const Key('admin_drawer_audit')), findsNothing);
         expect(find.text('Kelola Pengguna'), findsNothing);
-        expect(find.text('Konten CMS & Produk'), findsNothing);
-        expect(find.text('Pelanggan & CRM'), findsNothing);
+        expect(find.text('Riwayat Aktivitas'), findsNothing);
 
-        // ADMIN dapat membuka Log Audit dari Drawer.
-        await tester.tap(find.byKey(const Key('admin_drawer_audit')));
+        // ADMIN dapat membuka Menu & Toko dari Drawer.
+        await tester.tap(find.byKey(const Key('admin_drawer_cms')));
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, AppRoutes.audit);
-        expect(find.byType(AuditScreen), findsOneWidget);
+        expect(router.state.uri.path, AppRoutes.adminCms);
 
         // Navigasi paksa ke rute SUPER_ADMIN maupun Pelanggan wajib diblokir.
         for (final String forbiddenRoute in <String>[
           AppRoutes.adminUsers,
-          AppRoutes.adminCms,
-          AppRoutes.adminCrm,
+          AppRoutes.audit,
           AppRoutes.customerHome,
           AppRoutes.customerCart,
           AppRoutes.customerCheckout,
@@ -1143,8 +1141,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('auth_portal_customer')));
-        await tester.pump();
         await tester.enterText(
           find.byType(TextFormField).hitTestable().at(0),
           'siti@pelanggan.id',
@@ -1172,8 +1168,6 @@ void main() {
           token: 'admin-jwt',
           user: _adminUser,
         );
-        await tester.tap(find.byKey(const Key('auth_portal_admin')));
-        await tester.pump();
         await tester.enterText(
           find.byType(TextFormField).hitTestable().at(0),
           'raka@sojucorp.com',

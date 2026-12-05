@@ -7,7 +7,6 @@ import '../../../core/themes/soju_colors.dart';
 import '../../../domain/entities/auth_session_entity.dart';
 import 'models/login_form_data.dart';
 import 'widgets/auth_header.dart';
-import 'widgets/auth_portal_selector.dart';
 import 'widgets/auth_primary_button.dart';
 import 'widgets/auth_text_field.dart';
 
@@ -72,7 +71,6 @@ class _LoginScreenState extends State<LoginScreen>
 
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-  late AuthPortal _selectedPortal = widget.initialPortal;
   bool _obscurePassword = true;
 
   @override
@@ -88,15 +86,9 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  void _handlePortalChanged(AuthPortal portal) {
-    setState(() => _selectedPortal = portal);
-    widget.onFieldChanged?.call();
-    widget.onPortalChanged?.call(portal);
-  }
-
   void _handleForgotPassword() {
     if (widget.onForgotPasswordWithPortal != null) {
-      widget.onForgotPasswordWithPortal!(_selectedPortal);
+      widget.onForgotPasswordWithPortal!(widget.initialPortal);
       return;
     }
     widget.onForgotPassword?.call();
@@ -115,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen>
       LoginFormData(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        portal: _selectedPortal,
+        portal: widget.initialPortal,
       ),
     );
   }
@@ -131,9 +123,8 @@ class _LoginScreenState extends State<LoginScreen>
         );
         final double scale = contentWidth / LoginScreen.designWidth;
 
-        final String subtitle = _selectedPortal == AuthPortal.customer
-            ? 'Masuk sebagai pelanggan untuk memesan menu favoritmu.'
-            : 'Masuk untuk melanjutkan mengelola keuangan dan stok tokomu.';
+        const String subtitle =
+            'Masuk untuk memesan menu favorit atau mengelola toko SOJU.';
 
         return Align(
           alignment: Alignment.topCenter,
@@ -180,13 +171,6 @@ class _LoginScreenState extends State<LoginScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            AuthPortalSelector(
-                              scale: scale,
-                              selectedPortal: _selectedPortal,
-                              enabled: !widget.isLoading,
-                              onChanged: _handlePortalChanged,
-                            ),
-                            SizedBox(height: 16 * scale),
                             AuthTextField(
                               scale: scale,
                               controller: _emailController,

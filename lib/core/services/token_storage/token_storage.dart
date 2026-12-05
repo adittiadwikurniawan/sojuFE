@@ -19,6 +19,12 @@ abstract interface class TokenStorage {
   /// Menyimpan peran sesi setelah login/daftar berhasil.
   Future<void> writeRole(String role);
 
-  /// Menghapus token dan peran saat logout atau sesi ditolak server (401).
+  /// Refresh token tersimpan untuk memperbarui sesi otomatis saat 401, atau `null`.
+  Future<String?> readRefreshToken();
+
+  /// Menyimpan refresh token setelah login/refresh berhasil.
+  Future<void> writeRefreshToken(String refreshToken);
+
+  /// Menghapus token, refresh token, dan peran saat logout atau sesi ditolak server (401).
   Future<void> clear();
 }

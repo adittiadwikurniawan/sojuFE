@@ -82,6 +82,29 @@ class _FakeCustomerOrderDataSource implements CustomerOrderDataSource {
           },
         };
   }
+
+  @override
+  Future<Map<String, Object?>> syncOrderPayment(int id) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return <String, Object?>{
+      'status': 'success',
+      'data': <String, Object?>{
+        'id': id,
+        'kode': 'PSN-$id',
+        'pelangganId': 1,
+        'namaPenerima': 'Budi',
+        'emailPenerima': 'budi@test.com',
+        'noTelepon': '08123',
+        'alamat': 'Alamat Budi',
+        'total': 45000,
+        'status': 'MENUNGGU_KONFIRMASI',
+        'paymentStatus': 'PAID',
+        'paymentMethod': 'qris',
+        'dibuatPada': '2026-11-25T01:00:00.000Z',
+        'item': <Map<String, Object?>>[],
+      },
+    };
+  }
 }
 
 void main() {

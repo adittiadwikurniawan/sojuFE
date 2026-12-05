@@ -7,12 +7,13 @@ import '../entities/auth_session_entity.dart';
 
 /// Repository login, daftar pelanggan, lupa/reset password, sesi, dan logout.
 abstract interface class AuthRepository {
-  /// Login Admin/Super Admin (`/api/v1/auth/login`) atau Pelanggan
-  /// (`/api/customer/auth/masuk`) sesuai [portal].
+  /// Login terpadu (`unified: true` -> `/api/v1/auth/unified-login`) atau
+  /// login Admin/Pelanggan sesuai [portal].
   Future<Result<AuthSession>> login({
     required String email,
     required String password,
     AuthPortal portal = AuthPortal.admin,
+    bool unified = false,
   });
 
   /// Pendaftaran akun Pelanggan (`/api/customer/auth/daftar`).

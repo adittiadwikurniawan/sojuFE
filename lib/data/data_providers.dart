@@ -49,6 +49,7 @@ import '../presentation/providers/admin_users/admin_users_controller.dart';
 import '../presentation/providers/ai/ai_chat_controller.dart';
 import '../presentation/providers/audit/audit_log_controller.dart';
 import '../presentation/providers/dashboard/dashboard_controller.dart';
+import '../presentation/providers/notifications/notifications_controller.dart';
 import '../presentation/providers/storefront/customer_cart_controller.dart';
 import '../presentation/providers/transactions/transactions_controller.dart';
 import 'datasources/mock/admin_cms_mock_datasource.dart';
@@ -75,9 +76,12 @@ import 'datasources/remote/customer_order_remote_datasource.dart';
 import 'datasources/remote/customer_profile_remote_datasource.dart';
 import 'datasources/remote/dashboard_remote_datasource.dart';
 import 'datasources/remote/free_table_remote_datasource.dart';
+import 'datasources/remote/notification_remote_datasource.dart';
 import 'datasources/remote/profile_remote_datasource.dart';
+import 'datasources/remote/report_export_service.dart';
 import 'datasources/remote/storefront_remote_datasource.dart';
 import 'datasources/remote/transaction_remote_datasource.dart';
+import '../presentation/screens/analytics/models/analytics_export_request.dart';
 import 'repositories/admin_cms_repository_impl.dart';
 import 'repositories/admin_crm_repository_impl.dart';
 import 'repositories/admin_order_repository_impl.dart';
@@ -123,6 +127,7 @@ abstract final class DataProviders {
   static AiChatRepository? _aiChatRepository;
   static FreeTableRepository? _freeTableRepository;
   static ProfileRepository? _profileRepository;
+  static ReportExportService? _reportExportService;
 
   /// Mengonfigurasi dependency remote dari composition root (`main.dart`).
   ///
@@ -180,6 +185,12 @@ abstract final class DataProviders {
     _profileRepository = ProfileRepositoryImpl(
       ProfileRemoteDataSource(apiClient),
     );
+    _reportExportService = apiOrigin.trim().isNotEmpty
+        ? ReportExportService(
+            apiOrigin: apiOrigin,
+            tokenStorage: tokenStorage,
+          )
+        : null;
 
     resetCartController();
   }
@@ -253,6 +264,24 @@ abstract final class DataProviders {
   /// Usecase detail pesanan pelanggan `GET /api/customer/pesanan/:id`.
   static GetCustomerOrderDetail getCustomerOrderDetail() =>
       GetCustomerOrderDetail(_customerOrder);
+
+  /// Usecase sinkronisasi status pembayaran Midtrans `POST /api/customer/pesanan/:id/sync-payment`.
+  static SyncCustomerOrderPayment syncCustomerOrderPayment() =>
+      SyncCustomerOrderPayment(_customerOrder);
+
+  /// Apakah `ApiClient` live sudah dikonfigurasi oleh `main.dart`.
+  static bool get hasApiClient => _apiClient != null;
+
+  /// Factory controller inbox notifikasi real-time (`/api/v1/notifications` atau `/api/customer/notifications`).
+  static NotificationsController createNotificationsController({
+    required bool isCustomer,
+  }) {
+    final ApiClient? client = _apiClient;
+    return NotificationsController(
+      dataSource: client == null ? null : NotificationRemoteDataSource(client),
+      isCustomer: isCustomer,
+    );
+  }
 
   /// Usecase ambil profil pelanggan `GET /api/customer/profil`.
   static GetCustomerProfile getCustomerProfile() =>
@@ -490,6 +519,7 @@ abstract final class DataProviders {
     _aiChatRepository = null;
     _freeTableRepository = null;
     _profileRepository = null;
+    _reportExportService = null;
     resetCartController();
   }
 
@@ -515,6 +545,18 @@ abstract final class DataProviders {
   }
 
   static bool get hasAuth => _authRepository != null;
+
+  static bool get hasReportExport => _reportExportService != null;
+
+  static Future<void> exportTransactionsExcel(
+    AnalyticsExportRequest request,
+  ) async {
+    final ReportExportService? service = _reportExportService;
+    if (service == null) {
+      throw StateError('Layanan ekspor Excel belum dikonfigurasi.');
+    }
+    await service.exportTransactionsExcel(request);
+  }
 
   static AuthRepository get _auth {
     final AuthRepository? repository = _authRepository;

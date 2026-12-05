@@ -8,6 +8,12 @@
 
 /// Sumber data mentah autentikasi.
 abstract interface class AuthDataSource {
+  /// Login Terpadu lintas peran (`POST /api/v1/auth/unified-login`).
+  Future<Map<String, Object?>> unifiedLoginRaw({
+    required String email,
+    required String password,
+  });
+
   /// Login Admin / Super Admin (`POST /api/v1/auth/login`).
   Future<Map<String, Object?>> loginAdminRaw({
     required String email,

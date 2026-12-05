@@ -10,7 +10,7 @@ import '../../core/themes/app_typography.dart';
 import '../../core/themes/soju_colors.dart';
 import '../../domain/entities/auth_session_entity.dart';
 
-/// Item menu pada [AdminDrawer] beserta aturan pembatasan peran (`AD-08`).
+/// Item menu pada [AdminDrawer] beserta aturan pembatasan peran (RBAC v3.0).
 enum AdminDrawerItem {
   orders(
     label: 'Pesanan Pelanggan',
@@ -18,10 +18,16 @@ enum AdminDrawerItem {
     icon: Icons.receipt_long_outlined,
     superAdminOnly: false,
   ),
-  audit(
-    label: 'Log Audit',
-    subtitle: 'Riwayat aktivitas operasional',
-    icon: Icons.fact_check_outlined,
+  cms(
+    label: 'Menu & Toko',
+    subtitle: 'Info toko & katalog menu SOJU',
+    icon: Icons.storefront_outlined,
+    superAdminOnly: false,
+  ),
+  crm(
+    label: 'Pelanggan & Promo',
+    subtitle: 'Daftar pelanggan & promo toko',
+    icon: Icons.groups_outlined,
     superAdminOnly: false,
   ),
   profile(
@@ -30,22 +36,16 @@ enum AdminDrawerItem {
     icon: Icons.person_outline_rounded,
     superAdminOnly: false,
   ),
+  audit(
+    label: 'Riwayat Aktivitas',
+    subtitle: 'Log perubahan & audit keamanan',
+    icon: Icons.fact_check_outlined,
+    superAdminOnly: true,
+  ),
   users(
     label: 'Kelola Pengguna',
     subtitle: 'Manajemen akun Admin & Super Admin',
     icon: Icons.manage_accounts_outlined,
-    superAdminOnly: true,
-  ),
-  cms(
-    label: 'Konten CMS & Produk',
-    subtitle: 'Konten publik & katalog menu SOJU',
-    icon: Icons.web_outlined,
-    superAdminOnly: true,
-  ),
-  crm(
-    label: 'Pelanggan & CRM',
-    subtitle: 'Ringkasan pelanggan & kampanye promosi',
-    icon: Icons.groups_outlined,
     superAdminOnly: true,
   );
 

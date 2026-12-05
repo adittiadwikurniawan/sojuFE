@@ -1,0 +1,219 @@
+// lib/presentation/providers/notifications/notifications_controller.dart
+//
+// Controller inbox notifikasi real-time lintas peran (Admin & Customer)
+// yang terhubung ke `/api/v1/notifications` atau `/api/customer/notifications`
+// serta memicu OS Local Notification saat notifikasi baru tiba.
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/errors/app_failure.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../data/datasources/remote/notification_remote_datasource.dart';
+
+@immutable
+class AppInboxNotification {
+  const AppInboxNotification({
+    required this.id,
+    required this.tipe,
+    required this.judul,
+    required this.pesan,
+    required this.dibuatPada,
+    this.actionUrl,
+    this.dibacaPada,
+  });
+
+  final int id;
+  final String tipe;
+  final String judul;
+  final String pesan;
+  final String? actionUrl;
+  final DateTime? dibacaPada;
+  final DateTime dibuatPada;
+
+  bool get isUnread => dibacaPada == null;
+
+  AppInboxNotification copyWith({DateTime? dibacaPada}) {
+    return AppInboxNotification(
+      id: id,
+      tipe: tipe,
+      judul: judul,
+      pesan: pesan,
+      actionUrl: actionUrl,
+      dibacaPada: dibacaPada ?? this.dibacaPada,
+      dibuatPada: dibuatPada,
+    );
+  }
+
+  static AppInboxNotification? tryFromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final int? id = int.tryParse(raw['id']?.toString() ?? '');
+    if (id == null) return null;
+    final String judul = (raw['judul'] ?? '').toString().trim();
+    final String pesan = (raw['pesan'] ?? '').toString().trim();
+    if (judul.isEmpty && pesan.isEmpty) return null;
+
+    DateTime parseDate(Object? v, {required DateTime fallback}) {
+      if (v is String && v.trim().isNotEmpty) {
+        return DateTime.tryParse(v.trim()) ?? fallback;
+      }
+      return fallback;
+    }
+
+    final Object? dibacaRaw = raw['dibacaPada'];
+    final DateTime? dibacaPada =
+        dibacaRaw is String && dibacaRaw.trim().isNotEmpty
+            ? DateTime.tryParse(dibacaRaw.trim())
+            : null;
+
+    final String? actionUrl = raw['actionUrl'] is String &&
+            (raw['actionUrl'] as String).trim().isNotEmpty
+        ? (raw['actionUrl'] as String).trim()
+        : null;
+
+    return AppInboxNotification(
+      id: id,
+      tipe: (raw['tipe'] ?? 'INFO').toString().trim(),
+      judul: judul.isNotEmpty ? judul : 'Notifikasi SOJU',
+      pesan: pesan,
+      actionUrl: actionUrl,
+      dibacaPada: dibacaPada,
+      dibuatPada: parseDate(raw['dibuatPada'], fallback: DateTime.now()),
+    );
+  }
+}
+
+class NotificationsController extends ChangeNotifier {
+  NotificationsController({
+    required NotificationRemoteDataSource? dataSource,
+    required this.isCustomer,
+    bool enableOsPushAlerts = true,
+  })  : _dataSource = dataSource,
+        _enableOsPushAlerts = enableOsPushAlerts;
+
+  final NotificationRemoteDataSource? _dataSource;
+  final bool isCustomer;
+  final bool _enableOsPushAlerts;
+
+  bool _isLoading = false;
+  String? _errorMessage;
+  List<AppInboxNotification> _items = const <AppInboxNotification>[];
+  final Set<int> _knownIds = <int>{};
+  bool _hasLoadedOnce = false;
+  bool _disposed = false;
+
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  List<AppInboxNotification> get items => _items;
+  int get unreadCount =>
+      _items.where((AppInboxNotification n) => n.isUnread).length;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _safeNotify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> load() async {
+    final NotificationRemoteDataSource? ds = _dataSource;
+    if (ds == null) {
+      _items = const <AppInboxNotification>[];
+      _errorMessage = null;
+      _safeNotify();
+      return;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    _safeNotify();
+
+    try {
+      final Map<String, Object?> response = await ds.fetchNotifications(
+        isCustomer: isCustomer,
+      );
+      final Object? data = response['data'];
+      final List<Object?> rawList = data is Map && data['notifications'] is List
+          ? data['notifications'] as List<Object?>
+          : (data is List ? data : const <Object?>[]);
+
+      final List<AppInboxNotification> parsed = rawList
+          .map(AppInboxNotification.tryFromJson)
+          .whereType<AppInboxNotification>()
+          .toList(growable: false);
+
+      if (_hasLoadedOnce && _enableOsPushAlerts) {
+        for (final AppInboxNotification notif in parsed) {
+          if (notif.isUnread && !_knownIds.contains(notif.id)) {
+            NotificationService.instance.showNotification(
+              id: notif.id,
+              title: notif.judul,
+              body: notif.pesan,
+            );
+          }
+        }
+      }
+
+      for (final AppInboxNotification notif in parsed) {
+        _knownIds.add(notif.id);
+      }
+      _hasLoadedOnce = true;
+      _items = parsed;
+      _errorMessage = null;
+    } on AppFailure catch (failure) {
+      _errorMessage = failure.message;
+    } catch (_) {
+      _errorMessage = 'Gagal memuat notifikasi. Coba tarik ke bawah untuk muat ulang.';
+    } finally {
+      _isLoading = false;
+      _safeNotify();
+    }
+  }
+
+  Future<void> refresh() => load();
+
+  Future<void> markRead(int id) async {
+    final DateTime now = DateTime.now();
+    _items = _items
+        .map(
+          (AppInboxNotification n) =>
+              n.id == id && n.isUnread ? n.copyWith(dibacaPada: now) : n,
+        )
+        .toList(growable: false);
+    _safeNotify();
+
+    final NotificationRemoteDataSource? ds = _dataSource;
+    if (ds != null) {
+      try {
+        await ds.markRead(isCustomer: isCustomer, id: id);
+      } catch (_) {
+        // Optimistik: biarkan status lokal tetap terbaca.
+      }
+    }
+  }
+
+  Future<void> markAllRead() async {
+    if (unreadCount == 0) return;
+    final DateTime now = DateTime.now();
+    _items = _items
+        .map(
+          (AppInboxNotification n) =>
+              n.isUnread ? n.copyWith(dibacaPada: now) : n,
+        )
+        .toList(growable: false);
+    _safeNotify();
+
+    final NotificationRemoteDataSource? ds = _dataSource;
+    if (ds != null) {
+      try {
+        await ds.markAllRead(isCustomer: isCustomer);
+      } catch (_) {
+        // Optimistik: biarkan status lokal tetap terbaca.
+      }
+    }
+  }
+}

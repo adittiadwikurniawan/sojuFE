@@ -11,4 +11,7 @@ abstract class CustomerOrderDataSource {
 
   /// Mengambil detail pesanan pelanggan (`GET /api/customer/pesanan/:id`).
   Future<Map<String, Object?>> fetchOrderDetail(int id);
+
+  /// Menyinkronkan status pembayaran Midtrans (`POST /api/customer/pesanan/:id/sync-payment`).
+  Future<Map<String, Object?>> syncOrderPayment(int id);
 }

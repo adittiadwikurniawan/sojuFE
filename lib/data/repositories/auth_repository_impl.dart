@@ -30,7 +30,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
     AuthPortal portal = AuthPortal.admin,
+    bool unified = false,
   }) {
+    if (unified) {
+      return _sessionResult(
+        () => _dataSource.unifiedLoginRaw(email: email, password: password),
+        defaultRole: UserRole.admin,
+      );
+    }
     if (portal == AuthPortal.customer) {
       return _sessionResult(
         () => _dataSource.loginCustomerRaw(email: email, password: password),
@@ -213,6 +220,9 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _tokenStorage.write(session.token);
       await _tokenStorage.writeRole(session.user.role.storageValue);
+      if (session.refreshToken != null && session.refreshToken!.isNotEmpty) {
+        await _tokenStorage.writeRefreshToken(session.refreshToken!);
+      }
     } on Object {
       return Result.failure(
         const ServerFailure(

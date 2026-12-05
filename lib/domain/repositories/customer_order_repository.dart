@@ -14,4 +14,7 @@ abstract class CustomerOrderRepository {
 
   /// Mengambil rincian pesanan pelanggan berdasarkan ID.
   Future<Result<CustomerOrder>> fetchOrderDetail(int id);
+
+  /// Menyinkronkan status pembayaran Midtrans ke backend.
+  Future<Result<CustomerOrder>> syncOrderPayment(int id);
 }

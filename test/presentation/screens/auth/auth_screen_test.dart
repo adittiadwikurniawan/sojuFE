@@ -1,4 +1,4 @@
-// Widget test: alur auth multi-peran (Masuk Admin/Pelanggan <-> Daftar Pelanggan).
+// Widget test: alur auth terpadu (Masuk 1 form lintas peran <-> Daftar Pelanggan).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,10 +10,8 @@ import 'package:soju_fe/presentation/screens/auth/models/register_form_data.dart
 import 'package:soju_fe/presentation/screens/auth/widgets/auth_header.dart';
 
 void main() {
-  const String adminLoginSubtitle =
-      'Masuk untuk melanjutkan mengelola keuangan dan stok tokomu.';
-  const String customerLoginSubtitle =
-      'Masuk sebagai pelanggan untuk memesan menu favoritmu.';
+  const String unifiedLoginSubtitle =
+      'Masuk untuk memesan menu favorit atau mengelola toko SOJU.';
   const String registerSubtitle =
       'Buat akun pelanggan untuk memesan menu dan memantau pesananmu.';
 
@@ -44,30 +42,28 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('Auth memulai di tab Masuk dengan pemilih peran Admin & Pelanggan',
+  testWidgets('Auth memulai di tab Masuk 1 form terpadu tanpa pemilih portal',
       (WidgetTester tester) async {
     await pumpAuth(tester);
 
     expect(find.byType(PageView), findsOneWidget);
-    expect(find.text(adminLoginSubtitle).hitTestable(), findsOneWidget);
-    expect(find.byKey(const Key('auth_portal_admin')), findsOneWidget);
-    expect(find.byKey(const Key('auth_portal_customer')), findsOneWidget);
+    expect(find.text(unifiedLoginSubtitle).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('auth_portal_admin')), findsNothing);
+    expect(find.byKey(const Key('auth_portal_customer')), findsNothing);
     expect(find.textContaining('Google'), findsNothing);
     expect(find.text(registerSubtitle).hitTestable(), findsNothing);
   });
 
-  testWidgets('Pemilih peran Pelanggan meneruskan AuthPortal.customer saat Masuk',
+  testWidgets('Formulir Masuk terpadu meneruskan email & password saat submit',
       (WidgetTester tester) async {
     LoginFormData? submitted;
     await pumpAuth(
       tester,
+      initialPortal: AuthPortal.customer,
       onLoginSubmit: (LoginFormData data) => submitted = data,
     );
 
-    await tester.tap(find.byKey(const Key('auth_portal_customer')));
-    await tester.pump();
-
-    expect(find.text(customerLoginSubtitle).hitTestable(), findsOneWidget);
+    expect(find.text(unifiedLoginSubtitle).hitTestable(), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextFormField).hitTestable().at(0),
@@ -98,7 +94,7 @@ void main() {
       find.text('Pendaftaran khusus akun Pelanggan.').hitTestable(),
       findsOneWidget,
     );
-    expect(find.text(adminLoginSubtitle).hitTestable(), findsNothing);
+    expect(find.text(unifiedLoginSubtitle).hitTestable(), findsNothing);
     expect(find.byType(PageView), findsOneWidget);
   });
 
@@ -112,7 +108,7 @@ void main() {
     await tester.tap(find.text('Masuk').hitTestable());
     await tester.pumpAndSettle();
 
-    expect(find.text(adminLoginSubtitle).hitTestable(), findsOneWidget);
+    expect(find.text(unifiedLoginSubtitle).hitTestable(), findsOneWidget);
     expect(find.text(registerSubtitle).hitTestable(), findsNothing);
   });
 
@@ -133,21 +129,19 @@ void main() {
 
     await tester.dragFrom(const Offset(215, 150), const Offset(350, 0));
     await tester.pumpAndSettle();
-    expect(find.text(adminLoginSubtitle).hitTestable(), findsOneWidget);
+    expect(find.text(unifiedLoginSubtitle).hitTestable(), findsOneWidget);
     expect(find.text('budi@contoh.com').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('Tautan Lupa password meneruskan peran terpilih', (
+  testWidgets('Tautan Lupa password meneruskan peran awal', (
     WidgetTester tester,
   ) async {
     AuthPortal? forgotPortal;
     await pumpAuth(
       tester,
+      initialPortal: AuthPortal.customer,
       onForgotPasswordWithPortal: (AuthPortal portal) => forgotPortal = portal,
     );
-
-    await tester.tap(find.byKey(const Key('auth_portal_customer')));
-    await tester.pump();
 
     await tester.tap(find.text('Lupa password?'));
     await tester.pump();

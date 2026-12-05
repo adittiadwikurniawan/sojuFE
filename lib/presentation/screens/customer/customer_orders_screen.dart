@@ -2,12 +2,14 @@
 //
 // Layar riwayat pesanan pelanggan SOJU (TASK-025) dengan status badges & breakdown.
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
 import '../../../../domain/entities/customer_order_entity.dart';
 import '../../providers/customer/customer_orders_controller.dart';
+import '../../utils/external_launcher.dart';
 import '../../widgets/bottom_glass_overlay.dart';
 import '../../widgets/role_badge_pill.dart';
 import 'widgets/order_item_card.dart';
@@ -18,18 +20,22 @@ class CustomerOrdersScreen extends StatefulWidget {
     this.controller,
     this.controllerFactory,
     this.onBrowseMenu,
+    this.onOpenNotifications,
   });
 
   final CustomerOrdersController? controller;
   final CustomerOrdersController Function()? controllerFactory;
   final VoidCallback? onBrowseMenu;
+  final VoidCallback? onOpenNotifications;
 
   @override
   State<CustomerOrdersScreen> createState() => _CustomerOrdersScreenState();
 }
 
-class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
+class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
+    with WidgetsBindingObserver {
   CustomerOrdersController? _internalController;
+  int? _pendingPaymentOrderId;
 
   CustomerOrdersController get _controller =>
       widget.controller ?? _internalController!;
@@ -37,6 +43,7 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.controller == null) {
       _internalController = widget.controllerFactory?.call();
     }
@@ -49,8 +56,68 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _internalController?.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final int? targetId = _pendingPaymentOrderId ??
+        _controller.orders
+            .cast<CustomerOrder?>()
+            .firstWhere(
+              (CustomerOrder? o) =>
+                  o != null &&
+                  !o.isPaid &&
+                  o.hasSnapUrl &&
+                  o.status != CustomerOrderStatus.dibatalkan,
+              orElse: () => null,
+            )
+            ?.id;
+    _pendingPaymentOrderId = null;
+    if (targetId != null) {
+      _handleSyncPayment(targetId, autoOpenReceipt: true);
+    }
+  }
+
+  Future<void> _handlePayMidtrans(CustomerOrder order) async {
+    _pendingPaymentOrderId = order.id;
+    await launchMidtransSnapUrl(context, order.snapRedirectUrl);
+  }
+
+  Future<void> _handleSyncPayment(
+    int orderId, {
+    bool autoOpenReceipt = false,
+  }) async {
+    final CustomerOrder? updated = await _controller.syncOrderPayment(orderId);
+    if (!mounted) return;
+    if (updated != null && updated.isPaid) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            backgroundColor: Color(0xFF047857),
+            content: Text(
+              'Pembayaran Berhasil! Pesanan menunggu konfirmasi dapur SOJU.',
+            ),
+          ),
+        );
+      if (autoOpenReceipt) {
+        showDigitalReceiptSheet(context, updated);
+      }
+    } else if (!autoOpenReceipt) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Status pembayaran masih menunggu. Selesaikan pembayaran di halaman Midtrans.',
+            ),
+          ),
+        );
+    }
   }
 
   @override
@@ -88,15 +155,30 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              const Text(
-                                'Pesanan Saya',
-                                style: TextStyle(
-                                  fontFamily: AppTypography.family,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  color: SojuColors.ink,
-                                  letterSpacing: -0.5,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: <Widget>[
+                                  const Text(
+                                    'Pesanan Saya',
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.family,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w800,
+                                      color: SojuColors.ink,
+                                      letterSpacing: -0.5,
+                                    ),
+                                  ),
+                                  if (widget.onOpenNotifications != null)
+                                    IconButton(
+                                      key: const Key('customer_orders_notifications_btn'),
+                                      onPressed: widget.onOpenNotifications,
+                                      tooltip: 'Notifikasi',
+                                      icon: const Icon(
+                                        CupertinoIcons.bell,
+                                        color: SojuColors.ink,
+                                      ),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 4),
                               const Text(
@@ -289,7 +371,17 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                                     controller.filteredOrders[index];
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 14),
-                                  child: OrderItemCard(order: order),
+                                  child: OrderItemCard(
+                                    order: order,
+                                    isSyncing:
+                                        controller.syncingOrderId == order.id,
+                                    onPayMidtrans: () =>
+                                        _handlePayMidtrans(order),
+                                    onSyncPayment: () => _handleSyncPayment(
+                                      order.id,
+                                      autoOpenReceipt: true,
+                                    ),
+                                  ),
                                 );
                               },
                               childCount: controller.filteredOrders.length,

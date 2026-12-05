@@ -101,14 +101,16 @@ class AuthUser {
   final bool promotionAllowed;
 }
 
-/// Sesi auth: token JWT + user.
+/// Sesi auth: token JWT + refreshToken opsional + user.
 @immutable
 class AuthSession {
   const AuthSession({
     required this.token,
     required this.user,
+    this.refreshToken,
   });
 
   final String token;
+  final String? refreshToken;
   final AuthUser user;
 }

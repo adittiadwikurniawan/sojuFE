@@ -213,6 +213,7 @@ class _FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
     AuthPortal portal = AuthPortal.admin,
+    bool unified = false,
   }) async {
     lastLoginPortal = portal;
     return loginResult;

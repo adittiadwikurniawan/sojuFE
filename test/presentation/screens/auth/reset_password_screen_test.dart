@@ -121,7 +121,7 @@ void main() {
     expect(router.state.uri.toString(), '${AppRoutes.login}?peran=customer');
     expect(
       find
-          .text('Masuk sebagai pelanggan untuk memesan menu favoritmu.')
+          .text('Masuk untuk memesan menu favorit atau mengelola toko SOJU.')
           .hitTestable(),
       findsOneWidget,
     );

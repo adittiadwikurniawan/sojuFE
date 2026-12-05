@@ -35,3 +35,13 @@ class GetCustomerOrderDetail {
     return _repository.fetchOrderDetail(id);
   }
 }
+
+class SyncCustomerOrderPayment {
+  const SyncCustomerOrderPayment(this._repository);
+
+  final CustomerOrderRepository _repository;
+
+  Future<Result<CustomerOrder>> call(int id) {
+    return _repository.syncOrderPayment(id);
+  }
+}

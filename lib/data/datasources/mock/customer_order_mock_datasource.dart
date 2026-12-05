@@ -143,4 +143,25 @@ class CustomerOrderMockDataSource implements CustomerOrderDataSource {
       'data': match,
     };
   }
+
+  @override
+  Future<Map<String, Object?>> syncOrderPayment(int id) async {
+    final int idx = _orders.indexWhere((Map<String, Object?> o) => o['id'] == id);
+    if (idx < 0) {
+      throw const ServerFailure(
+        statusCode: 404,
+        message: 'Pesanan tidak ditemukan',
+      );
+    }
+    final Map<String, Object?> updated = Map<String, Object?>.from(_orders[idx])
+      ..['paymentStatus'] = 'PAID'
+      ..['paymentMethod'] = 'qris'
+      ..['paidAt'] = DateTime.now().toIso8601String();
+    _orders[idx] = updated;
+    return <String, Object?>{
+      'status': 'success',
+      'message': 'Pembayaran berhasil terverifikasi Lunas via Midtrans',
+      'data': updated,
+    };
+  }
 }

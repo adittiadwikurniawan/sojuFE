@@ -488,6 +488,7 @@ class _RecordingApiClient implements ApiClient {
 class _MemoryTokenStorage implements TokenStorage {
   String? token;
   String? role;
+  String? refreshToken;
   bool failWrite = false;
 
   @override
@@ -513,13 +514,26 @@ class _MemoryTokenStorage implements TokenStorage {
   }
 
   @override
+  Future<String?> readRefreshToken() async => refreshToken;
+
+  @override
+  Future<void> writeRefreshToken(String refreshToken) async {
+    if (failWrite) {
+      throw StateError('secure storage tidak tersedia');
+    }
+    this.refreshToken = refreshToken;
+  }
+
+  @override
   Future<void> clear() async {
     token = null;
     role = null;
+    refreshToken = null;
   }
 }
 
 class _FakeAuthDataSource implements AuthDataSource {
+  Map<String, Object?> unifiedLoginResponse = _customerSessionEnvelope;
   Map<String, Object?> loginAdminResponse = _superAdminSessionEnvelope;
   Map<String, Object?> loginCustomerResponse = _customerSessionEnvelope;
   Map<String, Object?> registerCustomerResponse = _customerSessionEnvelope;
@@ -541,6 +555,7 @@ class _FakeAuthDataSource implements AuthDataSource {
   Object? meAdminFailure;
   Object? meCustomerFailure;
 
+  String? lastUnifiedLoginEmail;
   String? lastAdminLoginEmail;
   String? lastCustomerLoginEmail;
   String? lastRegisterName;
@@ -553,6 +568,15 @@ class _FakeAuthDataSource implements AuthDataSource {
   String? lastResetCustomerToken;
   int meAdminCalls = 0;
   int meCustomerCalls = 0;
+
+  @override
+  Future<Map<String, Object?>> unifiedLoginRaw({
+    required String email,
+    required String password,
+  }) async {
+    lastUnifiedLoginEmail = email;
+    return unifiedLoginResponse;
+  }
 
   @override
   Future<Map<String, Object?>> loginAdminRaw({

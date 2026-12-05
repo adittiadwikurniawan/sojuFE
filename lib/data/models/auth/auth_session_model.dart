@@ -12,9 +12,11 @@ class AuthSessionModel {
   const AuthSessionModel({
     required this.token,
     required this.user,
+    this.refreshToken,
   });
 
   final String token;
+  final String? refreshToken;
   final AuthUserModel user;
 
   factory AuthSessionModel.fromJson(
@@ -26,11 +28,13 @@ class AuthSessionModel {
     if (token == null || token.isEmpty) {
       throw const FormatException('Field `token` tidak valid.');
     }
+    final String? refreshToken = _asString(json['refreshToken']);
 
     final Object? customerPayload = json['customer'] ?? json['pelanggan'];
     if (customerPayload != null) {
       return AuthSessionModel(
         token: token,
+        refreshToken: refreshToken,
         user: AuthUserModel.fromJson(
           customerPayload,
           defaultRole: UserRole.customer,
@@ -40,6 +44,7 @@ class AuthSessionModel {
 
     return AuthSessionModel(
       token: token,
+      refreshToken: refreshToken,
       user: AuthUserModel.fromJson(
         json['user'],
         defaultRole: defaultRole,
@@ -50,6 +55,7 @@ class AuthSessionModel {
   AuthSession toEntity() {
     return AuthSession(
       token: token,
+      refreshToken: refreshToken,
       user: user.toEntity(),
     );
   }

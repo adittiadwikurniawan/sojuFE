@@ -18,7 +18,10 @@ class CustomerOrderRepositoryImpl implements CustomerOrderRepository {
   Future<Result<CustomerOrder>> checkout({required String address}) async {
     try {
       final Map<String, Object?> response = await _dataSource.checkout(
-        <String, Object?>{'alamat': address.trim()},
+        <String, Object?>{
+          'alamat': address.trim(),
+          'clientSource': 'mobile',
+        },
       );
       final Object? raw = response['data'];
       if (raw is! Map<String, Object?>) {
@@ -57,6 +60,24 @@ class CustomerOrderRepositoryImpl implements CustomerOrderRepository {
   Future<Result<CustomerOrder>> fetchOrderDetail(int id) async {
     try {
       final Map<String, Object?> response = await _dataSource.fetchOrderDetail(id);
+      final Object? raw = response['data'];
+      if (raw is! Map<String, Object?>) {
+        return Result<CustomerOrder>.failure(const ParsingFailure());
+      }
+      final CustomerOrderModel model = CustomerOrderModel.fromJson(raw);
+      return Result<CustomerOrder>.success(model.toEntity());
+    } on AppFailure catch (failure) {
+      return Result<CustomerOrder>.failure(failure);
+    } catch (e) {
+      return Result<CustomerOrder>.failure(ServerFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<CustomerOrder>> syncOrderPayment(int id) async {
+    try {
+      final Map<String, Object?> response =
+          await _dataSource.syncOrderPayment(id);
       final Object? raw = response['data'];
       if (raw is! Map<String, Object?>) {
         return Result<CustomerOrder>.failure(const ParsingFailure());

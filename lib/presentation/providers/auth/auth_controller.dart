@@ -132,6 +132,7 @@ class AuthController extends ChangeNotifier {
     required String email,
     required String password,
     AuthPortal portal = AuthPortal.admin,
+    bool unified = false,
   }) async {
     if (_state.isBusy) {
       return false;
@@ -150,6 +151,7 @@ class AuthController extends ChangeNotifier {
       email: email,
       password: password,
       portal: portal,
+      unified: unified,
     );
     if (_disposed) {
       return false;

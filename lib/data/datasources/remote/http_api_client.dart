@@ -36,12 +36,86 @@ class HttpApiClient implements ApiClient {
   final TokenStorage _tokenStorage;
   final http.Client _client;
   final Duration _timeout;
+  Future<bool>? _refreshInFlight;
 
   static const List<String> _rootApiPrefixes = <String>[
     '/api/v1',
     '/api/customer',
     '/api/public',
   ];
+
+  bool _isRefreshExcludedPath(String path) {
+    final String lower = path.toLowerCase();
+    return lower.contains('/auth/refresh') ||
+        lower.contains('/auth/login') ||
+        lower.contains('/auth/unified-login') ||
+        lower.contains('/auth/masuk') ||
+        lower.contains('/auth/daftar');
+  }
+
+  Future<bool> _attemptRefreshToken() {
+    final Future<bool>? inFlight = _refreshInFlight;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final Future<bool> run = _performRefreshToken();
+    _refreshInFlight = run;
+    return run.whenComplete(() {
+      if (identical(_refreshInFlight, run)) {
+        _refreshInFlight = null;
+      }
+    });
+  }
+
+  Future<bool> _performRefreshToken() async {
+    try {
+      final String? refreshToken = await _tokenStorage.readRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) {
+        return false;
+      }
+      final String? roleRaw = await _tokenStorage.readRole();
+      final bool isCustomer = roleRaw?.trim().toLowerCase() == 'customer';
+      final Uri refreshUri = resolveUri(
+        isCustomer ? '/api/customer/auth/refresh' : '/api/v1/auth/refresh',
+      );
+
+      final http.Response response = await _client
+          .post(
+            refreshUri,
+            headers: const <String, String>{
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(<String, String>{'refreshToken': refreshToken}),
+          )
+          .timeout(_timeout);
+
+      if (response.statusCode != 200 || response.body.isEmpty) {
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          await _tokenStorage.clear();
+        }
+        return false;
+      }
+
+      final Object? decoded = jsonDecode(response.body);
+      if (decoded is! Map) return false;
+      final Object? data = decoded['data'];
+      if (data is! Map) return false;
+      final Object? nextTokenRaw = data['token'];
+      final Object? nextRefreshRaw = data['refreshToken'];
+      final String nextToken =
+          nextTokenRaw is String ? nextTokenRaw.trim() : '';
+      if (nextToken.isEmpty) return false;
+
+      await _tokenStorage.write(nextToken);
+      if (nextRefreshRaw is String && nextRefreshRaw.trim().isNotEmpty) {
+        await _tokenStorage.writeRefreshToken(nextRefreshRaw.trim());
+      }
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   /// Menyusun [Uri] lintas prefix (`/api/v1/*`, `/api/customer/*`, `/api/public/*`)
   /// sekaligus menjaga kompatibilitas path relatif v1 seperti `/auth/login`.
@@ -153,6 +227,7 @@ class HttpApiClient implements ApiClient {
     Object? body,
     Map<String, String>? queryParameters,
     required bool authenticated,
+    bool allowRefreshRetry = true,
   }) async {
     final Uri uri = resolveUri(path, queryParameters: queryParameters);
     final Map<String, String> headers = <String, String>{
@@ -179,6 +254,23 @@ class HttpApiClient implements ApiClient {
         _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method'),
       };
       final http.Response response = await requestFuture.timeout(_timeout);
+
+      if (authenticated &&
+          response.statusCode == 401 &&
+          allowRefreshRetry &&
+          !_isRefreshExcludedPath(path)) {
+        final bool refreshed = await _attemptRefreshToken();
+        if (refreshed) {
+          return _send(
+            method: method,
+            path: path,
+            body: body,
+            queryParameters: queryParameters,
+            authenticated: authenticated,
+            allowRefreshRetry: false,
+          );
+        }
+      }
 
       final Object? decoded =
           response.body.isEmpty ? null : jsonDecode(response.body);

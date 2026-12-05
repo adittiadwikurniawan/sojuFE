@@ -16,11 +16,13 @@ class Login {
     required String email,
     required String password,
     AuthPortal portal = AuthPortal.admin,
+    bool unified = false,
   }) {
     return _repository.login(
       email: email,
       password: password,
       portal: portal,
+      unified: unified,
     );
   }
 }
