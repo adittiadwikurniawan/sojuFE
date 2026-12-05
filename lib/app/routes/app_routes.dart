@@ -22,6 +22,7 @@ import '../../presentation/screens/activities/activities_screen.dart';
 import '../../presentation/screens/admin_cms/admin_cms_screen.dart';
 import '../../presentation/screens/admin_crm/admin_crm_screen.dart';
 import '../../presentation/screens/admin_orders/admin_orders_screen.dart';
+import '../../presentation/screens/admin_pos/admin_pos_mdi_screen.dart';
 import '../../presentation/screens/admin_users/admin_users_screen.dart';
 import '../../presentation/screens/analytics/analytics_screen.dart';
 import '../../presentation/screens/audit/audit_screen.dart';
@@ -111,6 +112,9 @@ abstract final class AppRoutes {
 
   /// Tab 2 Admin: Pengelola pesanan pelanggan.
   static const String adminOrders = '/orders';
+
+  /// Kasir & Tahan Pesanan (Hold Bill MDI).
+  static const String adminPos = '/pos';
 
   /// Tab 3 Admin: Data & transaksi operasional.
   static const String data = '/data';
@@ -774,6 +778,63 @@ abstract final class AppRouter {
           },
         ),
         GoRoute(
+          path: AppRoutes.adminPos,
+          builder: (BuildContext context, GoRouterState state) {
+            return AdminPosMdiScreen(
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.dashboard);
+                }
+              },
+              loadMenu: DataProviders.hasApiClient
+                  ? () async {
+                      final List<Map<String, Object?>> raw =
+                          await DataProviders.fetchPosProductsRaw();
+                      final List<PosMenuOption> options = <PosMenuOption>[];
+                      for (final Map<String, Object?> p in raw) {
+                        final int pid = (p['id'] as num?)?.toInt() ?? 0;
+                        final String nama = '${p['namaBarang'] ?? 'Menu'}';
+                        final int basePrice =
+                            num.tryParse('${p['hargaDefault'] ?? 0}')?.round() ?? 0;
+                        final Object? vList = p['varianList'];
+                        if (vList is List && vList.isNotEmpty) {
+                          for (final Object? rawV in vList) {
+                            if (rawV is Map) {
+                              options.add(
+                                PosMenuOption(
+                                  produkId: pid,
+                                  produkVarianId: (rawV['id'] as num?)?.toInt(),
+                                  nama: '$nama (${rawV['namaVarian'] ?? ''})',
+                                  harga: num.tryParse('${rawV['harga'] ?? basePrice}')
+                                          ?.round() ??
+                                      basePrice,
+                                  stok: (rawV['stok'] as num?)?.toInt(),
+                                ),
+                              );
+                            }
+                          }
+                        } else {
+                          options.add(
+                            PosMenuOption(
+                              produkId: pid,
+                              nama: nama,
+                              harga: basePrice,
+                            ),
+                          );
+                        }
+                      }
+                      return options;
+                    }
+                  : null,
+              onSubmitOrder: DataProviders.hasApiClient
+                  ? DataProviders.submitPosOrder
+                  : null,
+            );
+          },
+        ),
+        GoRoute(
           path: AppRoutes.profileSettings,
           builder: (BuildContext context, GoRouterState state) {
             void back() {
@@ -1024,6 +1085,7 @@ abstract final class AppRouter {
 
   /// Rute tujuan untuk setiap item [AdminDrawerItem].
   static String pathForAdminDrawer(AdminDrawerItem item) => switch (item) {
+        AdminDrawerItem.pos => AppRoutes.adminPos,
         AdminDrawerItem.orders => AppRoutes.adminOrders,
         AdminDrawerItem.audit => AppRoutes.audit,
         AdminDrawerItem.profile => AppRoutes.profile,
@@ -1036,6 +1098,7 @@ abstract final class AppRouter {
   static AdminDrawerItem? adminDrawerItemFor(String path) {
     final String location = _normalizePath(path);
     return switch (location) {
+      AppRoutes.adminPos => AdminDrawerItem.pos,
       AppRoutes.adminOrders => AdminDrawerItem.orders,
       AppRoutes.audit => AdminDrawerItem.audit,
       AppRoutes.profile || AppRoutes.adminAccount => AdminDrawerItem.profile,

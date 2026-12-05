@@ -802,4 +802,59 @@ abstract final class DataProviders {
         ? serverMsg
         : 'Tautan verifikasi baru telah dikirim ke email kamu.';
   }
+
+  /// Memuat daftar produk beserta varian & stok untuk Kasir POS MDI Mobile.
+  static Future<List<Map<String, Object?>>> fetchPosProductsRaw() async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return const <Map<String, Object?>>[];
+    final ApiResponse response = await client.get('/api/v1/products?aktif=true');
+    final Object? body = response.body;
+    if (!response.isSuccess || body is! Map || body['data'] is! List) {
+      return const <Map<String, Object?>>[];
+    }
+    return (body['data'] as List<Object?>)
+        .whereType<Map<Object?, Object?>>()
+        .map((Map<Object?, Object?> m) => m.map((k, v) => MapEntry('$k', v)))
+        .toList(growable: false);
+  }
+
+  /// Menyimpan pesanan kasir Hold Bill (`POST /api/v1/pos/orders`).
+  static Future<String> submitPosOrder({
+    required String namaPelanggan,
+    required String kanal,
+    required String metodeBayar,
+    required String voucherKode,
+    required bool isMember,
+    required List<Map<String, Object?>> items,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return 'Transaksi kasir tersimpan (mode pratinjau).';
+    }
+    final ApiResponse response = await client.post(
+      '/api/v1/pos/orders',
+      body: <String, Object?>{
+        'namaPelanggan': namaPelanggan,
+        'kanal': kanal,
+        'metodeBayar': metodeBayar,
+        if (voucherKode.isNotEmpty) 'voucherKode': voucherKode,
+        'isMember': isMember,
+        'items': items,
+      },
+    );
+    final Object? body = response.body;
+    if (!response.isSuccess) {
+      final String? errMsg =
+          body is Map && body['message'] is String ? body['message'] as String : null;
+      throw Exception(errMsg ?? 'Gagal menyimpan transaksi kasir (${response.statusCode}).');
+    }
+    notifyDataChanged();
+    if (body is Map && body['data'] is Map) {
+      final Map<Object?, Object?> data = body['data'] as Map<Object?, Object?>;
+      final Object? trx = data['transaksi'];
+      final String kode = trx is Map && trx['kode'] is String ? trx['kode'] as String : 'INV';
+      return 'Transaksi $kode berhasil dicatat & stok diperbarui.';
+    }
+    return 'Transaksi kasir berhasil dicatat.';
+  }
 }

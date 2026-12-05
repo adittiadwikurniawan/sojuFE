@@ -1066,6 +1066,8 @@ void main() {
         expect(find.byKey(const Key('admin_drawer_crm')), findsOneWidget);
 
         // Buka halaman Users (SUPER_ADMIN).
+        await tester.ensureVisible(find.byKey(const Key('admin_drawer_users')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('admin_drawer_users')));
         await tester.pumpAndSettle();
         expect(router.state.uri.path, AppRoutes.adminUsers);

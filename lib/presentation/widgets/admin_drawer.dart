@@ -1,9 +1,10 @@
 // lib/presentation/widgets/admin_drawer.dart
 //
-// Drawer navigasi samping untuk Shell Admin & Super Admin (AD-08, AD-11):
-// - Audit: tersedia untuk `ADMIN` dan `SUPER_ADMIN`.
-// - Users, CMS, CRM: dikunci ketat khusus `SUPER_ADMIN`.
+// Drawer navigasi putih bersih gaya iOS (`CupertinoIcons`) untuk Shell Admin & Super Admin (RBAC v3.0):
+// - Operasional: Kasir & Tahan Pesanan, Pesanan Pelanggan, Menu & Toko, Pelanggan & Promo, Akun.
+// - Khusus Super Admin: Riwayat Aktivitas (Audit), Kelola Pengguna.
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/themes/app_typography.dart';
@@ -12,40 +13,46 @@ import '../../domain/entities/auth_session_entity.dart';
 
 /// Item menu pada [AdminDrawer] beserta aturan pembatasan peran (RBAC v3.0).
 enum AdminDrawerItem {
+  pos(
+    label: 'Kasir & Tahan Pesanan',
+    subtitle: 'Hold bill WA & transaksi langsung',
+    icon: CupertinoIcons.cart_badge_plus,
+    superAdminOnly: false,
+  ),
   orders(
     label: 'Pesanan Pelanggan',
     subtitle: 'Kelola antrean pesanan masuk',
-    icon: Icons.receipt_long_outlined,
+    icon: CupertinoIcons.doc_text,
     superAdminOnly: false,
   ),
   cms(
     label: 'Menu & Toko',
-    subtitle: 'Info toko & katalog menu SOJU',
-    icon: Icons.storefront_outlined,
+    subtitle: 'Info toko, varian & stok frozen food',
+    icon: CupertinoIcons.bag,
     superAdminOnly: false,
   ),
   crm(
     label: 'Pelanggan & Promo',
     subtitle: 'Daftar pelanggan & promo toko',
-    icon: Icons.groups_outlined,
+    icon: CupertinoIcons.person_2,
     superAdminOnly: false,
   ),
   profile(
     label: 'Akun & Pengaturan',
     subtitle: 'Profil pengelola, password & bantuan',
-    icon: Icons.person_outline_rounded,
+    icon: CupertinoIcons.person_circle,
     superAdminOnly: false,
   ),
   audit(
     label: 'Riwayat Aktivitas',
     subtitle: 'Log perubahan & audit keamanan',
-    icon: Icons.fact_check_outlined,
+    icon: CupertinoIcons.shield_lefthalf_fill,
     superAdminOnly: true,
   ),
   users(
     label: 'Kelola Pengguna',
     subtitle: 'Manajemen akun Admin & Super Admin',
-    icon: Icons.manage_accounts_outlined,
+    icon: CupertinoIcons.person_crop_circle_badge_checkmark,
     superAdminOnly: true,
   );
 
@@ -56,19 +63,11 @@ enum AdminDrawerItem {
     required this.superAdminOnly,
   });
 
-  /// Label menu dalam Bahasa Indonesia.
   final String label;
-
-  /// Deskripsi singkat fungsi menu dalam Bahasa Indonesia.
   final String subtitle;
-
-  /// Ikon menu.
   final IconData icon;
-
-  /// Apakah menu ini eksklusif untuk `SUPER_ADMIN`.
   final bool superAdminOnly;
 
-  /// Daftar item yang diizinkan tampil untuk [role].
   static List<AdminDrawerItem> visibleFor(UserRole role) {
     if (!role.isAdminPortal) {
       return const <AdminDrawerItem>[];
@@ -81,7 +80,7 @@ enum AdminDrawerItem {
   }
 }
 
-/// Drawer navigasi pengelola internal (`ADMIN` & `SUPER_ADMIN`).
+/// Drawer navigasi pengelola internal (`ADMIN` & `SUPER_ADMIN`) — desain putih bersih ramah usia 20–50+.
 class AdminDrawer extends StatelessWidget {
   const AdminDrawer({
     super.key,
@@ -113,7 +112,7 @@ class AdminDrawer extends StatelessWidget {
 
     return Drawer(
       key: const Key('admin_drawer'),
-      backgroundColor: SojuColors.surface,
+      backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,7 +124,8 @@ class AdminDrawer extends StatelessWidget {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              cacheExtent: 800,
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               children: <Widget>[
                 const _SectionHeading(title: 'MENU OPERASIONAL'),
                 const SizedBox(height: 6),
@@ -138,7 +138,7 @@ class AdminDrawer extends StatelessWidget {
                   ),
                 if (superAdminItems.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 10),
-                  const Divider(height: 1, color: SojuColors.hairline),
+                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
                   const SizedBox(height: 10),
                   const _SectionHeading(title: 'KHUSUS SUPER ADMIN'),
                   const SizedBox(height: 6),
@@ -163,18 +163,19 @@ class AdminDrawer extends StatelessWidget {
                   onPressed: onLogout,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: SojuColors.expense,
-                    side: const BorderSide(color: SojuColors.profileCardBorder),
+                    side: const BorderSide(color: Color(0xFFFECACA)),
+                    backgroundColor: const Color(0xFFFEF2F2),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.logout_rounded, size: 19),
+                  icon: const Icon(CupertinoIcons.square_arrow_right, size: 19),
                   label: const Text(
                     'Keluar Akun',
                     style: TextStyle(
                       fontFamily: AppTypography.family,
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -204,12 +205,8 @@ class _DrawerHeader extends StatelessWidget {
         .split(RegExp(r'\s+'))
         .where((String s) => s.isNotEmpty)
         .toList(growable: false);
-    if (parts.isEmpty) {
-      return 'SJ';
-    }
-    if (parts.length == 1) {
-      return parts.first.substring(0, 1).toUpperCase();
-    }
+    if (parts.isEmpty) return 'SJ';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
@@ -218,12 +215,11 @@ class _DrawerHeader extends StatelessWidget {
     final double topInset = MediaQuery.paddingOf(context).top;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20, topInset + 22, 20, 22),
+      padding: EdgeInsets.fromLTRB(20, topInset + 20, 20, 18),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[SojuColors.primaryDeep, SojuColors.primary],
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFE2E8F0)),
         ),
       ),
       child: Column(
@@ -232,15 +228,15 @@ class _DrawerHeader extends StatelessWidget {
           Row(
             children: <Widget>[
               CircleAvatar(
-                radius: 24,
-                backgroundColor: SojuColors.surface.withOpacity(0.18),
+                radius: 23,
+                backgroundColor: const Color(0xFFEEF4FF),
                 child: Text(
                   _initials(userName),
                   style: const TextStyle(
                     fontFamily: AppTypography.family,
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: SojuColors.surface,
+                    color: Color(0xFF1E3A8A),
                   ),
                 ),
               ),
@@ -257,7 +253,7 @@ class _DrawerHeader extends StatelessWidget {
                         fontFamily: AppTypography.family,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: SojuColors.surface,
+                        color: Color(0xFF111827),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -265,10 +261,10 @@ class _DrawerHeader extends StatelessWidget {
                       userEmail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: AppTypography.family,
                         fontSize: 12.5,
-                        color: SojuColors.surface.withOpacity(0.84),
+                        color: Color(0xFF64748B),
                       ),
                     ),
                   ],
@@ -276,7 +272,7 @@ class _DrawerHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -288,13 +284,13 @@ class _DrawerHeader extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: role.isSuperAdmin
-                      ? const Color(0xFFF59E0B).withOpacity(0.24)
-                      : SojuColors.surface.withOpacity(0.18),
+                      ? const Color(0xFFFEF3C7)
+                      : const Color(0xFFEEF4FF),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(
                     color: role.isSuperAdmin
-                        ? const Color(0xFFFDE68A).withOpacity(0.55)
-                        : SojuColors.surface.withOpacity(0.28),
+                        ? const Color(0xFFFCD34D)
+                        : const Color(0xFFBFDBFE),
                   ),
                 ),
                 child: Row(
@@ -302,19 +298,23 @@ class _DrawerHeader extends StatelessWidget {
                   children: <Widget>[
                     Icon(
                       role.isSuperAdmin
-                          ? Icons.verified_user_rounded
-                          : Icons.admin_panel_settings_rounded,
+                          ? CupertinoIcons.checkmark_shield_fill
+                          : CupertinoIcons.person_badge_plus_fill,
                       size: 13,
-                      color: SojuColors.surface,
+                      color: role.isSuperAdmin
+                          ? const Color(0xFF92400E)
+                          : const Color(0xFF1E3A8A),
                     ),
                     const SizedBox(width: 5),
                     Text(
                       role.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTypography.family,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: SojuColors.surface,
+                        color: role.isSuperAdmin
+                            ? const Color(0xFF92400E)
+                            : const Color(0xFF1E3A8A),
                       ),
                     ),
                   ],
@@ -324,11 +324,11 @@ class _DrawerHeader extends StatelessWidget {
                 role.isSuperAdmin
                     ? 'Akses Penuh Sistem'
                     : 'Operasional Harian',
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: AppTypography.family,
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w500,
-                  color: SojuColors.surface.withOpacity(0.78),
+                  color: Color(0xFF64748B),
                 ),
               ),
             ],
@@ -355,7 +355,7 @@ class _SectionHeading extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
-          color: SojuColors.inkMuted,
+          color: Color(0xFF64748B),
         ),
       ),
     );
@@ -376,11 +376,11 @@ class _DrawerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = selected ? SojuColors.primary : SojuColors.ink;
-    final Color bg = selected ? SojuColors.infoSoft : Colors.transparent;
+    final Color fg = selected ? const Color(0xFF1E3A8A) : const Color(0xFF1E293B);
+    final Color bg = selected ? const Color(0xFFEEF4FF) : Colors.transparent;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: bg,
         borderRadius: BorderRadius.circular(14),
@@ -388,7 +388,7 @@ class _DrawerTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
             child: Row(
               children: <Widget>[
                 Container(
@@ -396,11 +396,22 @@ class _DrawerTile extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     color: selected
-                        ? SojuColors.primary.withOpacity(0.14)
-                        : SojuColors.homeBackground,
+                        ? const Color(0xFFDBEAFE)
+                        : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF93C5FD)
+                          : const Color(0xFFE2E8F0),
+                    ),
                   ),
-                  child: Icon(item.icon, size: 20, color: fg),
+                  child: Icon(
+                    item.icon,
+                    size: 19,
+                    color: selected
+                        ? const Color(0xFF1565F5)
+                        : const Color(0xFF475569),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -422,17 +433,19 @@ class _DrawerTile extends StatelessWidget {
                         item.subtitle,
                         style: const TextStyle(
                           fontFamily: AppTypography.family,
-                          fontSize: 11.5,
-                          color: SojuColors.inkMuted,
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
                         ),
                       ),
                     ],
                   ),
                 ),
                 Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: selected ? SojuColors.primary : SojuColors.inkMuted,
+                  CupertinoIcons.chevron_right,
+                  size: 16,
+                  color: selected
+                      ? const Color(0xFF1565F5)
+                      : const Color(0xFF94A3B8),
                 ),
               ],
             ),
