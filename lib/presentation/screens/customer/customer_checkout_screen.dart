@@ -11,8 +11,8 @@ import '../../../../domain/entities/storefront_entity.dart';
 import '../../../../data/data_providers.dart';
 import '../../providers/customer/customer_checkout_controller.dart';
 import '../../providers/storefront/customer_cart_controller.dart';
-import '../../utils/external_launcher.dart';
 import '../../utils/format.dart';
+import 'customer_payment_verification_screen.dart';
 
 class CustomerCheckoutScreen extends StatefulWidget {
   const CustomerCheckoutScreen({
@@ -124,21 +124,33 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
 
     if (success && mounted) {
       final order = _controller.order;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            order != null && order.hasSnapUrl
-                ? 'Pesanan #${order.code} dibuat! Silakan selesaikan pembayaran via Midtrans.'
-                : 'Pesanan berhasil dibuat!',
+      if (order != null && order.hasSnapUrl) {
+        // Masuk ke layar khusus "Menunggu Verifikasi Pembayaran" dulu —
+        // baru tampil "Pembayaran Berhasil!" setelah diverifikasi lewat Midtrans Sandbox Simulator.
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CustomerPaymentVerificationScreen(
+              initialOrder: order,
+              onViewOrders: () {
+                Navigator.of(context).pop();
+                widget.onViewOrders?.call();
+              },
+              onBrowseMenu: () {
+                Navigator.of(context).pop();
+                widget.onBrowseMenu?.call();
+              },
+            ),
           ),
+        );
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pesanan berhasil dibuat!'),
           backgroundColor: SojuColors.brandEmerald,
           behavior: SnackBarBehavior.floating,
         ),
       );
-      if (order != null && order.hasSnapUrl) {
-        // Buka Midtrans Snap secara non-blocking agar tetap aman di lingkungan test.
-        launchMidtransSnapUrl(context, order.snapRedirectUrl);
-      }
       widget.onViewOrders?.call();
     }
   }
@@ -773,7 +785,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                         ),
                                         SizedBox(height: 3),
                                         Text(
-                                          'Pembayaran diverifikasi otomatis. Setelah bayar, Anda juga bisa konfirmasi langsung via WhatsApp.',
+                                          'Setelah klik bayar, Anda akan masuk ke layar Menunggu Verifikasi Pembayaran untuk menyelesaikan via Simulator Midtrans Sandbox hingga terverifikasi Lunas.',
                                           style: TextStyle(
                                             fontFamily: AppTypography.family,
                                             fontSize: 12,

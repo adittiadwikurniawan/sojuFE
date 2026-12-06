@@ -12,9 +12,9 @@ import '../../../../core/themes/soju_colors.dart';
 import '../../../../data/data_providers.dart';
 import '../../../../domain/entities/customer_order_entity.dart';
 import '../../providers/customer/customer_orders_controller.dart';
-import '../../utils/external_launcher.dart';
 import '../../widgets/bottom_glass_overlay.dart';
 import '../../widgets/role_badge_pill.dart';
+import 'customer_payment_verification_screen.dart';
 import 'widgets/order_item_card.dart';
 
 class CustomerOrdersScreen extends StatefulWidget {
@@ -136,8 +136,28 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
 
   Future<void> _handlePayMidtrans(CustomerOrder order) async {
     _pendingPaymentOrderId = order.id;
-    _startAutoPollingIfNeeded();
-    await launchMidtransSnapUrl(context, order.snapRedirectUrl);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CustomerPaymentVerificationScreen(
+          initialOrder: order,
+          syncPayment: (int orderId, {bool silent = false}) =>
+              _controller.syncOrderPayment(orderId, silent: silent),
+          onViewOrders: () {
+            Navigator.of(context).pop();
+            _controller.refresh();
+          },
+          onBrowseMenu: widget.onBrowseMenu == null
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  widget.onBrowseMenu!.call();
+                },
+        ),
+      ),
+    );
+    if (mounted) {
+      _controller.refresh();
+    }
   }
 
   Future<void> _handleSyncPayment(
