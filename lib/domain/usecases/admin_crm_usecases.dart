@@ -52,10 +52,12 @@ class PreviewCrmCampaignTarget {
   Future<Result<int>> call({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   }) {
     return _repository.previewCampaignTargetCount(
       segment: segment,
       inactiveDays: inactiveDays,
+      filterTag: filterTag,
     );
   }
 }

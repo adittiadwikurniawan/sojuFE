@@ -200,6 +200,148 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     }
   }
 
+  Future<void> _openComplaintSheet(CustomerOrder order) async {
+    final TextEditingController titleCtrl = TextEditingController();
+    final TextEditingController descCtrl = TextEditingController();
+    bool submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: SojuColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext sheetCtx) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setSheetState) {
+            final double bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, bottomInset + 24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      'Ajukan Keluhan (${order.code})',
+                      style: const TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: SojuColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Ceritakan kendala pesanan Anda agar tim SOJU dapat segera membantu.',
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 12.5,
+                        color: SojuColors.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: titleCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Judul Kendala',
+                        hintText: 'Contoh: Saus kurang atau kemasan penyok',
+                        filled: true,
+                        fillColor: SojuColors.homeBackground,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: descCtrl,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: 'Ceritakan Detail Kendala',
+                        filled: true,
+                        fillColor: SojuColors.homeBackground,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: SojuColors.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: submitting
+                          ? null
+                          : () async {
+                              if (titleCtrl.text.trim().length < 3 ||
+                                  descCtrl.text.trim().length < 5) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Mohon lengkapi judul dan rincian kendala.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              setSheetState(() => submitting = true);
+                              try {
+                                final String msg =
+                                    await DataProviders.submitCustomerComplaint(
+                                  pesananId: order.id,
+                                  judul: titleCtrl.text.trim(),
+                                  deskripsi: descCtrl.text.trim(),
+                                );
+                                if (sheetCtx.mounted) {
+                                  Navigator.of(sheetCtx).pop();
+                                }
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(msg),
+                                      backgroundColor: SojuColors.brandEmerald,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (ctx.mounted) {
+                                  setSheetState(() => submitting = false);
+                                }
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        e
+                                            .toString()
+                                            .replaceFirst('Exception: ', ''),
+                                      ),
+                                      backgroundColor: SojuColors.expense,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                      child: Text(
+                        submitting ? 'Mengirim...' : 'Kirim Keluhan ke SOJU',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -461,6 +603,8 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                       order.id,
                                       autoOpenReceipt: true,
                                     ),
+                                    onReportComplaint: () =>
+                                        _openComplaintSheet(order),
                                   ),
                                 );
                               },

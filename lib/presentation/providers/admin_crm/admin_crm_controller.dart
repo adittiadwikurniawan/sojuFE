@@ -9,7 +9,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../domain/entities/admin_crm_entity.dart';
 import '../../../domain/usecases/admin_crm_usecases.dart';
 
-enum AdminCrmTab { customers, campaigns }
+enum AdminCrmTab { customers, complaints, campaigns }
 
 class AdminCrmState {
   const AdminCrmState({
@@ -21,6 +21,7 @@ class AdminCrmState {
     this.campaigns = const <CrmCampaignItem>[],
     this.searchQuery = '',
     this.statusFilter = 'semua',
+    this.segmentFilter = 'SEMUA',
     this.errorMessage,
   });
 
@@ -32,7 +33,15 @@ class AdminCrmState {
   final List<CrmCampaignItem> campaigns;
   final String searchQuery;
   final String statusFilter;
+  final String segmentFilter;
   final String? errorMessage;
+
+  List<AdminCustomerItem> get visibleCustomers {
+    if (segmentFilter == 'SEMUA') return customers;
+    return customers
+        .where((AdminCustomerItem c) => c.segmen == segmentFilter)
+        .toList(growable: false);
+  }
 
   AdminCrmState copyWith({
     AdminCrmTab? activeTab,
@@ -43,6 +52,7 @@ class AdminCrmState {
     List<CrmCampaignItem>? campaigns,
     String? searchQuery,
     String? statusFilter,
+    String? segmentFilter,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -55,6 +65,7 @@ class AdminCrmState {
       campaigns: campaigns ?? this.campaigns,
       searchQuery: searchQuery ?? this.searchQuery,
       statusFilter: statusFilter ?? this.statusFilter,
+      segmentFilter: segmentFilter ?? this.segmentFilter,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -91,6 +102,28 @@ class AdminCrmController extends ChangeNotifier {
   void selectTab(AdminCrmTab tab) {
     if (_state.activeTab == tab) return;
     _state = _state.copyWith(activeTab: tab, clearError: true);
+    notifyListeners();
+  }
+
+  void selectSegmentFilter(String segmen) {
+    if (_state.segmentFilter == segmen) return;
+    _state = _state.copyWith(segmentFilter: segmen);
+    notifyListeners();
+  }
+
+  void updateCustomerCrmLocal({
+    required int customerId,
+    required String catatanCrm,
+    required List<String> tags,
+  }) {
+    final List<AdminCustomerItem> next = _state.customers
+        .map(
+          (AdminCustomerItem c) => c.id == customerId
+              ? c.copyWith(catatanCrm: catatanCrm, tags: tags)
+              : c,
+        )
+        .toList(growable: false);
+    _state = _state.copyWith(customers: next);
     notifyListeners();
   }
 
@@ -171,14 +204,10 @@ class AdminCrmController extends ChangeNotifier {
         final List<AdminCustomerItem> list = _state.customers
             .map(
               (AdminCustomerItem c) => c.id == customer.id
-                  ? AdminCustomerItem(
-                      id: c.id,
+                  ? c.copyWith(
                       name: updated.name.isNotEmpty ? updated.name : c.name,
                       email: updated.email.isNotEmpty ? updated.email : c.email,
-                      phone: c.phone,
                       isActive: updated.isActive,
-                      promoOptIn: c.promoOptIn,
-                      orderCount: c.orderCount,
                     )
                   : c,
             )
@@ -203,10 +232,12 @@ class AdminCrmController extends ChangeNotifier {
   Future<int?> previewTarget({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   }) async {
     final Result<int> res = await _previewCampaignTarget(
       segment: segment,
       inactiveDays: inactiveDays,
+      filterTag: filterTag,
     );
     int? count;
     res.fold(

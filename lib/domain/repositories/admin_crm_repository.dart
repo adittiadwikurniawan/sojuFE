@@ -23,6 +23,7 @@ abstract interface class AdminCrmRepository {
   Future<Result<int>> previewCampaignTargetCount({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   });
 
   Future<Result<CrmCampaignItem>> saveCampaign({

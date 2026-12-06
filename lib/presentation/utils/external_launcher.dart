@@ -119,6 +119,55 @@ Future<bool> launchWhatsAppOrderConfirmation(
   }
 }
 
+/// Membuka WhatsApp (`wa.me`) dari Admin/Owner ke nomor pelanggan dengan pesan follow-up siap kirim.
+Future<bool> launchWhatsAppCustomerFollowUp(
+  BuildContext context, {
+  required String phone,
+  required String message,
+}) async {
+  String digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.startsWith('0')) {
+    digits = '62${digits.substring(1)}';
+  }
+  if (digits.isEmpty) {
+    _showFeedback(
+      context,
+      'Nomor WhatsApp pelanggan belum tersedia.',
+      isError: true,
+    );
+    return false;
+  }
+
+  final Uri waUri = Uri.https(
+    'wa.me',
+    '/$digits',
+    <String, String>{'text': message},
+  );
+  try {
+    final bool launched = await launchUrl(
+      waUri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      _showFeedback(
+        context,
+        'WhatsApp tidak ditemukan di perangkat ini.',
+        isError: true,
+      );
+    }
+    return launched;
+  } catch (_) {
+    if (context.mounted) {
+      _showFeedback(
+        context,
+        'Gagal membuka WhatsApp untuk follow-up pelanggan.',
+        isError: true,
+      );
+    }
+    return false;
+  }
+}
+
 void _showFeedback(
   BuildContext context,
   String message, {

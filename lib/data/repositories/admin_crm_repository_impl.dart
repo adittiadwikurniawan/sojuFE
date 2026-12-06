@@ -33,10 +33,31 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
 
   final AdminCrmDataSource _dataSource;
 
+  List<String> _parseStringList(Object? raw) {
+    if (raw is! List) return const <String>[];
+    final List<String> result = <String>[];
+    for (final Object? item in raw) {
+      if (item is String && item.trim().isNotEmpty) {
+        result.add(item.trim());
+      } else if (item is Map) {
+        final String? nama = _asOptString(item['nama']);
+        if (nama != null) {
+          final int qty = _asInt(item['qty']);
+          result.add(qty > 0 ? '$nama (${qty}x)' : nama);
+        }
+      }
+    }
+    return result;
+  }
+
   AdminCustomerItem _parseCustomer(Map<Object?, Object?> m) {
     final Object? countObj = m['_count'];
     final int orderCount =
         countObj is Map ? _asInt(countObj['pesanan']) : _asInt(m['orderCount']);
+    final int openComplaints = _asInt(
+      m['jumlahKomplainTerbuka'] ??
+          (countObj is Map ? countObj['komplain'] : 0),
+    );
     return AdminCustomerItem(
       id: _asInt(m['id']),
       name: m['nama']?.toString() ?? m['name']?.toString() ?? '',
@@ -45,6 +66,16 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
       isActive: _asBool(m['aktif'], true),
       promoOptIn: _asBool(m['promosiDiizinkan']),
       orderCount: orderCount,
+      totalBelanja: _asInt(m['totalBelanja']),
+      rataRataOrder: _asInt(m['rataRataOrder']),
+      levelMember: _asOptString(m['levelMember']) ?? 'Bronze',
+      poinEstimasi: _asInt(m['poinEstimasi']),
+      segmen: _asOptString(m['segmen']) ?? 'PROSPEK',
+      segmenLabel: _asOptString(m['segmenLabel']) ?? 'Belum Pernah Order',
+      menuFavorit: _parseStringList(m['menuFavorit']),
+      tags: _parseStringList(m['tags']),
+      catatanCrm: m['catatanCrm']?.toString() ?? '',
+      openComplaintsCount: openComplaints,
     );
   }
 
@@ -61,6 +92,12 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
       segment: CrmCampaignSegment.fromApi(m['segmen']),
       inactiveDays: rawDays == null ? null : _asInt(rawDays),
       authorName: authorName,
+      channel: CrmCampaignChannel.fromApi(m['channel']),
+      filterTag: _asOptString(m['filterTag']),
+      status: _asOptString(m['status']) ?? 'DRAF',
+      totalTarget: _asInt(m['totalTarget']),
+      totalTerkirim: _asInt(m['totalTerkirim']),
+      totalGagal: _asInt(m['totalGagal']),
     );
   }
 
@@ -84,6 +121,10 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
           active: _asInt(d['aktif']),
           inactive: _asInt(d['nonaktif']),
           promoOptIn: _asInt(d['promosiDiizinkan']),
+          setia: _asInt(d['setia']),
+          rutin: _asInt(d['rutin']),
+          lamaTidakOrder: _asInt(d['lamaTidakOrder']),
+          komplainTerbuka: _asInt(d['komplainTerbuka']),
         ),
       );
     } on AppFailure catch (f) {
@@ -185,11 +226,13 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
   Future<Result<int>> previewCampaignTargetCount({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   }) async {
     try {
       final Map<String, Object?> raw = await _dataSource.previewCampaignRaw(
         segment: segment,
         inactiveDays: inactiveDays,
+        filterTag: filterTag,
       );
       final ApiEnvelopeModel env = ApiEnvelopeModel.fromRaw(raw);
       if (!env.success || env.data is! Map) {

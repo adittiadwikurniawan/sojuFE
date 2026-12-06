@@ -52,12 +52,17 @@ class AdminCrmRemoteDataSource implements AdminCrmDataSource {
   Future<Map<String, Object?>> previewCampaignRaw({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   }) {
     final Map<String, String> params = <String, String>{
       'segmen': segment.apiValue,
       if (segment == CrmCampaignSegment.tidakMemesanLagi &&
           inactiveDays != null)
         'hariTidakMemesan': inactiveDays.toString(),
+      if (segment == CrmCampaignSegment.byTag &&
+          filterTag != null &&
+          filterTag.trim().isNotEmpty)
+        'filterTag': filterTag.trim(),
     };
     return _map(
       _apiClient.get(
@@ -77,9 +82,14 @@ class AdminCrmRemoteDataSource implements AdminCrmDataSource {
       'subjek': draft.subject,
       'isi': draft.body,
       'segmen': draft.segment.apiValue,
+      'channel': draft.channel.apiValue,
       if (draft.segment == CrmCampaignSegment.tidakMemesanLagi &&
           draft.inactiveDays != null)
         'hariTidakMemesan': draft.inactiveDays,
+      if (draft.segment == CrmCampaignSegment.byTag &&
+          draft.filterTag != null &&
+          draft.filterTag!.trim().isNotEmpty)
+        'filterTag': draft.filterTag!.trim(),
     };
     if (existingId == null) {
       return _map(_apiClient.post('/api/v1/customer-campaigns', body: payload));

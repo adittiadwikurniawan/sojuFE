@@ -223,6 +223,7 @@ class OrderItemCard extends StatelessWidget {
     this.onTap,
     this.onPayMidtrans,
     this.onSyncPayment,
+    this.onReportComplaint,
     this.isSyncing = false,
   });
 
@@ -230,6 +231,7 @@ class OrderItemCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onPayMidtrans;
   final VoidCallback? onSyncPayment;
+  final VoidCallback? onReportComplaint;
   final bool isSyncing;
 
   String _formatDateTime(DateTime dt) {
@@ -666,6 +668,33 @@ class OrderItemCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (onReportComplaint != null)
+                      OutlinedButton.icon(
+                        key: Key('order_complaint_${order.id}'),
+                        onPressed: onReportComplaint,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SojuColors.amberInk,
+                          side: const BorderSide(color: Color(0xFFFCD34D)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.support_agent_rounded, size: 15),
+                        label: const Text(
+                          'Ajukan Keluhan',
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ],

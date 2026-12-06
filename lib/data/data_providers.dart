@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import '../core/services/api_client/api_client.dart';
 import '../core/services/api_client/api_response.dart';
 import '../core/services/token_storage/token_storage.dart';
+import '../domain/entities/admin_crm_entity.dart';
 import '../domain/entities/sales_chat_entity.dart';
 import '../domain/entities/storefront_entity.dart';
 import 'models/storefront/storefront_models.dart';
@@ -891,5 +892,302 @@ abstract final class DataProviders {
     } catch (_) {
       return null;
     }
+  }
+
+  // =========================================================================
+  // TAHAP 4 CRM: CATATAN/TAG, KOMPLAIN PELANGGAN, & BROADCAST KAMPANYE
+  // =========================================================================
+
+  static final List<CrmComplaintItem> _mockComplaints = <CrmComplaintItem>[
+    const CrmComplaintItem(
+      id: 1,
+      pelangganId: 1,
+      pelangganNama: 'Siti Rahma',
+      pelangganEmail: 'siti@example.com',
+      pelangganTelepon: '081234567890',
+      pesananKode: 'SOJU-20261206-001',
+      judul: 'Saus sambal kurang 1 sachet',
+      deskripsi: 'Pesanan enak dan hangat, tapi saus sambalnya kurang satu.',
+      status: 'BARU',
+      dibuatPada: '2026-12-06T10:15:00.000Z',
+    ),
+  ];
+  static int _mockComplaintNextId = 2;
+
+  static CrmComplaintItem _parseComplaintMap(Map<Object?, Object?> m) {
+    final Object? pelObj = m['pelanggan'];
+    final Map<Object?, Object?> pel =
+        pelObj is Map<Object?, Object?> ? pelObj : const <Object?, Object?>{};
+    final Object? ordObj = m['pesanan'];
+    final Map<Object?, Object?> ord =
+        ordObj is Map<Object?, Object?> ? ordObj : const <Object?, Object?>{};
+    return CrmComplaintItem(
+      id: int.tryParse('${m['id'] ?? 0}') ?? 0,
+      pelangganId: int.tryParse('${m['pelangganId'] ?? pel['id'] ?? 0}') ?? 0,
+      pelangganNama: pel['nama']?.toString() ?? 'Pelanggan',
+      pelangganEmail: pel['email']?.toString() ?? '',
+      pelangganTelepon: pel['noTelepon']?.toString(),
+      pesananId: int.tryParse('${m['pesananId'] ?? ord['id'] ?? ''}'),
+      pesananKode: ord['kode']?.toString(),
+      judul: m['judul']?.toString() ?? '',
+      deskripsi: m['deskripsi']?.toString() ?? '',
+      status: m['status']?.toString() ?? 'BARU',
+      tanggapanAdmin: m['tanggapanAdmin']?.toString(),
+      dibuatPada: m['dibuatPada']?.toString(),
+    );
+  }
+
+  /// Menyimpan catatan internal & tag CRM pelanggan (`PATCH /api/v1/customers/:id/crm`).
+  static Future<String?> updateCustomerCrm({
+    required int customerId,
+    required String catatanCrm,
+    required List<String> tags,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return null;
+    }
+    try {
+      final ApiResponse res = await client.patch(
+        '/api/v1/customers/$customerId/crm',
+        body: <String, Object?>{
+          'catatanCrm': catatanCrm.trim(),
+          'tags': tags,
+        },
+      );
+      if (!res.isSuccess) {
+        final Object? msg =
+            res.body is Map ? (res.body as Map<Object?, Object?>)['message'] : null;
+        return msg is String && msg.isNotEmpty
+            ? msg
+            : 'Gagal menyimpan catatan CRM (${res.statusCode}).';
+      }
+      return null;
+    } catch (e) {
+      return 'Gagal terhubung ke server: $e';
+    }
+  }
+
+  /// Memuat daftar komplain pelanggan (`GET /api/v1/complaints`).
+  static Future<List<CrmComplaintItem>> fetchAdminComplaints({
+    String status = 'SEMUA',
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      if (status == 'SEMUA') return List<CrmComplaintItem>.of(_mockComplaints);
+      return _mockComplaints
+          .where((CrmComplaintItem c) => c.status == status)
+          .toList(growable: false);
+    }
+    final ApiResponse res = await client.get(
+      '/api/v1/complaints',
+      queryParameters: <String, String>{
+        if (status != 'SEMUA') 'status': status,
+      },
+    );
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map) {
+      return const <CrmComplaintItem>[];
+    }
+    final Object? data = body['data'];
+    final List<Object?> rawList = data is Map && data['complaints'] is List
+        ? data['complaints'] as List<Object?>
+        : data is List
+            ? data
+            : const <Object?>[];
+    return rawList
+        .whereType<Map<Object?, Object?>>()
+        .map(_parseComplaintMap)
+        .toList(growable: false);
+  }
+
+  /// Mencatat komplain baru oleh admin (`POST /api/v1/complaints`).
+  static Future<CrmComplaintItem> createAdminComplaint({
+    required int pelangganId,
+    String pelangganNama = 'Pelanggan',
+    int? pesananId,
+    required String judul,
+    required String deskripsi,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      final CrmComplaintItem created = CrmComplaintItem(
+        id: _mockComplaintNextId++,
+        pelangganId: pelangganId,
+        pelangganNama: pelangganNama,
+        pesananId: pesananId,
+        judul: judul.trim(),
+        deskripsi: deskripsi.trim(),
+        status: 'BARU',
+        dibuatPada: DateTime.now().toIso8601String(),
+      );
+      _mockComplaints.insert(0, created);
+      return created;
+    }
+    final ApiResponse res = await client.post(
+      '/api/v1/complaints',
+      body: <String, Object?>{
+        'pelangganId': pelangganId,
+        if (pesananId != null) 'pesananId': pesananId,
+        'judul': judul.trim(),
+        'deskripsi': deskripsi.trim(),
+      },
+    );
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map || body['data'] is! Map) {
+      final String? msg =
+          body is Map && body['message'] is String ? body['message'] as String : null;
+      throw Exception(msg ?? 'Gagal mencatat komplain (${res.statusCode}).');
+    }
+    return _parseComplaintMap(body['data'] as Map<Object?, Object?>);
+  }
+
+  /// Memperbarui status & tanggapan komplain (`PATCH /api/v1/complaints/:id`).
+  static Future<CrmComplaintItem> updateAdminComplaint({
+    required int complaintId,
+    required String status,
+    String? tanggapanAdmin,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      final int idx =
+          _mockComplaints.indexWhere((CrmComplaintItem c) => c.id == complaintId);
+      if (idx >= 0) {
+        final CrmComplaintItem old = _mockComplaints[idx];
+        final CrmComplaintItem updated = CrmComplaintItem(
+          id: old.id,
+          pelangganId: old.pelangganId,
+          pelangganNama: old.pelangganNama,
+          pelangganEmail: old.pelangganEmail,
+          pelangganTelepon: old.pelangganTelepon,
+          pesananId: old.pesananId,
+          pesananKode: old.pesananKode,
+          judul: old.judul,
+          deskripsi: old.deskripsi,
+          status: status,
+          tanggapanAdmin: tanggapanAdmin ?? old.tanggapanAdmin,
+          dibuatPada: old.dibuatPada,
+        );
+        _mockComplaints[idx] = updated;
+        return updated;
+      }
+      throw Exception('Komplain tidak ditemukan.');
+    }
+    final ApiResponse res = await client.patch(
+      '/api/v1/complaints/$complaintId',
+      body: <String, Object?>{
+        'status': status,
+        if (tanggapanAdmin != null) 'tanggapanAdmin': tanggapanAdmin.trim(),
+      },
+    );
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map || body['data'] is! Map) {
+      final String? msg =
+          body is Map && body['message'] is String ? body['message'] as String : null;
+      throw Exception(msg ?? 'Gagal memperbarui komplain (${res.statusCode}).');
+    }
+    return _parseComplaintMap(body['data'] as Map<Object?, Object?>);
+  }
+
+  /// Mengirim email uji coba kampanye ke akun Super Admin (`POST /api/v1/customer-campaigns/:id/test-send`).
+  static Future<String> testSendCampaign(int campaignId) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return 'Email uji coba kampanye berhasil disimulasikan ke email Super Admin.';
+    }
+    final ApiResponse res = await client.post(
+      '/api/v1/customer-campaigns/$campaignId/test-send',
+      body: const <String, Object?>{},
+    );
+    final Object? body = res.body;
+    final String? msg =
+        body is Map && body['message'] is String ? body['message'] as String : null;
+    if (!res.isSuccess) {
+      throw Exception(msg ?? 'Gagal mengirim email uji coba (${res.statusCode}).');
+    }
+    return msg ?? 'Email uji coba berhasil dikirim.';
+  }
+
+  /// Mengeksekusi broadcast kampanye nyata (`POST /api/v1/customer-campaigns/:id/send`).
+  static Future<String> dispatchCampaign(int campaignId) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return 'Broadcast kampanye berhasil disimulasikan (1/1 pelanggan terkirim).';
+    }
+    final ApiResponse res = await client.post(
+      '/api/v1/customer-campaigns/$campaignId/send',
+      body: const <String, Object?>{},
+    );
+    final Object? body = res.body;
+    final String? msg =
+        body is Map && body['message'] is String ? body['message'] as String : null;
+    if (!res.isSuccess) {
+      throw Exception(msg ?? 'Gagal mengirim broadcast (${res.statusCode}).');
+    }
+    return msg ?? 'Broadcast kampanye selesai dikirim.';
+  }
+
+  /// Memuat log pengiriman kampanye (`GET /api/v1/customer-campaigns/:id/logs`).
+  static Future<List<CrmCampaignLogItem>> fetchCampaignLogs(int campaignId) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return const <CrmCampaignLogItem>[
+        CrmCampaignLogItem(
+          id: 1,
+          pelangganNama: 'Siti Rahma',
+          pelangganEmail: 'siti@example.com',
+          channel: 'EMAIL',
+          status: 'TERKIRIM',
+        ),
+      ];
+    }
+    final ApiResponse res = await client.get(
+      '/api/v1/customer-campaigns/$campaignId/logs',
+    );
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map) return const <CrmCampaignLogItem>[];
+    final Object? data = body['data'];
+    final List<Object?> logs =
+        data is Map && data['logs'] is List ? data['logs'] as List<Object?> : const <Object?>[];
+    return logs.whereType<Map<Object?, Object?>>().map((Map<Object?, Object?> m) {
+      final Object? pelObj = m['pelanggan'];
+      final Map<Object?, Object?> pel =
+          pelObj is Map<Object?, Object?> ? pelObj : const <Object?, Object?>{};
+      return CrmCampaignLogItem(
+        id: int.tryParse('${m['id'] ?? 0}') ?? 0,
+        pelangganNama: pel['nama']?.toString() ?? 'Pelanggan',
+        pelangganEmail: pel['email']?.toString() ?? '',
+        channel: m['channel']?.toString() ?? 'EMAIL',
+        status: m['status']?.toString() ?? 'TERKIRIM',
+        detailError: m['detailError']?.toString(),
+      );
+    }).toList(growable: false);
+  }
+
+  /// Pelanggan mengirim keluhan / laporan kendala pesanan (`POST /api/customer/komplain`).
+  static Future<String> submitCustomerComplaint({
+    int? pesananId,
+    required String judul,
+    required String deskripsi,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return 'Keluhan Anda telah diterima oleh tim SOJU.';
+    }
+    final ApiResponse res = await client.post(
+      '/api/customer/komplain',
+      body: <String, Object?>{
+        if (pesananId != null) 'pesananId': pesananId,
+        'judul': judul.trim(),
+        'deskripsi': deskripsi.trim(),
+      },
+    );
+    final Object? body = res.body;
+    final String? msg =
+        body is Map && body['message'] is String ? body['message'] as String : null;
+    if (!res.isSuccess) {
+      throw Exception(msg ?? 'Gagal mengirim keluhan (${res.statusCode}).');
+    }
+    return msg ?? 'Keluhan berhasil dikirim ke tim SOJU.';
   }
 }

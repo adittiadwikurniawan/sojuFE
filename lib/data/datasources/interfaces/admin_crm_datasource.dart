@@ -22,6 +22,7 @@ abstract interface class AdminCrmDataSource {
   Future<Map<String, Object?>> previewCampaignRaw({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   });
 
   Future<Map<String, Object?>> saveCampaignRaw({

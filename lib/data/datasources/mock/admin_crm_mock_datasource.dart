@@ -15,6 +15,19 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
       'aktif': true,
       'promosiDiizinkan': true,
       '_count': <String, Object?>{'pesanan': 3},
+      'totalBelanja': 620000,
+      'rataRataOrder': 206667,
+      'levelMember': 'Silver',
+      'poinEstimasi': 62,
+      'segmen': 'RUTIN',
+      'segmenLabel': 'Langganan Rutin',
+      'menuFavorit': <Map<String, Object?>>[
+        <String, Object?>{'nama': 'Sosis Solo Ayam', 'qty': 6},
+        <String, Object?>{'nama': 'Risoles Mayo', 'qty': 4},
+      ],
+      'tags': <String>['VIP', 'Suka Pedas'],
+      'catatanCrm': 'Pelanggan rutin pesan setiap akhir pekan.',
+      'jumlahKomplainTerbuka': 0,
     },
   ];
 
@@ -23,9 +36,14 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
       'id': 1,
       'judul': 'Promo Akhir Pekan SOJU',
       'subjek': 'Diskon Spesial Paket Frozen Food!',
-      'isi': 'Nikmati potongan khusus untuk pemesanan akhir pekan ini.',
+      'isi': 'Halo {{nama}}, nikmati potongan khusus untuk menu {{menu_favorit}} akhir pekan ini.',
       'segmen': 'SEMUA_BERIZIN',
+      'channel': 'EMAIL',
+      'status': 'DRAF',
       'hariTidakMemesan': null,
+      'totalTarget': 0,
+      'totalTerkirim': 0,
+      'totalGagal': 0,
     },
   ];
 
@@ -49,6 +67,18 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
         'aktif': aktif,
         'nonaktif': total - aktif,
         'promosiDiizinkan': promo,
+        'setia': _customers
+            .where((Map<String, Object?> c) => c['segmen'] == 'SETIA')
+            .length,
+        'rutin': _customers
+            .where((Map<String, Object?> c) => c['segmen'] == 'RUTIN')
+            .length,
+        'lamaTidakOrder': _customers
+            .where(
+              (Map<String, Object?> c) => c['segmen'] == 'LAMA_TIDAK_ORDER',
+            )
+            .length,
+        'komplainTerbuka': 1,
       },
     };
   }
@@ -110,6 +140,7 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
   Future<Map<String, Object?>> previewCampaignRaw({
     required CrmCampaignSegment segment,
     int? inactiveDays,
+    String? filterTag,
   }) async {
     return <String, Object?>{
       'success': true,
@@ -128,7 +159,13 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
       'subjek': draft.subject,
       'isi': draft.body,
       'segmen': draft.segment.apiValue,
+      'channel': draft.channel.apiValue,
+      'filterTag': draft.filterTag,
+      'status': 'DRAF',
       'hariTidakMemesan': draft.inactiveDays,
+      'totalTarget': 0,
+      'totalTerkirim': 0,
+      'totalGagal': 0,
     };
     if (existingId != null) {
       final int idx = _campaigns

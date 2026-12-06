@@ -670,9 +670,13 @@ abstract final class AppRouter {
         GoRoute(
           path: AppRoutes.adminCrm,
           builder: (BuildContext context, GoRouterState state) =>
-              AdminCrmScreen(
-            controllerFactory: DataProviders.createAdminCrmController,
-            onBack: () => _popOrDashboard(context),
+              _AuthUserBuilder(
+            controller: authController,
+            builder: (BuildContext context, AuthUser? user) => AdminCrmScreen(
+              isSuperAdmin: user?.role.isSuperAdmin ?? true,
+              controllerFactory: DataProviders.createAdminCrmController,
+              onBack: () => _popOrDashboard(context),
+            ),
           ),
         ),
 
@@ -705,6 +709,10 @@ abstract final class AppRouter {
                 onOpenNotificationUrl: (String? actionUrl) {
                   if (isCustomer) {
                     context.go(AppRoutes.customerOrders);
+                  } else if (actionUrl != null &&
+                      (actionUrl.contains('customers') ||
+                          actionUrl.contains('complaints'))) {
+                    context.go(AppRoutes.adminCrm);
                   } else if (actionUrl != null &&
                       actionUrl.contains('orders')) {
                     context.go(AppRoutes.adminOrders);
