@@ -16,6 +16,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('customer_home_screen')), findsOneWidget);
-    expect(find.text('Menu Unggulan ★'), findsOneWidget);
+    expect(find.text('Menu SOJU'), findsOneWidget);
   });
 }

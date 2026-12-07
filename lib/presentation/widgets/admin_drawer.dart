@@ -26,14 +26,14 @@ enum AdminDrawerItem {
     superAdminOnly: false,
   ),
   cms(
-    label: 'Menu & Toko',
-    subtitle: 'Info toko, varian & stok frozen food',
+    label: 'Kelola Menu & Toko',
+    subtitle: 'Info toko, menu, varian & ketersediaan',
     icon: CupertinoIcons.bag,
     superAdminOnly: false,
   ),
   crm(
-    label: 'Pelanggan & Promo',
-    subtitle: 'Daftar pelanggan & promo toko',
+    label: 'Pelanggan & CRM',
+    subtitle: 'Daftar pelanggan aktif & tindak lanjut',
     icon: CupertinoIcons.person_2,
     superAdminOnly: false,
   ),
@@ -150,6 +150,37 @@ class AdminDrawer extends StatelessWidget {
                       onTap: () => onSelectItem(item),
                     ),
                 ],
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(
+                        CupertinoIcons.desktopcomputer,
+                        size: 15,
+                        color: Color(0xFF475569),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pusat Promo, Broadcast WA & Ekspor Laporan lengkap tersedia di Web Dashboard.',
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 11.5,
+                            height: 1.4,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

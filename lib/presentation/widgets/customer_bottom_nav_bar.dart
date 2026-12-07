@@ -1,42 +1,33 @@
 // lib/presentation/widgets/customer_bottom_nav_bar.dart
 //
-// Navbar bawah 5-tab untuk Shell Pelanggan (`UserRole.customer`, AD-11):
-// `Beranda | Menu | Keranjang | Pesanan | Akun`.
+// Navbar bawah 3-tab ringkas gaya iOS (`CupertinoIcons`) untuk Shell Pelanggan:
+// `Menu | Pesanan | Profil` (Keranjang tampil sebagai FloatingCartBar melayang).
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/themes/app_typography.dart';
 import '../../core/themes/soju_colors.dart';
 
 /// Tinggi area navbar Pelanggan tanpa safe area bawah.
-const double kCustomerBottomNavBarHeight = 84;
+const double kCustomerBottomNavBarHeight = 72;
 
-/// Lima tab berlabel pada Shell Pelanggan (`Beranda | Menu | Keranjang | Pesanan | Akun`).
+/// Tiga tab utama pada Shell Pelanggan (`Menu | Pesanan | Profil`).
 enum CustomerNavTab {
-  beranda(
-    label: 'Beranda',
-    icon: Icons.home_outlined,
-    activeIcon: Icons.home_rounded,
-  ),
   menu(
     label: 'Menu',
-    icon: Icons.restaurant_menu_outlined,
-    activeIcon: Icons.restaurant_menu_rounded,
-  ),
-  keranjang(
-    label: 'Keranjang',
-    icon: Icons.shopping_bag_outlined,
-    activeIcon: Icons.shopping_bag_rounded,
+    icon: CupertinoIcons.square_grid_2x2,
+    activeIcon: CupertinoIcons.square_grid_2x2_fill,
   ),
   pesanan(
     label: 'Pesanan',
-    icon: Icons.receipt_long_outlined,
-    activeIcon: Icons.receipt_long_rounded,
+    icon: CupertinoIcons.doc_text,
+    activeIcon: CupertinoIcons.doc_text_fill,
   ),
   akun(
-    label: 'Akun',
-    icon: Icons.person_outline_rounded,
-    activeIcon: Icons.person_rounded,
+    label: 'Profil',
+    icon: CupertinoIcons.person,
+    activeIcon: CupertinoIcons.person_fill,
   );
 
   const CustomerNavTab({
@@ -55,7 +46,7 @@ enum CustomerNavTab {
   final IconData activeIcon;
 }
 
-/// Navbar bawah 5-tab untuk akun Pelanggan (`CUSTOMER`).
+/// Navbar bawah 3-tab modern untuk akun Pelanggan (`CUSTOMER`).
 class CustomerBottomNavBar extends StatelessWidget {
   const CustomerBottomNavBar({
     super.key,
@@ -67,7 +58,8 @@ class CustomerBottomNavBar extends StatelessWidget {
   final CustomerNavTab activeTab;
   final ValueChanged<CustomerNavTab> onTabSelected;
 
-  /// Jumlah item aktif di keranjang (opsional untuk badge tab Keranjang).
+  /// Dipertahankan untuk kompatibilitas parameter pemanggil; badge keranjang
+  /// ditampilkan lewat [FloatingCartBar] di atas navbar.
   final int cartBadgeCount;
 
   static const double _designWidth = 430;
@@ -85,7 +77,7 @@ class CustomerBottomNavBar extends StatelessWidget {
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x12000000),
+            color: Color(0x0E000000),
             offset: Offset(0, -2),
             blurRadius: 12,
           ),
@@ -105,8 +97,6 @@ class CustomerBottomNavBar extends StatelessWidget {
                     scale: scale,
                     tab: tab,
                     active: tab == activeTab,
-                    badgeCount:
-                        tab == CustomerNavTab.keranjang ? cartBadgeCount : 0,
                     onTap: () => onTabSelected(tab),
                   ),
                 ),
@@ -123,14 +113,12 @@ class _CustomerBottomNavItem extends StatelessWidget {
     required this.scale,
     required this.tab,
     required this.active,
-    required this.badgeCount,
     required this.onTap,
   });
 
   final double scale;
   final CustomerNavTab tab;
   final bool active;
-  final int badgeCount;
   final VoidCallback onTap;
 
   @override
@@ -151,11 +139,11 @@ class _CustomerBottomNavItem extends StatelessWidget {
               Positioned(
                 top: 0,
                 child: Container(
-                  width: 30 * scale,
+                  width: 34 * scale,
                   height: 3 * scale,
                   decoration: BoxDecoration(
                     color: SojuColors.brandNavy,
-                    borderRadius: BorderRadius.circular(17.45 * scale),
+                    borderRadius: BorderRadius.circular(18 * scale),
                   ),
                 ),
               ),
@@ -163,40 +151,10 @@ class _CustomerBottomNavItem extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    Icon(
-                      active ? tab.activeIcon : tab.icon,
-                      size: 25 * scale,
-                      color: color,
-                    ),
-                    if (badgeCount > 0)
-                      Positioned(
-                        top: -5 * scale,
-                        right: -8 * scale,
-                        child: Container(
-                          key: const Key('customer_cart_badge'),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 5 * scale,
-                            vertical: 1.5 * scale,
-                          ),
-                          decoration: BoxDecoration(
-                            color: SojuColors.brandNavy,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            badgeCount > 99 ? '99+' : '$badgeCount',
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 9.5 * scale,
-                              fontWeight: FontWeight.w700,
-                              color: SojuColors.surface,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                Icon(
+                  active ? tab.activeIcon : tab.icon,
+                  size: 23 * scale,
+                  color: color,
                 ),
                 SizedBox(height: 4 * scale),
                 Text(
@@ -206,7 +164,7 @@ class _CustomerBottomNavItem extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: AppTypography.family,
                     fontSize: 11.5 * scale,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                     color: color,
                     height: 1.1,
                   ),

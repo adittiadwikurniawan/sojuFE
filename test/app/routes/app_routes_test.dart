@@ -185,7 +185,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('customer_home_screen')), findsOneWidget);
-    expect(find.text('Menu Unggulan ★'), findsOneWidget);
+    expect(find.text('Menu SOJU'), findsOneWidget);
   });
 
   testWidgets('tombol kembali chatbot membuka Beranda saat tanpa riwayat', (
@@ -465,15 +465,14 @@ void main() {
   }
 
   final Map<String, String> customerTabRoutes = <String, String>{
-    AppRoutes.customerHome: 'Beranda',
+    AppRoutes.customerHome: 'Menu',
     AppRoutes.customerMenu: 'Menu',
-    AppRoutes.customerCart: 'Keranjang',
     AppRoutes.customerOrders: 'Pesanan',
-    AppRoutes.customerAccount: 'Akun',
+    AppRoutes.customerAccount: 'Profil',
   };
   for (final MapEntry<String, String> entry in customerTabRoutes.entries) {
     testWidgets(
-      'Shell Pelanggan menandai tab ${entry.value} sebagai aktif (5-tab)',
+      'Shell Pelanggan menandai tab ${entry.value} sebagai aktif (3-tab)',
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(430, 932));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -503,7 +502,7 @@ void main() {
         );
         expect(
           labels.map((Text text) => text.data).toList(),
-          <String?>['Beranda', 'Menu', 'Keranjang', 'Pesanan', 'Akun'],
+          <String?>['Menu', 'Pesanan', 'Profil'],
         );
 
         final Text activeLabel = tester.widget<Text>(
@@ -700,7 +699,7 @@ void main() {
     await tester.tap(find.byKey(const Key('profile_notifications')));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationPreferencesScreen), findsOneWidget);
-    expect(find.text('Stok Menipis'), findsOneWidget);
+    expect(find.text('Pesanan & Pembayaran'), findsOneWidget);
     expect(router.state.uri.path, AppRoutes.profileNotifications);
 
     tester.widget<ProfileTopBar>(find.byType(ProfileTopBar)).onBack!();
@@ -887,24 +886,26 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Otomatis diarahkan ke Beranda Pelanggan 5-tab.
+        // Otomatis diarahkan ke Tab Menu Pelanggan 3-tab.
         expect(router.state.uri.path, AppRoutes.customerHome);
         expect(find.byType(CustomerBottomNavBar), findsOneWidget);
         expect(find.byType(BukuDapurBottomNavBar), findsNothing);
-        expect(find.textContaining('Halo, Siti Rahma!'), findsOneWidget);
+        expect(find.textContaining('Halo, Siti'), findsOneWidget);
 
         final Finder nav = find.byType(CustomerBottomNavBar);
-        await tester.tap(find.descendant(of: nav, matching: find.text('Menu')));
+        await tester.tap(find.descendant(of: nav, matching: find.text('Pesanan')));
         await tester.pumpAndSettle();
-        expect(router.state.uri.path, AppRoutes.customerMenu);
+        expect(router.state.uri.path, AppRoutes.customerOrders);
 
-        await tester.tap(
-          find.descendant(of: nav, matching: find.text('Keranjang')),
-        );
+        await tester.tap(find.descendant(of: nav, matching: find.text('Profil')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.customerAccount);
+
+        // Pelanggan dapat membuka rute Keranjang -> Checkout lalu kembali.
+        router.go(AppRoutes.customerCart);
         await tester.pumpAndSettle();
         expect(router.state.uri.path, AppRoutes.customerCart);
 
-        // Pelanggan dapat membuka Checkout lalu kembali.
         await tester.tap(find.byKey(const Key('customer_checkout_button')));
         await tester.pumpAndSettle();
         expect(router.state.uri.path, AppRoutes.customerCheckout);
@@ -936,8 +937,8 @@ void main() {
           );
         }
 
-        // Logout dari tab Akun Pelanggan mengarahkan kembali ke /login.
-        await tester.tap(find.descendant(of: nav, matching: find.text('Akun')));
+        // Logout dari tab Profil Pelanggan mengarahkan kembali ke /login.
+        await tester.tap(find.descendant(of: nav, matching: find.text('Profil')));
         await tester.pumpAndSettle();
         expect(router.state.uri.path, AppRoutes.customerAccount);
 
@@ -989,8 +990,8 @@ void main() {
         expect(find.byKey(const Key('admin_drawer_orders')), findsOneWidget);
         expect(find.byKey(const Key('admin_drawer_cms')), findsOneWidget);
         expect(find.byKey(const Key('admin_drawer_crm')), findsOneWidget);
-        expect(find.text('Menu & Toko'), findsOneWidget);
-        expect(find.text('Pelanggan & Promo'), findsOneWidget);
+        expect(find.text('Kelola Menu & Toko'), findsOneWidget);
+        expect(find.text('Pelanggan & CRM'), findsOneWidget);
 
         // Menu eksklusif SUPER_ADMIN (RBAC v3.0: Users & Audit) wajib disembunyikan dari ADMIN.
         expect(find.byKey(const Key('admin_drawer_users')), findsNothing);
@@ -1233,34 +1234,34 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('customer_cart_badge')), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('customer_cart_badge')),
-            matching: find.text('2'),
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('2 item'), findsOneWidget);
 
-        // 3. Pindah rute ke Keranjang via navbar: badge tetap sinkron dan item tampil
-        await tester.tap(find.byKey(const Key('customer_nav_keranjang')));
+        // 3. Pindah ke rute Keranjang: item tampil dan dapat dihapus
+        router.go(AppRoutes.customerCart);
         await tester.pumpAndSettle();
         expect(router.state.uri.path, AppRoutes.customerCart);
-        expect(find.byKey(const Key('customer_cart_badge')), findsOneWidget);
         expect(find.byKey(const Key('customer_cart_item_0')), findsOneWidget);
 
-        // 4. Hapus item di layar keranjang: badge navbar langsung hilang (0)
+        // 4. Hapus item di layar keranjang: total keranjang kembali 0
         await tester.tap(find.byKey(const Key('customer_cart_remove_0')));
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('customer_cart_badge')), findsNothing);
         expect(cartController.totalQuantity, 0);
 
-        // 5. Tambah item lagi lalu logout: badge dan keranjang di-reset
+        // 5. Tambah item lagi di Menu lalu logout: FloatingCartBar & keranjang di-reset
+        router.go(AppRoutes.customerHome);
+        await tester.pumpAndSettle();
         await cartController.addProduct(sample, quantity: 3);
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('customer_cart_badge')), findsOneWidget);
 
         await auth.logout();
+        await tester.pumpAndSettle();
+        // Setelah logout di rute publik /customer, keranjang & badge langsung di-reset
+        expect(find.byKey(const Key('customer_cart_badge')), findsNothing);
+        expect(cartController.totalQuantity, 0);
+        // Rute terlindung Keranjang kini memaksa login kembali
+        router.go(AppRoutes.customerCart);
         await tester.pumpAndSettle();
 
         expect(router.state.uri.path, AppRoutes.login);

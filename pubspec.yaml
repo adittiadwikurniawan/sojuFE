@@ -1,5 +1,5 @@
 name: soju_fe
-description: "Aplikasi mobile Buku Dapur (Soju) untuk Admin Utama & Co-Operator."
+description: "Aplikasi mobile SOJU FnB untuk Pelanggan, Admin, dan Super Admin."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -40,10 +40,6 @@ dependencies:
   # Pin 8.1.0: AGP 8.1.1, cocok dengan Gradle 8.3 / Flutter 3.24 dan tidak
   # terkena regresi keychain iOS pada seri 9.x. Versi 9.2+ menuntut Gradle 8.4+.
   flutter_secure_storage: 8.1.0
-  google_sign_in: ^6.2.2
-  # Pin implementasi Android yang masih memakai AGP lama. Versi baru
-  # google_sign_in_android menuntut AGP 8.5/Gradle 8.7.
-  google_sign_in_android: 6.1.26
   # Kompatibel dengan AGP 8.1 / Gradle 8.3 untuk membuka Midtrans Snap & WhatsApp.
   url_launcher: ^6.2.6
   image_picker: ^1.1.2

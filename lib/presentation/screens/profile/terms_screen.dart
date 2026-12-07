@@ -65,7 +65,7 @@ class TermsScreen extends StatelessWidget {
                           _section(
                             scale,
                             '1. Penggunaan Aplikasi',
-                            'Buku Kita digunakan untuk mencatat dan memantau '
+                            'SOJU FnB digunakan untuk mencatat dan memantau '
                                 'kegiatan usaha Anda. Anda bertanggung jawab '
                                 'atas kebenaran data yang dimasukkan.',
                           ),

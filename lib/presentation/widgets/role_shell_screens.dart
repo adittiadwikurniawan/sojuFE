@@ -365,7 +365,7 @@ class _CustomerHomeShellScreenState extends State<CustomerHomeShellScreen> {
                                         ),
                                         SizedBox(width: 5),
                                         Text(
-                                          'Buku Dapur SOJU',
+                                          'SOJU FnB',
                                           style: TextStyle(
                                             fontFamily: AppTypography.family,
                                             fontSize: 10.5,

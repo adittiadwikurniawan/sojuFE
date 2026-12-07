@@ -134,7 +134,7 @@ class _NotificationPreferencesScreenState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  'Atur pemberitahuan yang ingin Anda terima dari Buku Kita.',
+                  'Atur pemberitahuan yang ingin Anda terima dari SOJU FnB.',
                   style: TextStyle(
                     fontFamily: AppTypography.family,
                     fontSize: 13 * scale,
@@ -176,9 +176,9 @@ class _NotificationPreferencesScreenState
                       children: <Widget>[
                         ProfileToggleTile(
                           scale: scale,
-                          label: 'Stok Menipis',
+                          label: 'Pesanan & Pembayaran',
                           description:
-                              'Peringatan saat stok mencapai batas minimum.',
+                              'Peringatan saat pesanan baru masuk atau pembayaran lunas.',
                           value: draft.stockLow,
                           switchKey: const Key('notification_stock_low'),
                           onChanged: state.isSaving

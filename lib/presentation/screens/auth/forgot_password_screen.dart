@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
 import '../../../domain/entities/auth_session_entity.dart';
+import '../../widgets/feedback/form_error_card.dart';
 import 'widgets/auth_portal_selector.dart';
 import 'widgets/auth_primary_button.dart';
 import 'widgets/auth_secondary_button.dart';
@@ -67,18 +70,38 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late AuthPortal _selectedPortal = widget.initialPortal;
   bool _isSending = false;
   bool _sent = false;
+  int _resendCooldown = 0;
+  Timer? _cooldownTimer;
   String? _errorMessage;
 
   String get _email => _emailController.text.trim();
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _emailController.dispose();
     super.dispose();
   }
 
+  void _startResendCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _resendCooldown = 60);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_resendCooldown <= 1) {
+        t.cancel();
+        setState(() => _resendCooldown = 0);
+      } else {
+        setState(() => _resendCooldown -= 1);
+      }
+    });
+  }
+
   Future<void> _sendResetLink() async {
-    if (_isSending) {
+    if (_isSending || (_sent && _resendCooldown > 0)) {
       return;
     }
     if (!_sent && !(_formKey.currentState?.validate() ?? false)) {
@@ -107,6 +130,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _sent = true;
       });
       if (isResend) {
+        _startResendCooldown();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Tautan reset sudah dikirim ulang.')),
         );
@@ -224,7 +248,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         padding: EdgeInsets.only(left: 4 * scale, top: 4 * scale),
         child: IconButton(
           onPressed: onCancel,
-          icon: Icon(Icons.arrow_back, size: 22 * scale),
+          icon: Icon(CupertinoIcons.back, size: 22 * scale),
           color: SojuColors.ink,
           tooltip: 'Kembali',
           visualDensity: VisualDensity.compact,
@@ -299,7 +323,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               scale: scale,
               controller: _emailController,
               hint: 'Masukkan Email Kamu',
-              icon: Icons.mail_outline,
+              icon: CupertinoIcons.mail,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const <String>[AutofillHints.email],
@@ -316,15 +340,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               },
             ),
             if (_errorMessage != null) ...<Widget>[
-              SizedBox(height: 8 * scale),
-              Text(
-                _errorMessage!,
-                style: TextStyle(
-                  fontFamily: AppTypography.family,
-                  fontSize: 12 * scale,
-                  fontWeight: FontWeight.w500,
-                  color: Theme.of(context).colorScheme.error,
-                ),
+              SizedBox(height: 10 * scale),
+              FormErrorCard(
+                title: 'Pengiriman belum berhasil',
+                message: _errorMessage!,
               ),
             ],
             SizedBox(height: 20 * scale),
@@ -372,26 +391,43 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (_errorMessage != null) ...<Widget>[
-          Text(
-            _errorMessage!,
-            style: TextStyle(
-              fontFamily: AppTypography.family,
-              fontSize: 12 * scale,
-              fontWeight: FontWeight.w500,
-              color: Theme.of(context).colorScheme.error,
-            ),
+          FormErrorCard(
+            title: 'Pengiriman belum berhasil',
+            message: _errorMessage!,
           ),
           SizedBox(height: 12 * scale),
         ],
-        Text(
-          'Belum menerima email? Periksa folder spam atau kirim ulang.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppTypography.family,
-            fontSize: 12 * scale,
-            fontWeight: FontWeight.w400,
-            height: 22.75 / 12,
-            color: SojuColors.inkMuted,
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: 12 * scale,
+            vertical: 10 * scale,
+          ),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12 * scale),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                CupertinoIcons.info_circle_fill,
+                size: 16 * scale,
+                color: SojuColors.primary,
+              ),
+              SizedBox(width: 8 * scale),
+              Expanded(
+                child: Text(
+                  'Belum menerima email? Periksa folder Spam atau Promosi, lalu kirim ulang jika belum masuk.',
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 12 * scale,
+                    fontWeight: FontWeight.w500,
+                    height: 1.45,
+                    color: SojuColors.inkMuted,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(height: 16 * scale),
@@ -416,8 +452,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         SizedBox(height: 12 * scale),
         AuthSecondaryButton(
           scale: scale,
-          label: 'Kirim ulang tautan',
-          onPressed: _sendResetLink,
+          label: _resendCooldown > 0
+              ? 'Kirim ulang tautan ($_resendCooldown dtk)'
+              : 'Kirim ulang tautan',
+          onPressed: _resendCooldown > 0 ? null : _sendResetLink,
           isLoading: _isSending,
         ),
         SizedBox(height: 4 * scale),

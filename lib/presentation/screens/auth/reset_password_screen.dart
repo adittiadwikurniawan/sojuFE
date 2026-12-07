@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
+import '../../../core/utils/error_humanizer.dart';
 import '../../../domain/entities/auth_session_entity.dart';
+import '../../widgets/feedback/form_error_card.dart';
+import '../../widgets/feedback/password_strength_checklist.dart';
 import 'models/reset_password_form_data.dart';
 import 'widgets/auth_portal_selector.dart';
 import 'widgets/auth_primary_button.dart';
@@ -212,7 +216,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         padding: EdgeInsets.only(left: 4 * scale, top: 4 * scale),
         child: IconButton(
           onPressed: onCancel,
-          icon: Icon(Icons.arrow_back, size: 22 * scale),
+          icon: Icon(CupertinoIcons.back, size: 22 * scale),
           color: SojuColors.ink,
           tooltip: 'Kembali',
           visualDensity: VisualDensity.compact,
@@ -242,7 +246,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.check_circle_outline,
+              CupertinoIcons.checkmark_seal_fill,
               size: 40 * scale,
               color: SojuColors.success,
             ),
@@ -281,7 +285,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               scale: scale,
               controller: _tokenController,
               hint: 'Masukkan token reset password',
-              icon: Icons.vpn_key_outlined,
+              icon: CupertinoIcons.lock_shield,
               textInputAction: TextInputAction.next,
               onChanged: (_) {
                 if (_errorMessage != null) {
@@ -300,7 +304,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               scale: scale,
               controller: _passwordController,
               hint: 'Masukkan password baru',
-              icon: Icons.lock_outline,
+              icon: CupertinoIcons.lock,
               obscure: _obscurePassword,
               onToggleObscure: () => setState(
                 () => _obscurePassword = !_obscurePassword,
@@ -308,9 +312,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const <String>[AutofillHints.newPassword],
               onChanged: (_) {
-                if (_errorMessage != null) {
-                  setState(() => _errorMessage = null);
-                }
+                setState(() {
+                  if (_errorMessage != null) _errorMessage = null;
+                });
               },
               validator: (String? value) {
                 final String password = value ?? '';
@@ -320,15 +324,20 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 if (password.length < 8) {
                   return 'Password baru minimal 8 karakter';
                 }
+                if (!PasswordStrengthResult.evaluate(password).isValid) {
+                  return 'Gunakan huruf besar, angka, dan simbol agar kata sandi kuat';
+                }
                 return null;
               },
             ),
+            if (_passwordController.text.isNotEmpty)
+              PasswordStrengthChecklist(password: _passwordController.text),
             SizedBox(height: 16 * scale),
             AuthTextField(
               scale: scale,
               controller: _confirmationController,
               hint: 'Konfirmasi password baru',
-              icon: Icons.lock_outline,
+              icon: CupertinoIcons.lock,
               obscure: _obscureConfirmation,
               onToggleObscure: () => setState(
                 () => _obscureConfirmation = !_obscureConfirmation,
@@ -353,15 +362,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             ),
             if (_errorMessage != null) ...<Widget>[
               SizedBox(height: 12 * scale),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppTypography.family,
-                  fontSize: 13 * scale,
-                  height: 1.4,
-                  color: Theme.of(context).colorScheme.error,
-                  fontWeight: FontWeight.w500,
+              FormErrorCard(
+                title: 'Gagal mengatur ulang password',
+                message: humanizeError(
+                  _errorMessage,
+                  fallback: 'Periksa token lalu coba lagi.',
                 ),
               ),
             ],

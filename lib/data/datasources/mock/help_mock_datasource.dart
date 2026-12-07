@@ -14,7 +14,7 @@ class HelpMockDataSource implements HelpDataSource {
   static const List<Map<String, Object?>> _topics = <Map<String, Object?>>[
     <String, Object?>{
       'id': 'topik-transaksi',
-      'judul': 'Bagaimana cara mencatat transaksi di Buku Dapur?',
+      'judul': 'Bagaimana cara mencatat transaksi di SOJU FnB?',
       'deskripsi':
           'Anda dapat mencatat transaksi pemasukan maupun pengeluaran secara '
               'langsung, dan tambah data langsung.',
@@ -52,7 +52,7 @@ class HelpMockDataSource implements HelpDataSource {
       'id': 'topik-stok',
       'judul': 'Bagaimana cara mengatur peringatan stok menipis?',
       'deskripsi':
-          'Tentukan batas stok minimum agar Buku Dapur mengingatkan Anda '
+          'Tentukan batas minimum agar SOJU FnB mengingatkan Anda '
               'sebelum bahan atau produk habis.',
       'jumlah_artikel': 2,
       'unggulan': false,
@@ -74,14 +74,14 @@ class HelpMockDataSource implements HelpDataSource {
       'id': 'topik-transaksi',
       'topik_id': 'topik-transaksi',
       'judul':
-          'Bagaimana cara mencatat dan menyesuaikan transaksi di Buku Kita?',
+          'Bagaimana cara mencatat dan menyesuaikan transaksi di SOJU FnB?',
       'paragraf': <String>[
         'Anda dapat mencatat berbagai jenis transaksi pemasukan dan '
             'pengeluaran usaha secara praktis melalui Master Transaksi. '
             'Setiap jenis transaksi dapat disesuaikan dengan kolom kustom '
             '(teks, angka, tanggal, atau dropdown) sesuai kebutuhan '
             'pencatatan usaha Anda.',
-        'Buku Dapur juga memungkinkan Anda mencatat transaksi order dari '
+        'SOJU FnB juga memungkinkan Anda mencatat transaksi order dari '
             'berbagai kanal penjualan, pembayaran cicilan hutang, hingga '
             'mengelola saldo piutang pelanggan dan hutang pemasok secara '
             'terpusat.',
@@ -118,7 +118,7 @@ class HelpMockDataSource implements HelpDataSource {
       'topik_id': 'topik-hutang-piutang',
       'judul': 'Bagaimana cara mencatat dan memantau hutang piutang?',
       'paragraf': <String>[
-        'Buku Dapur menyimpan data pelanggan (piutang) dan pemasok (hutang) '
+        'SOJU FnB menyimpan data pelanggan (piutang) dan pemasok (hutang) '
             'beserta riwayat pembayaran cicilan.',
         'Gunakan menu hutang piutang untuk melihat sisa tagihan, jatuh tempo, '
             'dan mencatat pembayaran. Setiap pembayaran otomatis mengurangi '
@@ -131,7 +131,7 @@ class HelpMockDataSource implements HelpDataSource {
       'judul': 'Bagaimana cara mengatur peringatan stok menipis?',
       'paragraf': <String>[
         'Buka pengaturan produk atau bahan, lalu tentukan batas stok minimum. '
-            'Buku Dapur akan menampilkan peringatan ketika jumlah stok '
+            'SOJU FnB akan menampilkan peringatan ketika persediaan '
             'mencapai batas tersebut.',
         'Peringatan stok menipis dapat diaktifkan atau dimatikan dari menu '
             'Pengaturan > Pemberitahuan.',

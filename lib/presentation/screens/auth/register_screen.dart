@@ -1,9 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
+import '../../../core/utils/error_humanizer.dart';
+import '../../widgets/feedback/field_error_card.dart';
+import '../../widgets/feedback/form_error_card.dart';
+import '../../widgets/feedback/password_strength_checklist.dart';
 import 'models/register_form_data.dart';
 import 'widgets/auth_header.dart';
 import 'widgets/auth_primary_button.dart';
@@ -184,7 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               child: Row(
                                 children: <Widget>[
                                   Icon(
-                                    Icons.storefront_outlined,
+                                    CupertinoIcons.bag_fill,
                                     size: 18 * scale,
                                     color: SojuColors.primary,
                                   ),
@@ -208,7 +212,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               scale: scale,
                               controller: _nameController,
                               hint: 'Masukkan Nama Kamu',
-                              icon: Icons.person_outline,
+                              icon: CupertinoIcons.person,
                               textInputAction: TextInputAction.next,
                               autofillHints: const <String>[
                                 AutofillHints.name,
@@ -226,7 +230,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               scale: scale,
                               controller: _emailController,
                               hint: 'Masukkan Email Kamu',
-                              icon: Icons.mail_outline,
+                              icon: CupertinoIcons.mail,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               autofillHints: const <String>[
@@ -249,7 +253,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               scale: scale,
                               controller: _phoneController,
                               hint: 'Masukkan Nomor Telepon',
-                              icon: Icons.phone_outlined,
+                              icon: CupertinoIcons.phone,
                               keyboardType: TextInputType.phone,
                               textInputAction: TextInputAction.next,
                               autofillHints: const <String>[
@@ -272,7 +276,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               scale: scale,
                               controller: _addressController,
                               hint: 'Masukkan Alamat Lengkap',
-                              icon: Icons.location_on_outlined,
+                              icon: CupertinoIcons.location,
                               keyboardType: TextInputType.streetAddress,
                               textInputAction: TextInputAction.next,
                               autofillHints: const <String>[
@@ -292,7 +296,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               scale: scale,
                               controller: _passwordController,
                               hint: 'Masukkan password',
-                              icon: Icons.lock_outline,
+                              icon: CupertinoIcons.lock,
                               obscure: _obscurePassword,
                               onToggleObscure: () => setState(
                                 () => _obscurePassword = !_obscurePassword,
@@ -301,20 +305,32 @@ class _RegisterScreenState extends State<RegisterScreen>
                               autofillHints: const <String>[
                                 AutofillHints.newPassword,
                               ],
-                              onChanged: (_) => widget.onFieldChanged?.call(),
+                              onChanged: (_) {
+                                setState(() {});
+                                widget.onFieldChanged?.call();
+                              },
                               validator: (String? value) {
-                                if ((value ?? '').length < 8) {
+                                final String pwd = value ?? '';
+                                if (pwd.length < 8) {
                                   return 'Password minimal 8 karakter';
+                                }
+                                if (!PasswordStrengthResult.evaluate(pwd)
+                                    .isValid) {
+                                  return 'Gunakan huruf besar, angka, dan simbol agar kata sandi kuat';
                                 }
                                 return null;
                               },
                             ),
+                            if (_passwordController.text.isNotEmpty)
+                              PasswordStrengthChecklist(
+                                password: _passwordController.text,
+                              ),
                             SizedBox(height: 16 * scale),
                             AuthTextField(
                               scale: scale,
                               controller: _confirmationController,
                               hint: 'Konfirmasi password',
-                              icon: Icons.lock_outline,
+                              icon: CupertinoIcons.lock,
                               obscure: _obscureConfirmation,
                               onToggleObscure: () => setState(
                                 () => _obscureConfirmation =
@@ -336,7 +352,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                 return null;
                               },
                             ),
-                            SizedBox(height: 24 * scale),
+                            SizedBox(height: 20 * scale),
                             TermsConsent(
                               scale: scale,
                               value: _acceptedTerms,
@@ -348,21 +364,18 @@ class _RegisterScreenState extends State<RegisterScreen>
                               }),
                               onOpenTerms: widget.onOpenTerms,
                               onOpenPrivacy: widget.onOpenPrivacy,
-                              errorText: _showTermsError
-                                  ? 'Setujui syarat & ketentuan dulu ya'
-                                  : null,
                             ),
-                            SizedBox(height: 24 * scale),
+                            if (_showTermsError)
+                              const FieldErrorCard(
+                                message: 'Setujui syarat & ketentuan dulu ya',
+                              ),
+                            SizedBox(height: 20 * scale),
                             if (widget.errorMessage != null) ...<Widget>[
-                              Text(
-                                widget.errorMessage!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: AppTypography.family,
-                                  fontSize: 13 * scale,
-                                  height: 1.4,
-                                  color: Theme.of(context).colorScheme.error,
-                                  fontWeight: FontWeight.w500,
+                              FormErrorCard(
+                                title: 'Pendaftaran belum berhasil',
+                                message: humanizeError(
+                                  widget.errorMessage,
+                                  fallback: 'Periksa kembali data pendaftaran Anda.',
                                 ),
                               ),
                               SizedBox(height: 12 * scale),

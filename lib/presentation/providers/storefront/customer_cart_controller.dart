@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/common/result.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../domain/entities/customer_order_entity.dart';
 import '../../../domain/entities/storefront_entity.dart';
 import '../../../domain/usecases/storefront_usecases.dart';
 
@@ -102,11 +103,43 @@ class CustomerCartController extends ChangeNotifier {
           variant: variant.trim(),
           quantity: _clampQty(quantity),
           note: trimmedNote,
-          price: product.price,
+          price: product.displayPrice,
           unit: product.unit,
           imageUrl: product.imageUrl,
         ),
       );
+    }
+    return _commit(next);
+  }
+
+  /// Menambahkan ulang seluruh item dari pesanan sebelumnya ke keranjang (1-tap Pesan Lagi).
+  Future<bool> reorderFromOrder(CustomerOrder order) {
+    if (order.items.isEmpty) return Future<bool>.value(false);
+    final List<CartItem> next = List<CartItem>.of(_items);
+    for (final CustomerOrderItem line in order.items) {
+      final String variant = (line.variant ?? '').trim();
+      final String note = _clipNote(line.note ?? '');
+      final int idx =
+          next.indexWhere((CartItem i) => i.sameLine(line.productId, variant));
+      if (idx >= 0) {
+        final CartItem existing = next[idx];
+        next[idx] = existing.copyWith(
+          quantity: _clampQty(existing.quantity + line.quantity),
+          note: note.isEmpty ? existing.note : note,
+        );
+      } else {
+        next.add(
+          CartItem(
+            productId: line.productId,
+            name: line.productName,
+            variant: variant,
+            quantity: _clampQty(line.quantity),
+            note: note,
+            price: line.price,
+            unit: line.unit,
+          ),
+        );
+      }
     }
     return _commit(next);
   }

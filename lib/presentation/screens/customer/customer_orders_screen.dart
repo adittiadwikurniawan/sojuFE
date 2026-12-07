@@ -13,6 +13,7 @@ import '../../../../data/data_providers.dart';
 import '../../../../domain/entities/customer_order_entity.dart';
 import '../../providers/customer/customer_orders_controller.dart';
 import '../../widgets/bottom_glass_overlay.dart';
+import '../../widgets/feedback/page_error_card.dart';
 import '../../widgets/role_badge_pill.dart';
 import 'customer_payment_verification_screen.dart';
 import 'widgets/order_item_card.dart';
@@ -24,12 +25,14 @@ class CustomerOrdersScreen extends StatefulWidget {
     this.controllerFactory,
     this.onBrowseMenu,
     this.onOpenNotifications,
+    this.onReorder,
   });
 
   final CustomerOrdersController? controller;
   final CustomerOrdersController Function()? controllerFactory;
   final VoidCallback? onBrowseMenu;
   final VoidCallback? onOpenNotifications;
+  final Future<void> Function(CustomerOrder order)? onReorder;
 
   @override
   State<CustomerOrdersScreen> createState() => _CustomerOrdersScreenState();
@@ -200,146 +203,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
     }
   }
 
-  Future<void> _openComplaintSheet(CustomerOrder order) async {
-    final TextEditingController titleCtrl = TextEditingController();
-    final TextEditingController descCtrl = TextEditingController();
-    bool submitting = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: SojuColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (BuildContext sheetCtx) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setSheetState) {
-            final double bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
-            return Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, bottomInset + 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      'Ajukan Keluhan (${order.code})',
-                      style: const TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: SojuColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Ceritakan kendala pesanan Anda agar tim SOJU dapat segera membantu.',
-                      style: TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 12.5,
-                        color: SojuColors.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: titleCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'Judul Kendala',
-                        hintText: 'Contoh: Saus kurang atau kemasan penyok',
-                        filled: true,
-                        fillColor: SojuColors.homeBackground,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: descCtrl,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        labelText: 'Ceritakan Detail Kendala',
-                        filled: true,
-                        fillColor: SojuColors.homeBackground,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: SojuColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: submitting
-                          ? null
-                          : () async {
-                              if (titleCtrl.text.trim().length < 3 ||
-                                  descCtrl.text.trim().length < 5) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Mohon lengkapi judul dan rincian kendala.',
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              setSheetState(() => submitting = true);
-                              try {
-                                final String msg =
-                                    await DataProviders.submitCustomerComplaint(
-                                  pesananId: order.id,
-                                  judul: titleCtrl.text.trim(),
-                                  deskripsi: descCtrl.text.trim(),
-                                );
-                                if (sheetCtx.mounted) {
-                                  Navigator.of(sheetCtx).pop();
-                                }
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(msg),
-                                      backgroundColor: SojuColors.brandEmerald,
-                                    ),
-                                  );
-                                }
-                              } catch (e) {
-                                if (ctx.mounted) {
-                                  setSheetState(() => submitting = false);
-                                }
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        e
-                                            .toString()
-                                            .replaceFirst('Exception: ', ''),
-                                      ),
-                                      backgroundColor: SojuColors.expense,
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                      child: Text(
-                        submitting ? 'Mengirim...' : 'Kirim Keluhan ke SOJU',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
+  Future<void> _handleReorder(CustomerOrder order) async {
+    final Future<void> Function(CustomerOrder order)? cb = widget.onReorder;
+    if (cb == null) return;
+    await cb(order);
   }
 
   @override
@@ -482,35 +349,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                           child: Center(
                             child: Padding(
                               padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  const Icon(
-                                    Icons.error_outline_rounded,
-                                    size: 48,
-                                    color: SojuColors.expense,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    controller.errorMessage!,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: 14,
-                                      color: SojuColors.ink,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  ElevatedButton.icon(
-                                    onPressed: controller.loadOrders,
-                                    icon: const Icon(Icons.refresh_rounded),
-                                    label: const Text('Coba Lagi'),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: SojuColors.primary,
-                                      foregroundColor: SojuColors.surface,
-                                    ),
-                                  ),
-                                ],
+                              child: PageErrorCard(
+                                title: 'Riwayat pesanan gagal dimuat',
+                                message: controller.errorMessage!,
+                                onRetry: controller.loadOrders,
                               ),
                             ),
                           ),
@@ -603,8 +445,9 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen>
                                       order.id,
                                       autoOpenReceipt: true,
                                     ),
-                                    onReportComplaint: () =>
-                                        _openComplaintSheet(order),
+                                    onReorder: widget.onReorder == null
+                                        ? null
+                                        : () => _handleReorder(order),
                                   ),
                                 );
                               },

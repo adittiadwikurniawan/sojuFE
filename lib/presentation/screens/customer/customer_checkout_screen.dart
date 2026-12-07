@@ -2,16 +2,20 @@
 //
 // Layar checkout pesanan pelanggan SOJU (TASK-025).
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../../core/utils/error_humanizer.dart';
 import '../../../../domain/entities/auth_session_entity.dart';
 import '../../../../domain/entities/storefront_entity.dart';
 import '../../../../data/data_providers.dart';
 import '../../providers/customer/customer_checkout_controller.dart';
 import '../../providers/storefront/customer_cart_controller.dart';
 import '../../utils/format.dart';
+import '../../widgets/feedback/field_error_card.dart';
+import '../../widgets/feedback/form_error_card.dart';
 import 'customer_payment_verification_screen.dart';
 
 class CustomerCheckoutScreen extends StatefulWidget {
@@ -44,6 +48,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
   CustomerCheckoutController? _internalController;
   late final TextEditingController _addressTextController;
   late final TextEditingController _voucherTextController;
+  bool _pickupAtStore = false;
 
   CustomerCheckoutController get _controller =>
       widget.checkoutController ?? _internalController!;
@@ -99,10 +104,19 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
     await _controller.clearVoucher(items: widget.cartController.items);
   }
 
+  Future<void> _updateCartQty(int index, int nextQty) async {
+    await widget.cartController.updateQuantity(index, nextQty);
+    if (!mounted || widget.cartController.items.isEmpty) return;
+    await _controller.loadPricingPreview(items: widget.cartController.items);
+  }
+
   Future<void> _handleCheckout() async {
+    final String effectiveAddress = _pickupAtStore
+        ? 'Ambil di Toko'
+        : _addressTextController.text;
     final bool success = await _controller.submitCheckout(
       cartController: widget.cartController,
-      addressOverride: _addressTextController.text,
+      addressOverride: effectiveAddress,
     );
 
     if (!success &&
@@ -181,7 +195,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                 leading: IconButton(
                   key: const Key('customer_checkout_back'),
                   icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
+                    CupertinoIcons.back,
                     size: 20,
                     color: SojuColors.ink,
                   ),
@@ -214,7 +228,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(
-                                  Icons.shopping_cart_outlined,
+                                  CupertinoIcons.bag,
                                   size: 34,
                                   color: SojuColors.inkMuted,
                                 ),
@@ -270,40 +284,17 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                           children: <Widget>[
                             // Banner Galat jika ada
                             if (checkout.errorMessage != null) ...<Widget>[
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF2F2),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: const Color(0xFFFECACA),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: <Widget>[
-                                    const Icon(
-                                      Icons.error_outline_rounded,
-                                      color: SojuColors.expense,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        checkout.errorMessage!,
-                                        style: const TextStyle(
-                                          fontFamily: AppTypography.family,
-                                          fontSize: 12.5,
-                                          color: SojuColors.expense,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                              FormErrorCard(
+                                title: 'Checkout belum dapat diproses',
+                                message: humanizeError(
+                                  checkout.errorMessage,
+                                  fallback: checkout.errorMessage!,
                                 ),
                               ),
                               const SizedBox(height: 16),
                             ],
 
-                            // Bagian 1: Data Penerima & Alamat Pengiriman
+                            // Bagian 1: Mode Pengambilan & Alamat Pengiriman
                             _buildSectionHeader('Alamat Pengiriman'),
                             const SizedBox(height: 8),
                             Container(
@@ -316,12 +307,141 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
+                                  Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: SojuColors.canvas,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: SojuColors.cardBorder,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: GestureDetector(
+                                            key: const Key(
+                                              'checkout_mode_delivery',
+                                            ),
+                                            onTap: () => setState(
+                                              () => _pickupAtStore = false,
+                                            ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 9,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: !_pickupAtStore
+                                                    ? SojuColors.brandNavy
+                                                    : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(9),
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: <Widget>[
+                                                  Icon(
+                                                    CupertinoIcons.location_solid,
+                                                    size: 13,
+                                                    color: !_pickupAtStore
+                                                        ? Colors.white
+                                                        : SojuColors.inkMuted,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Antar ke Alamat',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            AppTypography.family,
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: !_pickupAtStore
+                                                            ? Colors.white
+                                                            : SojuColors
+                                                                .inkMuted,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: GestureDetector(
+                                            key: const Key(
+                                              'checkout_mode_pickup',
+                                            ),
+                                            onTap: () => setState(
+                                              () => _pickupAtStore = true,
+                                            ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 9,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: _pickupAtStore
+                                                    ? SojuColors.brandNavy
+                                                    : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(9),
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: <Widget>[
+                                                  Icon(
+                                                    CupertinoIcons.bag_fill,
+                                                    size: 13,
+                                                    color: _pickupAtStore
+                                                        ? Colors.white
+                                                        : SojuColors.inkMuted,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Ambil di Toko',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            AppTypography.family,
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: _pickupAtStore
+                                                            ? Colors.white
+                                                            : SojuColors
+                                                                .inkMuted,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
                                   if (widget.user != null) ...<Widget>[
                                     Row(
                                       children: <Widget>[
                                         const Icon(
-                                          Icons.person_outline_rounded,
-                                          size: 18,
+                                          CupertinoIcons.person,
+                                          size: 17,
                                           color: SojuColors.inkMuted,
                                         ),
                                         const SizedBox(width: 8),
@@ -345,41 +465,80 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                     ),
                                     const SizedBox(height: 12),
                                   ],
-                                  const Text(
-                                    'Alamat Lengkap Tujuan:',
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: SojuColors.inkMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextFormField(
-                                    key: const Key(
-                                      'customer_checkout_address_input',
-                                    ),
-                                    controller: _addressTextController,
-                                    maxLines: 3,
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          'Masukkan alamat jalan, RT/RW, nomor rumah, patokan...',
-                                      hintStyle: const TextStyle(
+                                  if (_pickupAtStore)
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEFF6FF),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: const Color(0xFFBFDBFE),
+                                        ),
+                                      ),
+                                      child: const Row(
+                                        children: <Widget>[
+                                          Icon(
+                                            CupertinoIcons.bag_fill,
+                                            size: 18,
+                                            color: SojuColors.brandNavy,
+                                          ),
+                                          SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              'Pesanan akan disiapkan dan dapat langsung diambil di gerai SOJU setelah pembayaran lunas.',
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    AppTypography.family,
+                                                fontSize: 12.5,
+                                                height: 1.4,
+                                                color: SojuColors.brandNavy,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  else ...<Widget>[
+                                    const Text(
+                                      'Alamat Lengkap Tujuan:',
+                                      style: TextStyle(
                                         fontFamily: AppTypography.family,
-                                        fontSize: 13,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
                                         color: SojuColors.inkMuted,
                                       ),
-                                      errorText: checkout.addressError,
-                                      filled: true,
-                                      fillColor: SojuColors.field,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      contentPadding: const EdgeInsets.all(12),
                                     ),
-                                    onChanged: checkout.setDeliveryAddress,
-                                  ),
+                                    const SizedBox(height: 8),
+                                    TextFormField(
+                                      key: const Key(
+                                        'customer_checkout_address_input',
+                                      ),
+                                      controller: _addressTextController,
+                                      maxLines: 3,
+                                      decoration: InputDecoration(
+                                        hintText:
+                                            'Masukkan alamat jalan, RT/RW, nomor rumah, patokan...',
+                                        hintStyle: const TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: 13,
+                                          color: SojuColors.inkMuted,
+                                        ),
+                                        filled: true,
+                                        fillColor: SojuColors.field,
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          borderSide: BorderSide.none,
+                                        ),
+                                        contentPadding:
+                                            const EdgeInsets.all(12),
+                                      ),
+                                      onChanged: checkout.setDeliveryAddress,
+                                    ),
+                                    FieldErrorCard(
+                                      message: checkout.addressError,
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -398,7 +557,9 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                               ),
                               child: Column(
                                 children: <Widget>[
-                                  ...cart.items.map((CartItem item) {
+                                  ...List<Widget>.generate(cart.items.length,
+                                      (int idx) {
+                                    final CartItem item = cart.items[idx];
                                     return Padding(
                                       padding: const EdgeInsets.only(bottom: 12),
                                       child: Row(
@@ -446,15 +607,105 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                                     ),
                                                   ),
                                                 ],
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  '${item.quantity} × ${formatRupiah(item.price)}',
-                                                  style: const TextStyle(
-                                                    fontFamily:
-                                                        AppTypography.family,
-                                                    fontSize: 12,
-                                                    color: SojuColors.inkMuted,
-                                                  ),
+                                                const SizedBox(height: 4),
+                                                Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 4,
+                                                  crossAxisAlignment:
+                                                      WrapCrossAlignment.center,
+                                                  children: <Widget>[
+                                                    Text(
+                                                      '${item.quantity} × ${formatRupiah(item.price)}',
+                                                      style: const TextStyle(
+                                                        fontFamily:
+                                                            AppTypography.family,
+                                                        fontSize: 12,
+                                                        color:
+                                                            SojuColors.inkMuted,
+                                                      ),
+                                                    ),
+                                                    Container(
+                                                      decoration: BoxDecoration(
+                                                        color: SojuColors.field,
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(8),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: <Widget>[
+                                                          InkWell(
+                                                            onTap: cart.isSyncing
+                                                                ? null
+                                                                : () =>
+                                                                    _updateCartQty(
+                                                                      idx,
+                                                                      item.quantity -
+                                                                          1,
+                                                                    ),
+                                                            child: const Padding(
+                                                              padding:
+                                                                  EdgeInsets.all(
+                                                                4,
+                                                              ),
+                                                              child: Icon(
+                                                                CupertinoIcons
+                                                                    .minus,
+                                                                size: 12,
+                                                                color:
+                                                                    SojuColors
+                                                                        .ink,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          Padding(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                              horizontal: 6,
+                                                            ),
+                                                            child: Text(
+                                                              '${item.quantity}',
+                                                              style:
+                                                                  const TextStyle(
+                                                                fontFamily:
+                                                                    AppTypography
+                                                                        .family,
+                                                                fontSize: 11.5,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          InkWell(
+                                                            onTap: cart.isSyncing
+                                                                ? null
+                                                                : () =>
+                                                                    _updateCartQty(
+                                                                      idx,
+                                                                      item.quantity +
+                                                                          1,
+                                                                    ),
+                                                            child: const Padding(
+                                                              padding:
+                                                                  EdgeInsets.all(
+                                                                4,
+                                                              ),
+                                                              child: Icon(
+                                                                CupertinoIcons
+                                                                    .plus,
+                                                                size: 12,
+                                                                color: SojuColors
+                                                                    .brandNavy,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ],
                                             ),
@@ -683,6 +934,91 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                       if (availableVouchers
                                           .isNotEmpty) ...<Widget>[
                                         const SizedBox(height: 10),
+                                        Builder(
+                                          builder: (_) {
+                                            final int currentSubtotal =
+                                                preview?.subtotalNormal ??
+                                                    cart.totalPrice;
+                                            final List<CustomerAvailableVoucher>
+                                                upcoming = availableVouchers
+                                                    .where(
+                                                      (CustomerAvailableVoucher
+                                                              v) =>
+                                                          !v.memenuhiMinBelanja &&
+                                                          v.minBelanja >
+                                                              currentSubtotal,
+                                                    )
+                                                    .toList()
+                                                  ..sort(
+                                                    (CustomerAvailableVoucher a,
+                                                            CustomerAvailableVoucher
+                                                                b) =>
+                                                        a.minBelanja.compareTo(
+                                                      b.minBelanja,
+                                                    ),
+                                                  );
+                                            if (upcoming.isEmpty) {
+                                              return const SizedBox.shrink();
+                                            }
+                                            final CustomerAvailableVoucher
+                                                nextV = upcoming.first;
+                                            final int lacking =
+                                                nextV.minBelanja -
+                                                    currentSubtotal;
+                                            final double progress =
+                                                (currentSubtotal /
+                                                        nextV.minBelanja)
+                                                    .clamp(0.0, 1.0);
+                                            return Container(
+                                              margin: const EdgeInsets.only(
+                                                bottom: 10,
+                                              ),
+                                              padding: const EdgeInsets.all(10),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFEFF6FF),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color:
+                                                      const Color(0xFFBFDBFE),
+                                                ),
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: <Widget>[
+                                                  Text(
+                                                    'Tambah ${formatRupiah(lacking)} lagi untuk pakai voucher ${nextV.kode}',
+                                                    style: const TextStyle(
+                                                      fontFamily:
+                                                          AppTypography.family,
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          SojuColors.brandNavy,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      99,
+                                                    ),
+                                                    child:
+                                                        LinearProgressIndicator(
+                                                      value: progress,
+                                                      minHeight: 6,
+                                                      backgroundColor:
+                                                          Colors.white,
+                                                      color: SojuColors.primary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                        ),
                                         const Text(
                                           'Voucher tersedia:',
                                           style: TextStyle(
@@ -763,7 +1099,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: const Icon(
-                                      Icons.verified_user_rounded,
+                                      CupertinoIcons.checkmark_shield_fill,
                                       color: Colors.white,
                                       size: 20,
                                     ),
@@ -785,7 +1121,7 @@ class _CustomerCheckoutScreenState extends State<CustomerCheckoutScreen> {
                                         ),
                                         SizedBox(height: 3),
                                         Text(
-                                          'Setelah klik bayar, Anda akan masuk ke layar Menunggu Verifikasi Pembayaran untuk menyelesaikan via Simulator Midtrans Sandbox hingga terverifikasi Lunas.',
+                                          'Pembayaran aman dan instan via QRIS, Virtual Account, atau E-Wallet melalui Midtrans. Status pesanan otomatis terverifikasi setelah pembayaran selesai.',
                                           style: TextStyle(
                                             fontFamily: AppTypography.family,
                                             fontSize: 12,

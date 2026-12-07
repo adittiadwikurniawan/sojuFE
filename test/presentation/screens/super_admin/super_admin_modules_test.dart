@@ -32,7 +32,7 @@ void main() {
 
       expect(find.text('Konten CMS & Produk'), findsOneWidget);
       expect(find.text('headline_beranda'), findsOneWidget);
-      expect(find.text('Selamat Datang di Buku Dapur SOJU'), findsOneWidget);
+      expect(find.text('Selamat Datang di SOJU FnB'), findsOneWidget);
 
       await tester.tap(find.textContaining('Katalog Produk'));
       await tester.pumpAndSettle();

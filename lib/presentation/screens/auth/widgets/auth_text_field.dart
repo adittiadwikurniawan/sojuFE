@@ -1,14 +1,13 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../widgets/feedback/field_error_card.dart';
 
-/// Medan isian formulir auth: ikon di kiri, hint, dan tombol intip sandi
-/// opsional (frame `546:1547`, node `546:1556`).
-///
-/// Bila [obscure] diisi, [onToggleObscure] wajib tersedia agar pengguna dapat
-/// menampilkan/menyembunyikan isi medan.
+/// Medan isian formulir auth dengan ikon Cupertino, tombol intip sandi opsional,
+/// dan [FieldErrorCard] kustom pengganti pesan error bawaan Flutter.
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
@@ -50,94 +49,114 @@ class AuthTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final OutlineInputBorder baseBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14 * scale),
-      borderSide: BorderSide(color: SojuColors.border, width: 1.2 * scale),
-    );
+    return FormField<String>(
+      initialValue: controller.text,
+      validator: (String? _) => validator?.call(controller.text),
+      builder: (FormFieldState<String> field) {
+        final bool hasError =
+            field.hasError && (field.errorText?.isNotEmpty ?? false);
+        final OutlineInputBorder baseBorder = OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14 * scale),
+          borderSide: BorderSide(
+            color: hasError ? const Color(0xFFDC2626) : SojuColors.border,
+            width: (hasError ? 1.4 : 1.2) * scale,
+          ),
+        );
 
-    return TextFormField(
-      controller: controller,
-      obscureText: obscure,
-      enabled: enabled,
-      validator: validator,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      autofillHints: autofillHints,
-      inputFormatters: inputFormatters,
-      onFieldSubmitted: onFieldSubmitted,
-      onChanged: onChanged,
-      style: TextStyle(
-        fontFamily: AppTypography.family,
-        fontSize: 18 * scale,
-        fontWeight: FontWeight.w400,
-        color: SojuColors.ink,
-      ),
-      cursorColor: SojuColors.primary,
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: SojuColors.surface,
-        hintText: hint,
-        hintStyle: TextStyle(
-          fontFamily: AppTypography.family,
-          fontSize: 18 * scale,
-          fontWeight: FontWeight.w400,
-          color: SojuColors.inputHint,
-        ),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 4 * scale,
-          vertical: 18.5 * scale,
-        ),
-        prefixIcon: Padding(
-          padding: EdgeInsets.only(
-            left: 16 * scale,
-            right: 12 * scale,
-          ),
-          child: Icon(icon, size: 20 * scale, color: SojuColors.fieldIcon),
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 0,
-          minHeight: 0,
-        ),
-        suffixIcon: onToggleObscure == null
-            ? null
-            : IconButton(
-                onPressed: onToggleObscure,
-                icon: Icon(
-                  obscure
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 20 * scale,
-                  color: SojuColors.fieldIcon,
-                ),
-                tooltip: obscure ? 'Tampilkan sandi' : 'Sembunyikan sandi',
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextFormField(
+              controller: controller,
+              obscureText: obscure,
+              enabled: enabled,
+              keyboardType: keyboardType,
+              textInputAction: textInputAction,
+              autofillHints: autofillHints,
+              inputFormatters: inputFormatters,
+              onFieldSubmitted: onFieldSubmitted,
+              onChanged: (String value) {
+                field.didChange(value);
+                if (field.hasError) {
+                  field.validate();
+                }
+                onChanged?.call(value);
+              },
+              style: TextStyle(
+                fontFamily: AppTypography.family,
+                fontSize: 16 * scale,
+                fontWeight: FontWeight.w400,
+                color: SojuColors.ink,
               ),
-        suffixIconConstraints: const BoxConstraints(
-          minWidth: 0,
-          minHeight: 0,
-        ),
-        border: baseBorder,
-        enabledBorder: baseBorder,
-        disabledBorder: baseBorder,
-        focusedBorder: baseBorder.copyWith(
-          borderSide: BorderSide(
-            color: SojuColors.primary,
-            width: 1.6 * scale,
-          ),
-        ),
-        errorBorder: baseBorder.copyWith(
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.error,
-            width: 1.2 * scale,
-          ),
-        ),
-        focusedErrorBorder: baseBorder.copyWith(
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.error,
-            width: 1.6 * scale,
-          ),
-        ),
-      ),
+              cursorColor: SojuColors.primary,
+              decoration: InputDecoration(
+                isDense: true,
+                filled: true,
+                fillColor: SojuColors.surface,
+                hintText: hint,
+                hintStyle: TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 16 * scale,
+                  fontWeight: FontWeight.w400,
+                  color: SojuColors.inputHint,
+                ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 4 * scale,
+                  vertical: 16 * scale,
+                ),
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(
+                    left: 16 * scale,
+                    right: 12 * scale,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 19 * scale,
+                    color: hasError
+                        ? const Color(0xFFDC2626)
+                        : SojuColors.fieldIcon,
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
+                ),
+                suffixIcon: onToggleObscure == null
+                    ? null
+                    : IconButton(
+                        onPressed: onToggleObscure,
+                        icon: Icon(
+                          obscure
+                              ? CupertinoIcons.eye_slash
+                              : CupertinoIcons.eye,
+                          size: 19 * scale,
+                          color: SojuColors.fieldIcon,
+                        ),
+                        tooltip: obscure
+                            ? 'Tampilkan sandi'
+                            : 'Sembunyikan sandi',
+                      ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
+                ),
+                border: baseBorder,
+                enabledBorder: baseBorder,
+                disabledBorder: baseBorder,
+                focusedBorder: baseBorder.copyWith(
+                  borderSide: BorderSide(
+                    color:
+                        hasError ? const Color(0xFFDC2626) : SojuColors.primary,
+                    width: 1.6 * scale,
+                  ),
+                ),
+              ),
+            ),
+            if (hasError) FieldErrorCard(message: field.errorText),
+          ],
+        );
+      },
     );
   }
 }

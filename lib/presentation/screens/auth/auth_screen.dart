@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/soju_colors.dart';
@@ -154,7 +155,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.storefront_outlined, size: 18),
+                  icon: const Icon(CupertinoIcons.bag, size: 18),
                   label: const Text(
                     'Lanjut Jelajah Sebagai Tamu',
                     style: TextStyle(

@@ -10,7 +10,7 @@ class AdminCmsMockDataSource implements AdminCmsDataSource {
     <String, Object?>{
       'id': 1,
       'key': 'headline_beranda',
-      'judul': 'Selamat Datang di Buku Dapur SOJU',
+      'judul': 'Selamat Datang di SOJU FnB',
       'subJudul': 'Frozen Food & Siap Saji Terbaik',
       'konten':
           'Kami menyediakan berbagai makanan frozen food dan siap saji berkualitas tinggi.',

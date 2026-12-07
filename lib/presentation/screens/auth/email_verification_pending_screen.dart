@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/app_typography.dart';
+import '../../../core/utils/error_humanizer.dart';
+import '../../widgets/feedback/form_error_card.dart';
 
 /// Layar pasca-daftar 2 langkah sesuai alur konfirmasi email SOJU FnB:
 /// 1) Sambutan: "Halo <Nama> / Selamat Datang di SOJU FnB" + tombol Lanjutkan.
@@ -117,16 +120,28 @@ class _EmailVerificationPendingScreenState
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-              child: _step == EmailVerificationStep.welcome
-                  ? _buildWelcomeStep(displayName)
-                  : _buildCheckEmailStep(displayEmail),
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 24,
+                      ),
+                      child: _step == EmailVerificationStep.welcome
+                          ? _buildWelcomeStep(displayName)
+                          : _buildCheckEmailStep(displayEmail),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -134,9 +149,27 @@ class _EmailVerificationPendingScreenState
 
   Widget _buildWelcomeStep(String displayName) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const Spacer(),
+        const SizedBox(height: 24),
+        Center(
+          child: Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: const Icon(
+              CupertinoIcons.checkmark_seal_fill,
+              size: 36,
+              color: _primaryBlue,
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
@@ -179,7 +212,18 @@ class _EmailVerificationPendingScreenState
             ],
           ),
         ),
-        const Spacer(),
+        const SizedBox(height: 12),
+        const Text(
+          'Akun kamu sudah siap! Tinggal satu langkah singkat untuk memeriksa email verifikasi.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppTypography.family,
+            fontSize: 13.5,
+            height: 1.5,
+            color: _inkMuted,
+          ),
+        ),
+        const SizedBox(height: 36),
         SizedBox(
           height: 50,
           child: ElevatedButton(
@@ -209,10 +253,28 @@ class _EmailVerificationPendingScreenState
 
   Widget _buildCheckEmailStep(String displayEmail) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        const Spacer(),
+        const SizedBox(height: 12),
+        Center(
+          child: Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: const Icon(
+              CupertinoIcons.envelope_badge_fill,
+              size: 34,
+              color: _primaryBlue,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
         const Text(
           'Cek Email Kamu',
           textAlign: TextAlign.center,
@@ -253,34 +315,65 @@ class _EmailVerificationPendingScreenState
             ],
           ),
         ),
-        if (_feedbackMessage != null) ...<Widget>[
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: _isErrorFeedback
-                  ? const Color(0xFFFEF2F2)
-                  : const Color(0xFFF0FDF4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _isErrorFeedback
-                    ? const Color(0xFFFECACA)
-                    : const Color(0xFF86EFAC),
-              ),
-            ),
-            child: Text(
-              _feedbackMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTypography.family,
-                fontSize: 13,
-                height: 1.45,
-                color: _isErrorFeedback
-                    ? const Color(0xFFB91C1C)
-                    : const Color(0xFF166534),
-              ),
-            ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
+          child: const Row(
+            children: <Widget>[
+              Icon(
+                CupertinoIcons.info_circle_fill,
+                size: 16,
+                color: _primaryBlue,
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Jika belum muncul di kotak masuk, periksa folder Spam atau Promosi.',
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: _inkMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_feedbackMessage != null) ...<Widget>[
+          const SizedBox(height: 14),
+          if (_isErrorFeedback)
+            FormErrorCard(
+              title: 'Gagal mengirim ulang',
+              message: humanizeError(
+                _feedbackMessage,
+                fallback: 'Gagal mengirim ulang email verifikasi. Coba lagi nanti.',
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF86EFAC)),
+              ),
+              child: Text(
+                _feedbackMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 13,
+                  height: 1.45,
+                  color: Color(0xFF166534),
+                ),
+              ),
+            ),
         ],
         const SizedBox(height: 36),
         SizedBox(
@@ -335,7 +428,7 @@ class _EmailVerificationPendingScreenState
             ),
           ),
         ],
-        const Spacer(),
+        const SizedBox(height: 12),
       ],
     );
   }

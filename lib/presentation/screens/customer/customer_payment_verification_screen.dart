@@ -1,7 +1,7 @@
 // lib/presentation/screens/customer/customer_payment_verification_screen.dart
 //
-// Layar khusus "Menunggu Verifikasi Pembayaran" -> "Pembayaran Berhasil"
-// setelah terverifikasi nyata dari Midtrans Sandbox Simulator / Status API.
+// Layar "Menunggu Verifikasi Pembayaran" -> "Pembayaran Berhasil" + Struk Digital
+// setelah pembayaran Midtrans terverifikasi lunas oleh server.
 
 import 'dart:async';
 
@@ -46,8 +46,6 @@ class CustomerPaymentVerificationScreen extends StatefulWidget {
 class _CustomerPaymentVerificationScreenState
     extends State<CustomerPaymentVerificationScreen>
     with WidgetsBindingObserver {
-  static const String _kSimulatorUrl = 'https://simulator.sandbox.midtrans.com/';
-
   late CustomerOrder _order;
   Timer? _pollTimer;
   Timer? _countdownTimer;
@@ -147,7 +145,7 @@ class _CustomerPaymentVerificationScreenState
                 'Pembayaran kedaluwarsa atau dibatalkan oleh Midtrans.';
           } else if (!silent) {
             _statusMessage =
-                'Belum terverifikasi Lunas. Pastikan Anda sudah menyelesaikan pembayaran di Midtrans Sandbox Simulator.';
+                'Pembayaran belum terdeteksi lunas. Selesaikan transaksi di Midtrans lalu ketuk Cek Verifikasi lagi.';
           }
         });
         if (!_isPending) {
@@ -157,7 +155,7 @@ class _CustomerPaymentVerificationScreenState
       } else if (!silent) {
         setState(() {
           _statusMessage =
-              'Menunggu verifikasi dari Midtrans Sandbox Simulator. Coba lagi setelah klik Bayar di Simulator.';
+              'Menunggu konfirmasi dari Midtrans. Silakan cek kembali beberapa saat setelah transaksi selesai.';
         });
       }
     } catch (_) {
@@ -251,9 +249,6 @@ class _CustomerPaymentVerificationScreenState
   Widget _buildWaitingState(BuildContext context) {
     final String orderRef = _order.midtransOrderId ?? _order.code;
     final String countdown = _formatCountdown(_order.paymentExpiredAt);
-    final bool isSandbox =
-        (_order.snapRedirectUrl ?? '').isEmpty ||
-        (_order.snapRedirectUrl ?? '').contains('sandbox');
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -315,7 +310,7 @@ class _CustomerPaymentVerificationScreenState
           ),
           const SizedBox(height: 6),
           const Text(
-            'Layar ini akan menunggu hingga pembayaran Anda terverifikasi oleh Midtrans (lewat Simulator Sandbox), lalu otomatis berubah menjadi Pembayaran Berhasil.',
+            'Layar ini akan menunggu hingga pembayaran Anda terverifikasi oleh Midtrans, lalu otomatis berubah menjadi Pembayaran Berhasil beserta Struk Digital.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppTypography.family,
@@ -453,9 +448,9 @@ class _CustomerPaymentVerificationScreenState
           _buildStepCard(
             number: '1',
             badgeColor: SojuColors.brandNavy,
-            title: 'Pilih Metode di Midtrans',
+            title: 'Selesaikan Pembayaran di Midtrans',
             description:
-                'Buka halaman Midtrans lalu pilih Virtual Account (BCA/BNI/BRI/Mandiri) atau QRIS untuk mendapatkan nomor bayar.',
+                'Buka halaman Midtrans lalu pilih metode QRIS, Virtual Account (BCA/BNI/BRI/Mandiri), atau E-Wallet untuk menyelesaikan pembayaran.',
             action: SizedBox(
               width: double.infinity,
               height: 46,
@@ -472,7 +467,7 @@ class _CustomerPaymentVerificationScreenState
                 ),
                 icon: const Icon(CupertinoIcons.creditcard, size: 17),
                 label: const Text(
-                  'Buka Pembayaran Midtrans',
+                  'Bayar Sekarang via Midtrans',
                   style: TextStyle(
                     fontFamily: AppTypography.family,
                     fontSize: 14,
@@ -483,53 +478,15 @@ class _CustomerPaymentVerificationScreenState
             ),
           ),
 
-          if (isSandbox) ...<Widget>[
-            const SizedBox(height: 12),
-            // Langkah 2: Simulator Midtrans Sandbox
-            _buildStepCard(
-              number: '2',
-              badgeColor: const Color(0xFF1565F5),
-              title: 'Bayar lewat Midtrans Sandbox Simulator',
-              description:
-                  'Buka Simulator Sandbox, pilih bank VA / QRIS yang sama, tempel nomor dari langkah 1, lalu klik Inquire → Pay.',
-              action: SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: OutlinedButton.icon(
-                  key: const Key('payment_open_simulator'),
-                  onPressed: () =>
-                      launchMidtransSnapUrl(context, _kSimulatorUrl),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: SojuColors.brandNavy,
-                    backgroundColor: const Color(0xFFEEF4FF),
-                    side: const BorderSide(color: Color(0xFF1565F5)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: const Icon(CupertinoIcons.arrow_up_right_square, size: 16),
-                  label: const Text(
-                    'Buka Simulator Midtrans Sandbox',
-                    style: TextStyle(
-                      fontFamily: AppTypography.family,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-
           const SizedBox(height: 12),
 
-          // Langkah 3: Verifikasi Otomatis / Manual
+          // Langkah 2: Verifikasi Otomatis / Manual
           _buildStepCard(
-            number: isSandbox ? '3' : '2',
+            number: '2',
             badgeColor: const Color(0xFF059669),
-            title: 'Verifikasi Otomatis Tiap 3 Detik',
+            title: 'Verifikasi Status Otomatis',
             description: _statusMessage ??
-                'Kembali ke aplikasi setelah bayar di Simulator. Halaman ini otomatis mendeteksi status Lunas dari Midtrans.',
+                'Kembali ke aplikasi setelah pembayaran selesai. Halaman ini otomatis memperbarui status menjadi Lunas dan menampilkan Struk Digital.',
             action: SizedBox(
               width: double.infinity,
               height: 46,
@@ -556,7 +513,7 @@ class _CustomerPaymentVerificationScreenState
                 label: Text(
                   _checking
                       ? 'Memeriksa ke Midtrans...'
-                      : 'Saya Sudah Bayar • Cek Verifikasi',
+                      : 'Saya Sudah Bayar • Cek Status',
                   style: const TextStyle(
                     fontFamily: AppTypography.family,
                     fontSize: 13.5,

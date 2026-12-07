@@ -3,6 +3,7 @@
 // Kartu pesanan pelanggan dengan status pembayaran Midtrans, rincian item,
 // Struk Digital, tombol Bayar Midtrans, dan Konfirmasi via WhatsApp (tanpa tracking timeline).
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -223,7 +224,7 @@ class OrderItemCard extends StatelessWidget {
     this.onTap,
     this.onPayMidtrans,
     this.onSyncPayment,
-    this.onReportComplaint,
+    this.onReorder,
     this.isSyncing = false,
   });
 
@@ -231,7 +232,7 @@ class OrderItemCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onPayMidtrans;
   final VoidCallback? onSyncPayment;
-  final VoidCallback? onReportComplaint;
+  final VoidCallback? onReorder;
   final bool isSyncing;
 
   String _formatDateTime(DateTime dt) {
@@ -372,6 +373,10 @@ class OrderItemCard extends StatelessWidget {
 
                 const SizedBox(height: 8),
                 _PaymentStatusPill(order: order),
+                if (order.status != CustomerOrderStatus.dibatalkan) ...<Widget>[
+                  const SizedBox(height: 10),
+                  _OrderProgressStepper(order: order),
+                ],
 
                 const SizedBox(height: 12),
                 const Divider(height: 1, color: SojuColors.hairline),
@@ -583,37 +588,6 @@ class OrderItemCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (canPayMidtrans &&
-                        (order.snapRedirectUrl ?? '').contains('sandbox'))
-                      OutlinedButton.icon(
-                        key: Key('order_sandbox_sim_${order.id}'),
-                        onPressed: () => launchMidtransSnapUrl(
-                          context,
-                          'https://simulator.sandbox.midtrans.com/',
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF1D4ED8),
-                          side: const BorderSide(color: Color(0xFF93C5FD)),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 8,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                        label: const Text(
-                          'Simulator Sandbox',
-                          style: TextStyle(
-                            fontFamily: AppTypography.family,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
                     OutlinedButton.icon(
                       key: Key('order_receipt_${order.id}'),
                       onPressed: () => _openDigitalReceipt(context),
@@ -630,7 +604,7 @@ class OrderItemCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      icon: const Icon(Icons.receipt_long_rounded, size: 15),
+                      icon: const Icon(CupertinoIcons.doc_text, size: 15),
                       label: const Text(
                         'Struk',
                         style: TextStyle(
@@ -658,7 +632,7 @@ class OrderItemCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      icon: const Icon(Icons.chat_rounded, size: 15),
+                      icon: const Icon(CupertinoIcons.chat_bubble_text_fill, size: 15),
                       label: const Text(
                         'Konfirmasi WA',
                         style: TextStyle(
@@ -668,13 +642,14 @@ class OrderItemCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (onReportComplaint != null)
+                    if (onReorder != null && order.items.isNotEmpty)
                       OutlinedButton.icon(
-                        key: Key('order_complaint_${order.id}'),
-                        onPressed: onReportComplaint,
+                        key: Key('order_reorder_${order.id}'),
+                        onPressed: onReorder,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: SojuColors.amberInk,
-                          side: const BorderSide(color: Color(0xFFFCD34D)),
+                          foregroundColor: SojuColors.brandNavy,
+                          backgroundColor: const Color(0xFFEFF6FF),
+                          side: const BorderSide(color: Color(0xFFBFDBFE)),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 11,
                             vertical: 8,
@@ -685,13 +660,16 @@ class OrderItemCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        icon: const Icon(Icons.support_agent_rounded, size: 15),
+                        icon: const Icon(
+                          CupertinoIcons.arrow_counterclockwise,
+                          size: 14,
+                        ),
                         label: const Text(
-                          'Ajukan Keluhan',
+                          'Pesan Lagi',
                           style: TextStyle(
                             fontFamily: AppTypography.family,
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -767,6 +745,91 @@ class _PaymentStatusPill extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Stepper visual 4 tahap untuk pesanan aktif/selesai (`Bayar → Lunas → Disiapkan → Selesai`).
+class _OrderProgressStepper extends StatelessWidget {
+  const _OrderProgressStepper({required this.order});
+
+  final CustomerOrder order;
+
+  int get _currentStep {
+    if (order.status == CustomerOrderStatus.selesai) return 3;
+    if (order.status == CustomerOrderStatus.diproses) return 2;
+    if (order.isPaid) return 1;
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const List<String> labels = <String>[
+      'Bayar',
+      'Lunas',
+      'Disiapkan',
+      'Selesai',
+    ];
+    final int active = _currentStep;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: SojuColors.canvas,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SojuColors.hairline),
+      ),
+      child: Row(
+        children: List<Widget>.generate(labels.length * 2 - 1, (int i) {
+          if (i.isOdd) {
+            final int lineIndex = i ~/ 2;
+            final bool filled = lineIndex < active;
+            return Expanded(
+              child: Container(
+                height: 2,
+                margin: const EdgeInsets.only(bottom: 14),
+                color: filled ? SojuColors.primary : SojuColors.border,
+              ),
+            );
+          }
+          final int stepIndex = i ~/ 2;
+          final bool done = stepIndex <= active;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: done ? SojuColors.primary : SojuColors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: done ? SojuColors.primary : SojuColors.border,
+                    width: 1.5,
+                  ),
+                ),
+                child: done
+                    ? const Icon(
+                        CupertinoIcons.checkmark_alt,
+                        size: 11,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                labels[stepIndex],
+                style: TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 9.5,
+                  fontWeight: done ? FontWeight.w700 : FontWeight.w500,
+                  color: done ? SojuColors.brandNavy : SojuColors.inkMuted,
+                ),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }

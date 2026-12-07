@@ -84,8 +84,8 @@ void main() {
       find.byType(TextFormField).at(3),
       'Jl. Melati No. 10, Bandung',
     );
-    await tester.enterText(find.byType(TextFormField).at(4), 'rahasia123');
-    await tester.enterText(find.byType(TextFormField).at(5), 'rahasia123');
+    await tester.enterText(find.byType(TextFormField).at(4), 'Rahasia123!');
+    await tester.enterText(find.byType(TextFormField).at(5), 'Rahasia123!');
 
     await tester.ensureVisible(find.byType(Checkbox));
     await tester.tap(find.byType(Checkbox));
@@ -138,8 +138,8 @@ void main() {
       find.byType(TextFormField).at(3),
       'Jl. Melati No. 10, Bandung',
     );
-    await tester.enterText(find.byType(TextFormField).at(4), 'rahasia123');
-    await tester.enterText(find.byType(TextFormField).at(5), 'rahasia123');
+    await tester.enterText(find.byType(TextFormField).at(4), 'Rahasia123!');
+    await tester.enterText(find.byType(TextFormField).at(5), 'Rahasia123!');
 
     await tester.ensureVisible(find.byType(Checkbox));
     await tester.tap(find.byType(Checkbox));

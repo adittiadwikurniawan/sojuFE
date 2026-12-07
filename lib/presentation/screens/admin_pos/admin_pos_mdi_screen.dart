@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/app_typography.dart';
+import '../../widgets/feedback/form_error_card.dart';
 
 /// Item katalog ringkas untuk layar Kasir & Tahan Pesanan Mobile.
 class PosMenuOption {
@@ -280,32 +281,32 @@ class _AdminPosMdiScreenState extends State<AdminPosMdiScreen> {
             ),
           ),
           if (_statusMessage != null)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _statusIsError
-                    ? const Color(0xFFFEF2F2)
-                    : const Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _statusIsError
-                      ? const Color(0xFFFECACA)
-                      : const Color(0xFF86EFAC),
-                ),
-              ),
-              child: Text(
-                _statusMessage!,
-                style: TextStyle(
-                  fontFamily: AppTypography.family,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: _statusIsError
-                      ? const Color(0xFFB91C1C)
-                      : const Color(0xFF166534),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: _statusIsError
+                  ? FormErrorCard(
+                      title: 'Transaksi belum tersimpan',
+                      message: _statusMessage!,
+                      onDismiss: () => setState(() => _statusMessage = null),
+                    )
+                  : Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF86EFAC)),
+                      ),
+                      child: Text(
+                        _statusMessage!,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF166534),
+                        ),
+                      ),
+                    ),
             ),
           Expanded(
             child: IndexedStack(
@@ -491,26 +492,6 @@ class _AdminPosMdiScreenState extends State<AdminPosMdiScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  const Expanded(
-                    child: Text(
-                      'Diskon Member',
-                      style: TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
-                      ),
-                    ),
-                  ),
-                  CupertinoSwitch(
-                    value: tab.isMember,
-                    onChanged: (bool v) => setState(() => tab.isMember = v),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -549,7 +530,7 @@ class _AdminPosMdiScreenState extends State<AdminPosMdiScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${_formatRp(item.harga)}${item.stok != null ? ' · Stok ${item.stok}' : ''}',
+                          _formatRp(item.harga),
                           style: const TextStyle(
                             fontFamily: AppTypography.family,
                             fontSize: 13,

@@ -6,6 +6,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/app_typography.dart';
@@ -14,6 +15,7 @@ import '../../../domain/entities/customer_order_entity.dart';
 import '../../providers/admin_orders/admin_orders_controller.dart';
 import '../../utils/external_launcher.dart';
 import '../../utils/format.dart';
+import '../../widgets/feedback/page_error_card.dart';
 import '../customer/widgets/order_status_badge.dart';
 
 class AdminOrdersScreen extends StatefulWidget {
@@ -197,23 +199,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.error_outline_rounded,
-              size: 48 * scale,
-              color: SojuColors.expense,
+            PageErrorCard(
+              title: 'Pesanan gagal dimuat',
+              message: state.errorMessage ?? 'Gagal memuat pesanan.',
             ),
-            SizedBox(height: 12 * scale),
-            Text(
-              state.errorMessage ?? 'Gagal memuat pesanan.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTypography.family,
-                fontSize: 14 * scale,
-                fontWeight: FontWeight.w600,
-                color: SojuColors.ink,
-              ),
-            ),
-            SizedBox(height: 16 * scale),
+            SizedBox(height: 14 * scale),
             ElevatedButton(
               key: const Key('admin_orders_retry_button'),
               onPressed: () => _controller.load(status: state.filterStatus),
@@ -221,7 +211,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 backgroundColor: SojuColors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20 * scale),
+                  borderRadius: BorderRadius.circular(14 * scale),
                 ),
               ),
               child: const Text('Coba Lagi'),
@@ -285,6 +275,20 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           isUpdating: state.isUpdating(order.id),
           onStatusChange: (CustomerOrderStatus newStatus) async {
             final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+            if (newStatus == CustomerOrderStatus.selesai && !order.isPaid) {
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Pesanan belum dibayar (status Midtrans belum lunas), sehingga belum bisa ditandai Selesai.',
+                    ),
+                    backgroundColor: SojuColors.expense,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              return;
+            }
             final bool ok = await _controller.updateStatus(
               orderId: order.id,
               newStatus: newStatus,
@@ -386,15 +390,48 @@ class _AdminOrderCard extends StatelessWidget {
             ),
           ),
           if (order.recipientAddress.isNotEmpty) ...<Widget>[
-            SizedBox(height: 2 * scale),
-            Text(
-              'Alamat: ${order.recipientAddress}',
-              style: TextStyle(
-                fontFamily: AppTypography.family,
-                fontSize: 12 * scale,
-                color: SojuColors.inkMuted,
+            SizedBox(height: 4 * scale),
+            if (order.recipientAddress.toLowerCase().contains('ambil di toko'))
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 8 * scale,
+                  vertical: 3 * scale,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(8 * scale),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      CupertinoIcons.bag_fill,
+                      size: 12 * scale,
+                      color: SojuColors.brandNavy,
+                    ),
+                    SizedBox(width: 4 * scale),
+                    Text(
+                      'Ambil di Toko',
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 11.5 * scale,
+                        fontWeight: FontWeight.w700,
+                        color: SojuColors.brandNavy,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Text(
+                'Alamat: ${order.recipientAddress}',
+                style: TextStyle(
+                  fontFamily: AppTypography.family,
+                  fontSize: 12 * scale,
+                  color: SojuColors.inkMuted,
+                ),
               ),
-            ),
           ],
           SizedBox(height: 10 * scale),
           Container(
@@ -413,13 +450,28 @@ class _AdminOrderCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
                         Expanded(
-                          child: Text(
-                            '${item.quantity}x ${item.productName}${item.hasVariant ? ' (${item.variant})' : ''}',
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 12.5 * scale,
-                              color: SojuColors.ink,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '${item.quantity}x ${item.productName}${item.hasVariant ? ' (${item.variant})' : ''}',
+                                style: TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 12.5 * scale,
+                                  color: SojuColors.ink,
+                                ),
+                              ),
+                              if (item.hasNote)
+                                Text(
+                                  'Catatan: ${item.note}',
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.family,
+                                    fontSize: 11 * scale,
+                                    fontStyle: FontStyle.italic,
+                                    color: SojuColors.inkMuted,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         Text(

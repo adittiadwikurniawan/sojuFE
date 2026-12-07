@@ -200,7 +200,7 @@ void main() {
 
       await controller.load();
 
-      expect(controller.state.article?.title, contains('Buku Kita'));
+      expect(controller.state.article?.title, contains('SOJU FnB'));
       expect(controller.state.article?.paragraphs.length, 2);
 
       controller.submitFeedback(helpful: true);

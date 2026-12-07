@@ -179,7 +179,7 @@ void main() {
     expect(find.text('Ganti Password'), findsOneWidget);
     expect(find.text('Pemberitahuan'), findsOneWidget);
     expect(find.text('Syarat & Ketentuan'), findsOneWidget);
-    expect(find.text('Buku Kita v1.1'), findsOneWidget);
+    expect(find.text('SOJU FnB v3.1'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('profile_change_password')));
     await tester.pump();
@@ -277,7 +277,7 @@ void main() {
       find.byKey(const Key('notification_preferences_screen')),
       findsOneWidget,
     );
-    expect(find.text('Stok Menipis'), findsOneWidget);
+    expect(find.text('Pesanan & Pembayaran'), findsOneWidget);
     expect(find.text('Selisih Kas'), findsOneWidget);
     expect(find.text('Transaksi Harian'), findsOneWidget);
 

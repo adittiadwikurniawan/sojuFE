@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
+import '../../../core/utils/error_humanizer.dart';
 import '../../../domain/entities/auth_session_entity.dart';
+import '../../widgets/feedback/form_error_card.dart';
 import 'models/login_form_data.dart';
 import 'widgets/auth_header.dart';
 import 'widgets/auth_primary_button.dart';
@@ -175,7 +178,7 @@ class _LoginScreenState extends State<LoginScreen>
                               scale: scale,
                               controller: _emailController,
                               hint: 'Masukkan email kamu',
-                              icon: Icons.mail_outline,
+                              icon: CupertinoIcons.mail,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               autofillHints: const <String>[
@@ -198,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen>
                               scale: scale,
                               controller: _passwordController,
                               hint: 'Masukkan password',
-                              icon: Icons.lock_outline,
+                              icon: CupertinoIcons.lock,
                               obscure: _obscurePassword,
                               onToggleObscure: () => setState(
                                 () => _obscurePassword = !_obscurePassword,
@@ -240,15 +243,11 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                             SizedBox(height: 8 * scale),
                             if (widget.errorMessage != null) ...<Widget>[
-                              Text(
-                                widget.errorMessage!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: AppTypography.family,
-                                  fontSize: 13 * scale,
-                                  height: 1.4,
-                                  color: Theme.of(context).colorScheme.error,
-                                  fontWeight: FontWeight.w500,
+                              FormErrorCard(
+                                title: 'Gagal masuk ke akun',
+                                message: humanizeError(
+                                  widget.errorMessage,
+                                  fallback: 'Email atau kata sandi belum cocok.',
                                 ),
                               ),
                               SizedBox(height: 12 * scale),

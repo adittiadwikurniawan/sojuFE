@@ -235,9 +235,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Padding(
                                   padding: EdgeInsets.only(top: 72 * scale),
                                   child: Text(
-                                    'Anda bergabung dengan Buku Kita pada '
-                                    'September 2021. Butuh bantuan? Hubungi '
-                                    'tim dukungan Buku Kita.',
+                                    'Terima kasih menggunakan SOJU FnB. '
+                                    'Butuh bantuan? Hubungi tim dukungan SOJU FnB.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontFamily: AppTypography.family,

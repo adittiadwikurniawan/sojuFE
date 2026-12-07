@@ -60,6 +60,7 @@ CatalogProductPromo? _parsePromo(Object? raw) {
   if (raw is! Map) return null;
   final String badgeLabel = _str(raw['badgeLabel']);
   if (badgeLabel.isEmpty) return null;
+  final String? rawEnd = _optStr(raw['berlakuSampai']);
   return CatalogProductPromo(
     hargaNormal: _int(raw['hargaNormal']),
     hargaPromo: _int(raw['hargaPromo']),
@@ -69,6 +70,7 @@ CatalogProductPromo? _parsePromo(Object? raw) {
     tipe: _str(raw['tipe']),
     namaPromo: _str(raw['namaPromo']),
     grosirHint: _optStr(raw['grosirHint']),
+    berlakuSampai: rawEnd != null ? DateTime.tryParse(rawEnd) : null,
   );
 }
 

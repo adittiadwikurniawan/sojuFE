@@ -149,7 +149,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                           SizedBox(height: 24 * scale),
                           Center(
                             child: Text(
-                              'Buku Kita v1.1',
+                              'SOJU FnB v3.1',
                               style: TextStyle(
                                 fontFamily: AppTypography.family,
                                 fontSize: 12 * scale,

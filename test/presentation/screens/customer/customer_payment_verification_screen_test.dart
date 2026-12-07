@@ -66,10 +66,11 @@ void main() {
     );
     await tester.pump();
 
-    // 1. Awalnya wajib menunggu verifikasi, BUKAN Pembayaran Berhasil
+    // 1. Awalnya wajib menunggu verifikasi, BUKAN Pembayaran Berhasil, dan tanpa tombol Simulator Sandbox
     expect(find.text('Menunggu Verifikasi Pembayaran'), findsOneWidget);
     expect(find.byKey(const Key('payment_open_midtrans')), findsOneWidget);
-    expect(find.byKey(const Key('payment_open_simulator')), findsOneWidget);
+    expect(find.byKey(const Key('payment_open_simulator')), findsNothing);
+    expect(find.textContaining('Simulator'), findsNothing);
     expect(find.byKey(const Key('payment_success_title')), findsNothing);
 
     // 2. Cek sebelum dibayar di Simulator -> tetap menunggu verifikasi

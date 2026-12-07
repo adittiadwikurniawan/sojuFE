@@ -73,8 +73,8 @@ void main() {
     await tester.pump();
 
     await tester.enterText(find.byType(TextFormField).at(0), 'token-reset-xyz');
-    await tester.enterText(find.byType(TextFormField).at(1), 'sandiBaru123');
-    await tester.enterText(find.byType(TextFormField).at(2), 'sandiBaru123');
+    await tester.enterText(find.byType(TextFormField).at(1), 'SandiBaru123!');
+    await tester.enterText(find.byType(TextFormField).at(2), 'SandiBaru123!');
     await tester.tap(find.widgetWithText(FilledButton, 'Atur Ulang Password'));
     await tester.pump();
     await tester.pump();
@@ -82,7 +82,7 @@ void main() {
     expect(submitted, isNotNull);
     expect(submitted!.portal, AuthPortal.customer);
     expect(submitted!.token, 'token-reset-xyz');
-    expect(submitted!.newPassword, 'sandiBaru123');
+    expect(submitted!.newPassword, 'SandiBaru123!');
 
     expect(find.text('Password Berhasil Diubah'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk Sekarang'));
@@ -110,8 +110,8 @@ void main() {
     await tester.pump();
 
     await tester.enterText(find.byType(TextFormField).at(0), 'token-reset-xyz');
-    await tester.enterText(find.byType(TextFormField).at(1), 'sandiBaru123');
-    await tester.enterText(find.byType(TextFormField).at(2), 'sandiBaru123');
+    await tester.enterText(find.byType(TextFormField).at(1), 'SandiBaru123!');
+    await tester.enterText(find.byType(TextFormField).at(2), 'SandiBaru123!');
     await tester.tap(find.widgetWithText(FilledButton, 'Atur Ulang Password'));
     await tester.pumpAndSettle();
 

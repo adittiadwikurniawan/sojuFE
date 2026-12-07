@@ -86,7 +86,7 @@ class ChatbotScreen extends StatefulWidget {
     'Ringkasan penjualan hari ini',
     'Berapa omzet minggu ini?',
     'Catat penjualan bento 5 porsi tunai',
-    'Bagaimana SOP penanganan komplain?',
+    'Bagaimana SOP penyiapan pesanan?',
   ];
 
   @override

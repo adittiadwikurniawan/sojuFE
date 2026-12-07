@@ -21,6 +21,7 @@ class CatalogProductPromo {
     required this.tipe,
     required this.namaPromo,
     this.grosirHint,
+    this.berlakuSampai,
   });
 
   final int hargaNormal;
@@ -31,6 +32,7 @@ class CatalogProductPromo {
   final String tipe;
   final String namaPromo;
   final String? grosirHint;
+  final DateTime? berlakuSampai;
 }
 
 /// Voucher aktif yang dapat dipilih pelanggan pada halaman checkout.

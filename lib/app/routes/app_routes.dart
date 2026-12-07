@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
 import '../../domain/entities/auth_session_entity.dart';
+import '../../domain/entities/customer_order_entity.dart';
 import '../../domain/entities/profile_entity.dart';
 import '../../presentation/providers/auth/auth_controller.dart';
 import '../../presentation/providers/free_tables/free_table_category_controller.dart';
@@ -55,8 +56,8 @@ import '../../presentation/screens/profile/terms_screen.dart';
 import '../../presentation/widgets/admin_drawer.dart';
 import '../../presentation/widgets/bottom_nav_bar.dart';
 import '../../presentation/widgets/customer_bottom_nav_bar.dart';
+import '../../presentation/widgets/global_notification_watcher.dart';
 import '../../presentation/widgets/quick_manual_entry_sheet.dart';
-import '../../presentation/widgets/role_shell_screens.dart';
 import '../config/app_features.dart';
 
 /// Segment rute aplikasi SOJU lintas peran (`AD-08`, `AD-11`).
@@ -393,14 +394,18 @@ abstract final class AppRouter {
 
         // =====================================================================
         // SHELL 1: PELANGGAN (`UserRole.customer`)
-        // 5 Tab: Beranda | Menu | Keranjang | Pesanan | Akun
+        // 3 Tab: Menu | Pesanan | Profil (+ FloatingCartBar melayang)
         // =====================================================================
         ShellRoute(
           builder: (BuildContext context, GoRouterState state, Widget child) {
-            return _CustomerShell(
-              activeTab: customerNavTabFor(state.uri.path),
-              cartController: effectiveCartController,
-              child: child,
+            return _AuthUserBuilder(
+              controller: authController,
+              builder: (BuildContext context, AuthUser? user) => _CustomerShell(
+                activeTab: customerNavTabFor(state.uri.path),
+                cartController: effectiveCartController,
+                isLoggedIn: user != null,
+                child: child,
+              ),
             );
           },
           routes: <RouteBase>[
@@ -410,43 +415,42 @@ abstract final class AppRouter {
                   _AuthUserBuilder(
                 controller: authController,
                 builder: (BuildContext context, AuthUser? user) =>
-                    ListenableBuilder(
-                  listenable: effectiveCartController,
-                  builder: (BuildContext context, _) =>
-                      CustomerHomeShellScreen(
-                    user: user,
-                    cartCount: effectiveCartController.totalQuantity,
-                    onBrowseMenu: () => context.go(AppRoutes.customerMenu),
-                    onViewOrders: () => context.go(AppRoutes.customerOrders),
-                    onOpenCart: () => context.go(AppRoutes.customerCart),
-                    onLoginTap: () => context.go(AppRoutes.login),
-                    onNotificationTap: user != null
-                        ? () => context.push(AppRoutes.notifications)
-                        : null,
-                    catalogControllerFactory: () => CustomerCatalogController(
-                      getProducts: DataProviders.getCatalogProducts(),
-                    ),
-                    ordersControllerFactory: user != null
-                        ? () => CustomerOrdersController(
-                              getOrders: DataProviders.getCustomerOrders(),
-                              getOrderDetail:
-                                  DataProviders.getCustomerOrderDetail(),
-                            )
-                        : null,
+                    CustomerCatalogScreen(
+                  key: const Key('customer_home_screen'),
+                  user: user,
+                  catalogControllerFactory: () => CustomerCatalogController(
+                    getProducts: DataProviders.getCatalogProducts(),
                   ),
+                  cartController: effectiveCartController,
+                  onOpenCart: () => context.go(AppRoutes.customerCart),
+                  onCheckout: () => context.push(AppRoutes.customerCheckout),
+                  onRequireLogin: () => redirectToLogin(context),
+                  onNotificationTap: user != null
+                      ? () => context.push(AppRoutes.notifications)
+                      : null,
                 ),
               ),
             ),
             GoRoute(
               path: AppRoutes.customerMenu,
               builder: (BuildContext context, GoRouterState state) =>
-                  CustomerCatalogScreen(
-                catalogControllerFactory: () => CustomerCatalogController(
-                  getProducts: DataProviders.getCatalogProducts(),
+                  _AuthUserBuilder(
+                controller: authController,
+                builder: (BuildContext context, AuthUser? user) =>
+                    CustomerCatalogScreen(
+                  key: const Key('customer_menu_screen'),
+                  user: user,
+                  catalogControllerFactory: () => CustomerCatalogController(
+                    getProducts: DataProviders.getCatalogProducts(),
+                  ),
+                  cartController: effectiveCartController,
+                  onOpenCart: () => context.go(AppRoutes.customerCart),
+                  onCheckout: () => context.push(AppRoutes.customerCheckout),
+                  onRequireLogin: () => redirectToLogin(context),
+                  onNotificationTap: user != null
+                      ? () => context.push(AppRoutes.notifications)
+                      : null,
                 ),
-                cartController: effectiveCartController,
-                onOpenCart: () => context.go(AppRoutes.customerCart),
-                onRequireLogin: () => redirectToLogin(context),
               ),
             ),
             GoRoute(
@@ -455,7 +459,7 @@ abstract final class AppRouter {
                   CustomerCartScreen(
                 controller: effectiveCartController,
                 onCheckout: () => context.push(AppRoutes.customerCheckout),
-                onBrowseMenu: () => context.go(AppRoutes.customerMenu),
+                onBrowseMenu: () => context.go(AppRoutes.customerHome),
                 onRequireLogin: () => redirectToLogin(context),
               ),
             ),
@@ -468,8 +472,28 @@ abstract final class AppRouter {
                   getOrderDetail: DataProviders.getCustomerOrderDetail(),
                   syncOrderPayment: DataProviders.syncCustomerOrderPayment(),
                 ),
-                onBrowseMenu: () => context.go(AppRoutes.customerMenu),
+                onBrowseMenu: () => context.go(AppRoutes.customerHome),
                 onOpenNotifications: () => context.push(AppRoutes.notifications),
+                onReorder: (CustomerOrder order) async {
+                  final bool ok =
+                      await effectiveCartController.reorderFromOrder(order);
+                  if (!context.mounted) return;
+                  if (ok) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Menu pesanan ditambahkan ke keranjang.',
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    context.push(AppRoutes.customerCheckout);
+                  } else if (effectiveCartController.requiresLogin) {
+                    redirectToLogin(context);
+                  }
+                },
               ),
             ),
             GoRoute(
@@ -1068,25 +1092,19 @@ abstract final class AppRouter {
         AdminNavTab.account => AppRoutes.adminAccount,
       };
 
-  /// Menentukan tab aktif pada navbar 5-tab Pelanggan dari path URI.
+  /// Menentukan tab aktif pada navbar 3-tab Pelanggan dari path URI.
   static CustomerNavTab customerNavTabFor(String path) {
     final String location = _normalizePath(path);
     return switch (location) {
-      AppRoutes.customerMenu => CustomerNavTab.menu,
-      AppRoutes.customerCart ||
-      AppRoutes.customerCheckout =>
-        CustomerNavTab.keranjang,
       AppRoutes.customerOrders => CustomerNavTab.pesanan,
       AppRoutes.customerAccount => CustomerNavTab.akun,
-      _ => CustomerNavTab.beranda,
+      _ => CustomerNavTab.menu,
     };
   }
 
-  /// Rute tujuan untuk setiap tab pada navbar 5-tab Pelanggan.
+  /// Rute tujuan untuk setiap tab pada navbar 3-tab Pelanggan.
   static String pathForCustomerTab(CustomerNavTab tab) => switch (tab) {
-        CustomerNavTab.beranda => AppRoutes.customerHome,
-        CustomerNavTab.menu => AppRoutes.customerMenu,
-        CustomerNavTab.keranjang => AppRoutes.customerCart,
+        CustomerNavTab.menu => AppRoutes.customerHome,
         CustomerNavTab.pesanan => AppRoutes.customerOrders,
         CustomerNavTab.akun => AppRoutes.customerAccount,
       };
@@ -1384,7 +1402,10 @@ class _AdminShellState extends State<_AdminShell> {
     // selalu tampil bersih tanpa tertutup blur navbar.
     const bool glassEnabled = false;
 
-    return Scaffold(
+    return GlobalNotificationWatcher(
+      isCustomer: false,
+      enabled: widget.authController?.state.user != null,
+      child: Scaffold(
       key: _scaffoldKey,
       backgroundColor: SojuColors.homeBackground,
       extendBody: false,
@@ -1439,52 +1460,59 @@ class _AdminShellState extends State<_AdminShell> {
           ),
         ),
       ),
+    ),
     );
   }
 }
 
-/// Shell 5-tab untuk Pelanggan (`UserRole.customer`):
-/// `Beranda | Menu | Keranjang | Pesanan | Akun`.
+/// Shell 3-tab untuk Pelanggan (`UserRole.customer`):
+/// `Menu | Pesanan | Profil` (dengan FloatingCartBar di atas navbar).
 class _CustomerShell extends StatelessWidget {
   const _CustomerShell({
     required this.activeTab,
     required this.child,
     this.cartController,
+    this.isLoggedIn = false,
   });
 
   final CustomerNavTab activeTab;
   final Widget child;
   final CustomerCartController? cartController;
+  final bool isLoggedIn;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const Key('customer_shell_scaffold'),
-      backgroundColor: SojuColors.homeBackground,
-      body: child,
-      bottomNavigationBar: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: cartController == null
-              ? CustomerBottomNavBar(
-                  activeTab: activeTab,
-                  onTabSelected: (CustomerNavTab tab) {
-                    context.go(AppRouter.pathForCustomerTab(tab));
-                  },
-                )
-              : ListenableBuilder(
-                  listenable: cartController!,
-                  builder: (BuildContext context, _) {
-                    return CustomerBottomNavBar(
-                      activeTab: activeTab,
-                      cartBadgeCount: cartController!.totalQuantity,
-                      onTabSelected: (CustomerNavTab tab) {
-                        context.go(AppRouter.pathForCustomerTab(tab));
-                      },
-                    );
-                  },
-                ),
+    return GlobalNotificationWatcher(
+      isCustomer: true,
+      enabled: isLoggedIn,
+      child: Scaffold(
+        key: const Key('customer_shell_scaffold'),
+        backgroundColor: SojuColors.homeBackground,
+        body: child,
+        bottomNavigationBar: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: cartController == null
+                ? CustomerBottomNavBar(
+                    activeTab: activeTab,
+                    onTabSelected: (CustomerNavTab tab) {
+                      context.go(AppRouter.pathForCustomerTab(tab));
+                    },
+                  )
+                : ListenableBuilder(
+                    listenable: cartController!,
+                    builder: (BuildContext context, _) {
+                      return CustomerBottomNavBar(
+                        activeTab: activeTab,
+                        cartBadgeCount: cartController!.totalQuantity,
+                        onTabSelected: (CustomerNavTab tab) {
+                          context.go(AppRouter.pathForCustomerTab(tab));
+                        },
+                      );
+                    },
+                  ),
+          ),
         ),
       ),
     );
