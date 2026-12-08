@@ -97,7 +97,7 @@ class AuthRemoteDataSource implements AuthDataSource {
   }) {
     return _mapResponse(
       _apiClient.post(
-        '/api/v1/auth/forgot-password',
+        '/api/v1/auth/unified-forgot-password',
         authenticated: false,
         body: <String, Object?>{'email': email},
       ),
@@ -110,7 +110,7 @@ class AuthRemoteDataSource implements AuthDataSource {
   }) {
     return _mapResponse(
       _apiClient.post(
-        '/api/customer/auth/lupa-password',
+        '/api/v1/auth/unified-forgot-password',
         authenticated: false,
         body: <String, Object?>{'email': email},
       ),

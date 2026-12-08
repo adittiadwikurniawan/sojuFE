@@ -79,7 +79,11 @@ class _MockAdminOrderRepository implements AdminOrderRepository {
   );
 
   @override
-  Future<Result<List<CustomerOrder>>> fetchOrders({CustomerOrderStatus? status}) async => listResult;
+  Future<Result<List<CustomerOrder>>> fetchOrders({
+    CustomerOrderStatus? status,
+    bool sync = false,
+  }) async =>
+      listResult;
 
   @override
   Future<Result<CustomerOrder>> updateOrderStatus({required int orderId, required CustomerOrderStatus status}) async => updateResult;

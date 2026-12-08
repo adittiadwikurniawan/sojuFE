@@ -1,6 +1,6 @@
 // lib/domain/entities/admin_crm_entity.dart
 //
-// Entity domain Pelanggan & Kampanye CRM (`SUPER_ADMIN`).
+// Entity domain Pelanggan & Kampanye CRM v3.1 (`ADMIN` & `SUPER_ADMIN`).
 
 import 'package:flutter/foundation.dart';
 
@@ -12,20 +12,14 @@ class AdminCustomerSummary {
     this.active = 0,
     this.inactive = 0,
     this.promoOptIn = 0,
-    this.setia = 0,
-    this.rutin = 0,
-    this.lamaTidakOrder = 0,
-    this.komplainTerbuka = 0,
+    this.perluFollowUp = 0,
   });
 
   final int total;
   final int active;
   final int inactive;
   final int promoOptIn;
-  final int setia;
-  final int rutin;
-  final int lamaTidakOrder;
-  final int komplainTerbuka;
+  final int perluFollowUp;
 }
 
 /// Data satu akun pelanggan beserta profil 360° (`/api/v1/customers`).
@@ -41,14 +35,11 @@ class AdminCustomerItem {
     this.orderCount = 0,
     this.totalBelanja = 0,
     this.rataRataOrder = 0,
-    this.levelMember = 'Bronze',
-    this.poinEstimasi = 0,
-    this.segmen = 'PROSPEK',
-    this.segmenLabel = 'Belum Pernah Order',
+    this.segmen = 'PERLU_FOLLOW_UP',
+    this.segmenLabel = 'Perlu Follow-Up',
     this.menuFavorit = const <String>[],
     this.tags = const <String>[],
     this.catatanCrm = '',
-    this.openComplaintsCount = 0,
   });
 
   final int id;
@@ -60,14 +51,11 @@ class AdminCustomerItem {
   final int orderCount;
   final int totalBelanja;
   final int rataRataOrder;
-  final String levelMember;
-  final int poinEstimasi;
   final String segmen;
   final String segmenLabel;
   final List<String> menuFavorit;
   final List<String> tags;
   final String catatanCrm;
-  final int openComplaintsCount;
 
   AdminCustomerItem copyWith({
     String? name,
@@ -78,14 +66,11 @@ class AdminCustomerItem {
     int? orderCount,
     int? totalBelanja,
     int? rataRataOrder,
-    String? levelMember,
-    int? poinEstimasi,
     String? segmen,
     String? segmenLabel,
     List<String>? menuFavorit,
     List<String>? tags,
     String? catatanCrm,
-    int? openComplaintsCount,
   }) {
     return AdminCustomerItem(
       id: id,
@@ -97,23 +82,21 @@ class AdminCustomerItem {
       orderCount: orderCount ?? this.orderCount,
       totalBelanja: totalBelanja ?? this.totalBelanja,
       rataRataOrder: rataRataOrder ?? this.rataRataOrder,
-      levelMember: levelMember ?? this.levelMember,
-      poinEstimasi: poinEstimasi ?? this.poinEstimasi,
       segmen: segmen ?? this.segmen,
       segmenLabel: segmenLabel ?? this.segmenLabel,
       menuFavorit: menuFavorit ?? this.menuFavorit,
       tags: tags ?? this.tags,
       catatanCrm: catatanCrm ?? this.catatanCrm,
-      openComplaintsCount: openComplaintsCount ?? this.openComplaintsCount,
     );
   }
 }
 
-/// Kanal pengiriman kampanye sesuai enum Prisma `ChannelKampanye`.
+/// Kanal pengiriman kampanye sesuai enum Prisma `ChannelKampanye` v3.1.
 enum CrmCampaignChannel {
   email(apiValue: 'EMAIL', label: 'Email Promo'),
   push(apiValue: 'PUSH', label: 'Notifikasi Aplikasi'),
-  emailDanPush(apiValue: 'EMAIL_DAN_PUSH', label: 'Email + Notifikasi');
+  emailDanPush(apiValue: 'EMAIL_DAN_PUSH', label: 'Email + Notifikasi'),
+  whatsapp(apiValue: 'WHATSAPP', label: 'WhatsApp 1-Klik');
 
   const CrmCampaignChannel({
     required this.apiValue,
@@ -127,36 +110,25 @@ enum CrmCampaignChannel {
     return switch (raw?.toString()) {
       'PUSH' => CrmCampaignChannel.push,
       'EMAIL_DAN_PUSH' => CrmCampaignChannel.emailDanPush,
+      'WHATSAPP' => CrmCampaignChannel.whatsapp,
       _ => CrmCampaignChannel.email,
     };
   }
 }
 
-/// Segmen target kampanye CRM sesuai enum Prisma `SegmenKampanyePelanggan`.
+/// Segmen target kampanye CRM sesuai enum Prisma `SegmenKampanyePelanggan` v3.1 (3-pill).
 enum CrmCampaignSegment {
   semuaBerizin(
     apiValue: 'SEMUA_BERIZIN',
     label: 'Semua Pelanggan Berizin Promo',
   ),
-  belumPernahMemesan(
-    apiValue: 'BELUM_PERNAH_MEMESAN',
-    label: 'Belum Pernah Memesan',
+  pelangganAktif(
+    apiValue: 'PELANGGAN_AKTIF',
+    label: 'Pelanggan Aktif',
   ),
-  tidakMemesanLagi(
-    apiValue: 'TIDAK_MEMESAN_LAGI',
-    label: 'Lama Tidak Memesan',
-  ),
-  pelangganSetia(
-    apiValue: 'PELANGGAN_SETIA',
-    label: 'Pelanggan Setia',
-  ),
-  langgananRutin(
-    apiValue: 'LANGGANAN_RUTIN',
-    label: 'Langganan Rutin',
-  ),
-  byTag(
-    apiValue: 'BY_TAG',
-    label: 'Berdasarkan Tag Khusus',
+  perluFollowUp(
+    apiValue: 'PERLU_FOLLOW_UP',
+    label: 'Perlu Follow-Up',
   );
 
   const CrmCampaignSegment({
@@ -169,11 +141,8 @@ enum CrmCampaignSegment {
 
   static CrmCampaignSegment fromApi(Object? raw) {
     return switch (raw?.toString()) {
-      'BELUM_PERNAH_MEMESAN' => CrmCampaignSegment.belumPernahMemesan,
-      'TIDAK_MEMESAN_LAGI' => CrmCampaignSegment.tidakMemesanLagi,
-      'PELANGGAN_SETIA' => CrmCampaignSegment.pelangganSetia,
-      'LANGGANAN_RUTIN' => CrmCampaignSegment.langgananRutin,
-      'BY_TAG' => CrmCampaignSegment.byTag,
+      'PELANGGAN_AKTIF' => CrmCampaignSegment.pelangganAktif,
+      'PERLU_FOLLOW_UP' => CrmCampaignSegment.perluFollowUp,
       _ => CrmCampaignSegment.semuaBerizin,
     };
   }
@@ -237,36 +206,24 @@ class CrmCampaignDraft {
   final String? filterTag;
 }
 
-/// Satu data komplain pelanggan (`/api/v1/complaints`).
+/// Satu penerima pada antrean Broadcast WhatsApp 1-Klik (`/api/v1/customer-campaigns/:id/whatsapp-queue`).
 @immutable
-class CrmComplaintItem {
-  const CrmComplaintItem({
-    required this.id,
+class CrmWhatsappQueueItem {
+  const CrmWhatsappQueueItem({
     required this.pelangganId,
-    required this.pelangganNama,
-    this.pelangganEmail = '',
-    this.pelangganTelepon,
-    this.pesananId,
-    this.pesananKode,
-    required this.judul,
-    required this.deskripsi,
-    this.status = 'BARU',
-    this.tanggapanAdmin,
-    this.dibuatPada,
+    required this.nama,
+    required this.noTelepon,
+    required this.message,
+    required this.waUrl,
+    this.menuFavorit,
   });
 
-  final int id;
   final int pelangganId;
-  final String pelangganNama;
-  final String pelangganEmail;
-  final String? pelangganTelepon;
-  final int? pesananId;
-  final String? pesananKode;
-  final String judul;
-  final String deskripsi;
-  final String status;
-  final String? tanggapanAdmin;
-  final String? dibuatPada;
+  final String nama;
+  final String noTelepon;
+  final String? menuFavorit;
+  final String message;
+  final String waUrl;
 }
 
 /// Log pengiriman per pelanggan pada sebuah kampanye (`/api/v1/customer-campaigns/:id/logs`).

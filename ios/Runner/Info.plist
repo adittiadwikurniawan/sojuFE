@@ -47,8 +47,14 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SOJU memerlukan akses galeri foto untuk memilih foto menu dan unggah gambar.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SOJU memerlukan izin penyimpanan foto untuk menyimpan struk atau laporan ke galeri.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>SOJU memerlukan akses kamera untuk mengambil foto menu dan produk.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>

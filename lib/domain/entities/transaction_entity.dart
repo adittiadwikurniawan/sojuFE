@@ -40,7 +40,7 @@ class TransactionEntity {
       category: category,
       type: type,
       amount: amount.toDouble(),
-      party: businessUnit ?? 'Buku Dapur',
+      party: businessUnit ?? 'SOJU FnB',
       note: detail,
     );
   }

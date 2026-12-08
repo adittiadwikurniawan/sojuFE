@@ -18,7 +18,7 @@ void main() {
 
     expect(find.text('Cari Kas Mu'), findsOneWidget);
     expect(find.text('Total Penghasilan'), findsOneWidget);
-    expect(find.text('Tanya BukuKita AI'), findsOneWidget);
+    expect(find.text('Tanya Asisten AI SOJU'), findsOneWidget);
     expect(find.text('Aktivitas'), findsOneWidget);
     expect(find.text('Lihat Semua'), findsOneWidget);
     expect(

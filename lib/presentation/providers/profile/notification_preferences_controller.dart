@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/common/result.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../domain/entities/profile_entity.dart';
 import '../../../domain/usecases/profile_usecases.dart';
 
@@ -95,6 +96,11 @@ class NotificationPreferencesController extends ChangeNotifier {
         );
       },
       onSuccess: (NotificationPreferencesEntity preferences) {
+        NotificationService.instance.setAlertsEnabled(
+          preferences.stockLow ||
+              preferences.cashDifference ||
+              preferences.dailyTransaction,
+        );
         _state = _state.copyWith(
           saved: preferences,
           draft: preferences,
@@ -175,6 +181,11 @@ class NotificationPreferencesController extends ChangeNotifier {
         return false;
       },
       onSuccess: (NotificationPreferencesEntity preferences) {
+        NotificationService.instance.setAlertsEnabled(
+          preferences.stockLow ||
+              preferences.cashDifference ||
+              preferences.dailyTransaction,
+        );
         _state = _state.copyWith(
           saved: preferences,
           draft: preferences,

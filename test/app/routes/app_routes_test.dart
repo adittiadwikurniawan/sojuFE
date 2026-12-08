@@ -1,6 +1,7 @@
 // Widget test: GoRouter sadar-peran (CUSTOMER, ADMIN, SUPER_ADMIN),
 // Dual ShellRoute 5-tab, Admin Drawer gating, dan rute drill-down.
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -263,7 +264,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.notifications_none));
+    await tester.tap(find.byIcon(CupertinoIcons.bell));
     await tester.pumpAndSettle();
 
     expect(find.byType(NotificationsScreen), findsOneWidget);

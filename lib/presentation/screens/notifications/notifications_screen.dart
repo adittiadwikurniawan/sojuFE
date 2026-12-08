@@ -32,6 +32,7 @@ class NotificationsScreen extends StatefulWidget {
     this.onReconcile,
     this.onAction,
     this.onOpenNotificationUrl,
+    this.onQuickProcessOrder,
   });
 
   /// Data tampilan statis (khusus mode isolated widget test tanpa controller).
@@ -58,6 +59,10 @@ class NotificationsScreen extends StatefulWidget {
   /// Navigasi saat notifikasi live ditekan (mis. ke `/admin/orders` atau `/customer/orders`).
   final ValueChanged<String?>? onOpenNotificationUrl;
 
+  /// Aksi cepat konfirmasi/proses pesanan langsung dari kartu notifikasi Admin.
+  final Future<bool> Function(AppInboxNotification item, int orderId)?
+      onQuickProcessOrder;
+
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
@@ -66,22 +71,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   NotificationsController? _internalController;
   final Set<String> _readIds = <String>{};
   int _selectedFilterTab = 0; // 0: Semua, 1: Belum Dibaca, 2: Sudah Dibaca
+  int? _processingOrderId;
 
   NotificationsController? get _liveController =>
       widget.controller ?? _internalController;
 
   bool get _isLiveMode => _liveController != null;
 
-  @override
-  void initState() {
-    super.initState();
+  void _initInternalController() {
+    _internalController?.dispose();
+    _internalController = null;
     if (widget.controller == null && widget.controllerFactory != null) {
       _internalController = widget.controllerFactory!();
     }
     if (_liveController != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _liveController?.load();
+        if (mounted) {
+          _liveController?.load();
+        }
       });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initInternalController();
+  }
+
+  @override
+  void didUpdateWidget(covariant NotificationsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.controllerFactory != widget.controllerFactory) {
+      _initInternalController();
+    }
+  }
+
+  Future<void> _handleQuickProcess(
+    NotificationsController controller,
+    AppInboxNotification item,
+  ) async {
+    final int? orderId = item.pesananId;
+    final fn = widget.onQuickProcessOrder;
+    if (orderId == null || fn == null || _processingOrderId == orderId) return;
+    setState(() => _processingOrderId = orderId);
+    try {
+      final bool ok = await fn(item, orderId);
+      if (ok) {
+        await controller.markRead(item.id);
+      }
+      if (!mounted) return;
+      _showSnack(
+        ok
+            ? 'Pesanan ${item.kodePesanan ?? '#$orderId'} masuk tahap Diproses.'
+            : 'Gagal memproses pesanan. Buka halaman Pesanan untuk mengecek status.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _processingOrderId = null);
+      }
     }
   }
 
@@ -450,6 +499,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       _LiveNotificationTile(
                                         item: item,
                                         scale: scale,
+                                        isProcessing: item.pesananId != null &&
+                                            _processingOrderId == item.pesananId,
+                                        onQuickProcess:
+                                            widget.onQuickProcessOrder != null &&
+                                                    item.canQuickProcessOrder
+                                                ? () => _handleQuickProcess(
+                                                      controller,
+                                                      item,
+                                                    )
+                                                : null,
                                         onTap: () async {
                                           await controller.markRead(item.id);
                                           widget.onOpenNotificationUrl
@@ -480,6 +539,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                         _LiveNotificationTile(
                                           item: item,
                                           scale: scale,
+                                          isProcessing: item.pesananId != null &&
+                                              _processingOrderId ==
+                                                  item.pesananId,
+                                          onQuickProcess:
+                                              widget.onQuickProcessOrder !=
+                                                          null &&
+                                                      item.canQuickProcessOrder
+                                                  ? () => _handleQuickProcess(
+                                                        controller,
+                                                        item,
+                                                      )
+                                                  : null,
                                           onTap: () async {
                                             await controller.markRead(item.id);
                                             widget.onOpenNotificationUrl
@@ -650,11 +721,15 @@ class _LiveNotificationTile extends StatelessWidget {
     required this.item,
     required this.scale,
     required this.onTap,
+    this.onQuickProcess,
+    this.isProcessing = false,
   });
 
   final AppInboxNotification item;
   final double scale;
   final VoidCallback onTap;
+  final VoidCallback? onQuickProcess;
+  final bool isProcessing;
 
   IconData _iconForType(String tipe) {
     final String upper = tipe.toUpperCase();
@@ -785,6 +860,61 @@ class _LiveNotificationTile extends StatelessWidget {
                           color: Color(0xFF8393A7),
                         ),
                       ),
+                      if (onQuickProcess != null) ...<Widget>[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: <Widget>[
+                            FilledButton(
+                              key: Key('live_notification_process_${item.id}'),
+                              onPressed: isProcessing ? null : onQuickProcess,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: SojuColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                minimumSize: const Size(0, 34),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                              ),
+                              child: Text(
+                                isProcessing ? 'Memproses…' : 'Proses Pesanan',
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: onTap,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: SojuColors.ink,
+                                side: const BorderSide(color: SojuColors.border),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                minimumSize: const Size(0, 34),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                              ),
+                              child: const Text(
+                                'Buka',
+                                style: TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

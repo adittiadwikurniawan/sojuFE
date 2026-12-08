@@ -15,11 +15,22 @@ class AdminOrderRemoteDataSource implements AdminOrderDataSource {
   final ApiClient _apiClient;
 
   @override
-  Future<Map<String, Object?>> fetchOrdersRaw({String? status}) {
-    final Map<String, String>? query =
-        status != null && status.isNotEmpty ? <String, String>{'status': status} : null;
+  Future<Map<String, Object?>> fetchOrdersRaw({
+    String? status,
+    bool sync = false,
+  }) {
+    final Map<String, String> query = <String, String>{};
+    if (status != null && status.isNotEmpty) {
+      query['status'] = status;
+    }
+    if (sync) {
+      query['sync'] = '1';
+    }
     return _map(
-      _apiClient.get('/api/v1/customer-orders', queryParameters: query),
+      _apiClient.get(
+        '/api/v1/customer-orders',
+        queryParameters: query.isEmpty ? null : query,
+      ),
     );
   }
 

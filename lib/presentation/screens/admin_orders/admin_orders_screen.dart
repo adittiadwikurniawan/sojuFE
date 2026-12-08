@@ -45,7 +45,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     _controller = widget.controllerFactory();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _controller.load();
+        _controller.load(sync: true);
       }
     });
   }
@@ -82,6 +82,10 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                       topInset: topInset,
                       onBack: widget.onBack,
                       onMenuTap: widget.onMenuTap,
+                      onSyncTap: () => _controller.load(
+                        status: _controller.state.filterStatus,
+                        sync: true,
+                      ),
                       onNotificationTap: widget.onNotificationTap,
                     ),
                     Expanded(
@@ -231,7 +235,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(
-              Icons.receipt_long_outlined,
+              CupertinoIcons.doc_text,
               size: 56 * scale,
               color: SojuColors.inkMuted,
             ),
@@ -262,51 +266,59 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   }
 
   Widget _buildList(AdminOrdersState state, double scale) {
-    return ListView.separated(
-      key: const Key('admin_orders_list'),
-      padding: EdgeInsets.fromLTRB(16 * scale, 8 * scale, 16 * scale, 96 * scale),
-      itemCount: state.orders.length,
-      separatorBuilder: (_, __) => SizedBox(height: 12 * scale),
-      itemBuilder: (BuildContext context, int index) {
-        final CustomerOrder order = state.orders[index];
-        return _AdminOrderCard(
-          scale: scale,
-          order: order,
-          isUpdating: state.isUpdating(order.id),
-          onStatusChange: (CustomerOrderStatus newStatus) async {
-            final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-            if (newStatus == CustomerOrderStatus.selesai && !order.isPaid) {
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Pesanan belum dibayar (status Midtrans belum lunas), sehingga belum bisa ditandai Selesai.',
+    return RefreshIndicator(
+      color: SojuColors.primary,
+      onRefresh: () => _controller.load(
+        status: state.filterStatus,
+        sync: true,
+      ),
+      child: ListView.separated(
+        key: const Key('admin_orders_list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16 * scale, 8 * scale, 16 * scale, 96 * scale),
+        itemCount: state.orders.length,
+        separatorBuilder: (_, __) => SizedBox(height: 12 * scale),
+        itemBuilder: (BuildContext context, int index) {
+          final CustomerOrder order = state.orders[index];
+          return _AdminOrderCard(
+            scale: scale,
+            order: order,
+            isUpdating: state.isUpdating(order.id),
+            onStatusChange: (CustomerOrderStatus newStatus) async {
+              final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+              if (newStatus == CustomerOrderStatus.selesai && !order.isPaid) {
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Pesanan belum dibayar (status Midtrans belum lunas), sehingga belum bisa ditandai Selesai.',
+                      ),
+                      backgroundColor: SojuColors.expense,
+                      behavior: SnackBarBehavior.floating,
                     ),
-                    backgroundColor: SojuColors.expense,
+                  );
+                return;
+              }
+              final bool ok = await _controller.updateStatus(
+                orderId: order.id,
+                newStatus: newStatus,
+              );
+              if (ok && mounted) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Status pesanan #${order.code} diubah menjadi ${newStatus.label}',
+                    ),
+                    backgroundColor: SojuColors.primary,
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
-              return;
-            }
-            final bool ok = await _controller.updateStatus(
-              orderId: order.id,
-              newStatus: newStatus,
-            );
-            if (ok && mounted) {
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Status pesanan #${order.code} diubah menjadi ${newStatus.label}',
-                  ),
-                  backgroundColor: SojuColors.primary,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            }
-          },
-        );
-      },
+              }
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -540,8 +552,8 @@ class _AdminOrderCard extends StatelessWidget {
                     ),
                     icon: Icon(
                       order.status == CustomerOrderStatus.menungguKonfirmasi
-                          ? Icons.local_fire_department_rounded
-                          : Icons.check_circle_rounded,
+                          ? CupertinoIcons.flame_fill
+                          : CupertinoIcons.checkmark_circle_fill,
                       size: 16 * scale,
                     ),
                     label: Text(
@@ -587,7 +599,7 @@ class _AdminOrderCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10 * scale),
                       ),
                     ),
-                    icon: Icon(Icons.chat_rounded, size: 15 * scale),
+                    icon: Icon(CupertinoIcons.chat_bubble_text_fill, size: 15 * scale),
                     label: Text(
                       'WA',
                       style: TextStyle(
@@ -699,10 +711,10 @@ class _AdminPaymentPill extends StatelessWidget {
         children: <Widget>[
           Icon(
             isPaid
-                ? Icons.verified_rounded
+                ? CupertinoIcons.checkmark_seal_fill
                 : isFailed
-                    ? Icons.cancel_rounded
-                    : Icons.schedule_rounded,
+                    ? CupertinoIcons.xmark_circle_fill
+                    : CupertinoIcons.clock_fill,
             size: 12 * scale,
             color: fg,
           ),
@@ -732,6 +744,7 @@ class _AdminOrdersTopBar extends StatelessWidget {
     required this.topInset,
     this.onBack,
     this.onMenuTap,
+    this.onSyncTap,
     this.onNotificationTap,
   });
 
@@ -739,6 +752,7 @@ class _AdminOrdersTopBar extends StatelessWidget {
   final double topInset;
   final VoidCallback? onBack;
   final VoidCallback? onMenuTap;
+  final VoidCallback? onSyncTap;
   final VoidCallback? onNotificationTap;
 
   @override
@@ -777,7 +791,7 @@ class _AdminOrdersTopBar extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
+                  CupertinoIcons.back,
                   size: 19 * scale,
                   color: SojuColors.ink,
                 ),
@@ -796,7 +810,7 @@ class _AdminOrdersTopBar extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.menu_rounded,
+                  CupertinoIcons.line_horizontal_3,
                   size: 22 * scale,
                   color: SojuColors.ink,
                 ),
@@ -829,6 +843,29 @@ class _AdminOrdersTopBar extends StatelessWidget {
               ],
             ),
           ),
+          if (onSyncTap != null) ...<Widget>[
+            Tooltip(
+              message: 'Muat Ulang & Cek Pembayaran Midtrans',
+              child: GestureDetector(
+                key: const Key('admin_orders_sync_button'),
+                onTap: onSyncTap,
+                child: Container(
+                  width: 44 * scale,
+                  height: 44 * scale,
+                  decoration: const BoxDecoration(
+                    color: SojuColors.field,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    CupertinoIcons.arrow_clockwise,
+                    size: 20 * scale,
+                    color: SojuColors.primary,
+                  ),
+                ),
+              ),
+            ),
+            if (onNotificationTap != null) SizedBox(width: 8 * scale),
+          ],
           if (onNotificationTap != null)
             GestureDetector(
               onTap: onNotificationTap,
@@ -840,9 +877,9 @@ class _AdminOrdersTopBar extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.notifications_none,
-                  size: 22 * scale,
-                  color: Colors.black,
+                  CupertinoIcons.bell,
+                  size: 21 * scale,
+                  color: SojuColors.ink,
                 ),
               ),
             ),

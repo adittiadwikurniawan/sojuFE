@@ -9,7 +9,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../domain/entities/admin_crm_entity.dart';
 import '../../../domain/usecases/admin_crm_usecases.dart';
 
-enum AdminCrmTab { customers, complaints, campaigns }
+enum AdminCrmTab { customers, campaigns }
 
 class AdminCrmState {
   const AdminCrmState({

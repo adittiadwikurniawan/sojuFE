@@ -10,12 +10,20 @@ class LocalPushEvent {
     required this.title,
     required this.body,
     this.payload,
+    this.tipe,
+    this.actionUrl,
+    this.pesananId,
+    this.isCustomer = false,
   });
 
   final int id;
   final String title;
   final String body;
   final String? payload;
+  final String? tipe;
+  final String? actionUrl;
+  final int? pesananId;
+  final bool isCustomer;
 }
 
 /// Service singleton untuk push notification sistem & lokal (Android, iOS, macOS)
@@ -29,13 +37,22 @@ class NotificationService {
 
   final StreamController<LocalPushEvent> _inAppController =
       StreamController<LocalPushEvent>.broadcast();
+  final StreamController<String> _tapController =
+      StreamController<String>.broadcast();
 
   Stream<LocalPushEvent> get onNotification => _inAppController.stream;
+  Stream<String> get onNotificationTap => _tapController.stream;
 
   bool _isInitialized = false;
   bool _permissionGranted = false;
+  bool _alertsEnabled = true;
 
   bool get isPermissionGranted => _permissionGranted;
+  bool get alertsEnabled => _alertsEnabled;
+
+  void setAlertsEnabled(bool enabled) {
+    _alertsEnabled = enabled;
+  }
 
   /// Inisialisasi channel dan settings notifikasi platform.
   Future<void> initialize() async {
@@ -66,6 +83,10 @@ class NotificationService {
       await _notificationsPlugin.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (NotificationResponse response) {
+          final String? rawPayload = response.payload;
+          if (rawPayload != null && rawPayload.isNotEmpty && !_tapController.isClosed) {
+            _tapController.add(rawPayload);
+          }
           if (kDebugMode) {
             debugPrint(
               '[NotificationService] Notification tapped: ${response.payload}',
@@ -142,10 +163,26 @@ class NotificationService {
     required String title,
     required String body,
     String? payload,
+    String? tipe,
+    String? actionUrl,
+    int? pesananId,
+    bool isCustomer = false,
   }) async {
+    if (!_alertsEnabled) {
+      return;
+    }
     if (!_inAppController.isClosed) {
       _inAppController.add(
-        LocalPushEvent(id: id, title: title, body: body, payload: payload),
+        LocalPushEvent(
+          id: id,
+          title: title,
+          body: body,
+          payload: payload,
+          tipe: tipe,
+          actionUrl: actionUrl,
+          pesananId: pesananId,
+          isCustomer: isCustomer,
+        ),
       );
     }
 

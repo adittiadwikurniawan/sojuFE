@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/common/result.dart';
@@ -13,6 +14,7 @@ import '../../providers/ai/ai_chat_controller.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import 'widgets/ai_citations_sheet.dart';
 import 'widgets/ai_draft_edit_dialog.dart';
+import 'widgets/ai_knowledge_sheet.dart';
 import 'widgets/chat_conversation_view.dart';
 import 'widgets/chat_history_section.dart';
 import 'widgets/chat_quick_action_cards.dart';
@@ -55,7 +57,7 @@ class ChatbotScreen extends StatefulWidget {
       title: 'Catat Penjualan',
       description: 'Buat draf transaksi penjualan cepat lewat chat AI.',
       ctaLabel: 'Catat Sales',
-      icon: Icons.account_balance_wallet_outlined,
+      icon: CupertinoIcons.money_dollar_circle,
       prompt: 'Catat penjualan hari ini',
       primary: true,
     ),
@@ -63,21 +65,21 @@ class ChatbotScreen extends StatefulWidget {
       title: 'Tambah Barang',
       description: 'Siapkan draf produk baru lalu lengkapi lewat popup.',
       ctaLabel: 'Tambah Menu',
-      icon: Icons.add_box_outlined,
+      icon: CupertinoIcons.plus_square,
       prompt: 'tambah barang ',
     ),
     AiQuickActionItem(
       title: 'Ringkasan Omzet',
       description: 'Cek total omzet, pengeluaran, dan pesanan terbaru.',
       ctaLabel: 'Cek Omzet',
-      icon: Icons.analytics_outlined,
+      icon: CupertinoIcons.chart_bar,
       prompt: 'Ringkasan penjualan dan omzet hari ini',
     ),
     AiQuickActionItem(
       title: 'Tanya SOP & Produk',
       description: 'Cari panduan operasional, FAQ, dan detail produk SOJU.',
       ctaLabel: 'Tanya SOP',
-      icon: Icons.menu_book_outlined,
+      icon: CupertinoIcons.book,
       prompt: 'Apa saja SOP operasional SOJU?',
     ),
   ];
@@ -159,6 +161,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       showReindexButton: _canReindex,
                       isReindexing: state.isReindexing,
                       onReindexTap: _handleReindexTap,
+                      onKnowledgeTap: _canReindex
+                          ? () => AiKnowledgeSheet.show(context)
+                          : null,
                     ),
                     Expanded(
                       child: !state.isInConversation

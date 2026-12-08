@@ -71,6 +71,7 @@ import 'datasources/mock/storefront_mock_datasource.dart';
 import 'datasources/remote/admin_cms_remote_datasource.dart';
 import 'datasources/remote/admin_crm_remote_datasource.dart';
 import 'datasources/remote/admin_order_remote_datasource.dart';
+import 'datasources/remote/admin_promo_remote_datasource.dart';
 import 'datasources/remote/admin_users_remote_datasource.dart';
 import 'datasources/remote/ai_chat_remote_datasource.dart';
 import 'datasources/remote/audit_remote_datasource.dart';
@@ -895,47 +896,8 @@ abstract final class DataProviders {
   }
 
   // =========================================================================
-  // TAHAP 4 CRM: CATATAN/TAG, KOMPLAIN PELANGGAN, & BROADCAST KAMPANYE
+  // CRM v3.1: CATATAN/TAG, BROADCAST KAMPANYE, & ANTREAN WHATSAPP 1-KLIK
   // =========================================================================
-
-  static final List<CrmComplaintItem> _mockComplaints = <CrmComplaintItem>[
-    const CrmComplaintItem(
-      id: 1,
-      pelangganId: 1,
-      pelangganNama: 'Siti Rahma',
-      pelangganEmail: 'siti@example.com',
-      pelangganTelepon: '081234567890',
-      pesananKode: 'SOJU-20261206-001',
-      judul: 'Saus sambal kurang 1 sachet',
-      deskripsi: 'Pesanan enak dan hangat, tapi saus sambalnya kurang satu.',
-      status: 'BARU',
-      dibuatPada: '2026-12-06T10:15:00.000Z',
-    ),
-  ];
-  static int _mockComplaintNextId = 2;
-
-  static CrmComplaintItem _parseComplaintMap(Map<Object?, Object?> m) {
-    final Object? pelObj = m['pelanggan'];
-    final Map<Object?, Object?> pel =
-        pelObj is Map<Object?, Object?> ? pelObj : const <Object?, Object?>{};
-    final Object? ordObj = m['pesanan'];
-    final Map<Object?, Object?> ord =
-        ordObj is Map<Object?, Object?> ? ordObj : const <Object?, Object?>{};
-    return CrmComplaintItem(
-      id: int.tryParse('${m['id'] ?? 0}') ?? 0,
-      pelangganId: int.tryParse('${m['pelangganId'] ?? pel['id'] ?? 0}') ?? 0,
-      pelangganNama: pel['nama']?.toString() ?? 'Pelanggan',
-      pelangganEmail: pel['email']?.toString() ?? '',
-      pelangganTelepon: pel['noTelepon']?.toString(),
-      pesananId: int.tryParse('${m['pesananId'] ?? ord['id'] ?? ''}'),
-      pesananKode: ord['kode']?.toString(),
-      judul: m['judul']?.toString() ?? '',
-      deskripsi: m['deskripsi']?.toString() ?? '',
-      status: m['status']?.toString() ?? 'BARU',
-      tanggapanAdmin: m['tanggapanAdmin']?.toString(),
-      dibuatPada: m['dibuatPada']?.toString(),
-    );
-  }
 
   /// Menyimpan catatan internal & tag CRM pelanggan (`PATCH /api/v1/customers/:id/crm`).
   static Future<String?> updateCustomerCrm({
@@ -968,125 +930,46 @@ abstract final class DataProviders {
     }
   }
 
-  /// Memuat daftar komplain pelanggan (`GET /api/v1/complaints`).
-  static Future<List<CrmComplaintItem>> fetchAdminComplaints({
-    String status = 'SEMUA',
-  }) async {
+  /// Mengambil antrean kirim WhatsApp 1-klik terpersonalisasi (`GET /api/v1/customer-campaigns/:id/whatsapp-queue`).
+  static Future<List<CrmWhatsappQueueItem>> fetchCampaignWhatsappQueue(
+    int campaignId,
+  ) async {
     final ApiClient? client = _apiClient;
     if (client == null) {
-      if (status == 'SEMUA') return List<CrmComplaintItem>.of(_mockComplaints);
-      return _mockComplaints
-          .where((CrmComplaintItem c) => c.status == status)
-          .toList(growable: false);
+      return const <CrmWhatsappQueueItem>[
+        CrmWhatsappQueueItem(
+          pelangganId: 1,
+          nama: 'Siti Rahma',
+          noTelepon: '081234567890',
+          menuFavorit: 'Sosis Solo Ayam',
+          message:
+              'Halo Siti Rahma, nikmati potongan khusus untuk menu Sosis Solo Ayam akhir pekan ini.',
+          waUrl:
+              'https://wa.me/6281234567890?text=Halo%20Siti%20Rahma%2C%20nikmati%20potongan%20khusus%20SOJU%20FnB!',
+        ),
+      ];
     }
     final ApiResponse res = await client.get(
-      '/api/v1/complaints',
-      queryParameters: <String, String>{
-        if (status != 'SEMUA') 'status': status,
-      },
+      '/api/v1/customer-campaigns/$campaignId/whatsapp-queue',
     );
     final Object? body = res.body;
     if (!res.isSuccess || body is! Map) {
-      return const <CrmComplaintItem>[];
+      return const <CrmWhatsappQueueItem>[];
     }
     final Object? data = body['data'];
-    final List<Object?> rawList = data is Map && data['complaints'] is List
-        ? data['complaints'] as List<Object?>
-        : data is List
-            ? data
-            : const <Object?>[];
-    return rawList
-        .whereType<Map<Object?, Object?>>()
-        .map(_parseComplaintMap)
-        .toList(growable: false);
-  }
-
-  /// Mencatat komplain baru oleh admin (`POST /api/v1/complaints`).
-  static Future<CrmComplaintItem> createAdminComplaint({
-    required int pelangganId,
-    String pelangganNama = 'Pelanggan',
-    int? pesananId,
-    required String judul,
-    required String deskripsi,
-  }) async {
-    final ApiClient? client = _apiClient;
-    if (client == null) {
-      final CrmComplaintItem created = CrmComplaintItem(
-        id: _mockComplaintNextId++,
-        pelangganId: pelangganId,
-        pelangganNama: pelangganNama,
-        pesananId: pesananId,
-        judul: judul.trim(),
-        deskripsi: deskripsi.trim(),
-        status: 'BARU',
-        dibuatPada: DateTime.now().toIso8601String(),
+    final List<Object?> queue = data is Map && data['queue'] is List
+        ? data['queue'] as List<Object?>
+        : const <Object?>[];
+    return queue.whereType<Map<Object?, Object?>>().map((Map<Object?, Object?> m) {
+      return CrmWhatsappQueueItem(
+        pelangganId: int.tryParse('${m['pelangganId'] ?? 0}') ?? 0,
+        nama: m['nama']?.toString() ?? 'Pelanggan',
+        noTelepon: m['noTelepon']?.toString() ?? '',
+        menuFavorit: m['menuFavorit']?.toString(),
+        message: m['message']?.toString() ?? '',
+        waUrl: m['waUrl']?.toString() ?? '',
       );
-      _mockComplaints.insert(0, created);
-      return created;
-    }
-    final ApiResponse res = await client.post(
-      '/api/v1/complaints',
-      body: <String, Object?>{
-        'pelangganId': pelangganId,
-        if (pesananId != null) 'pesananId': pesananId,
-        'judul': judul.trim(),
-        'deskripsi': deskripsi.trim(),
-      },
-    );
-    final Object? body = res.body;
-    if (!res.isSuccess || body is! Map || body['data'] is! Map) {
-      final String? msg =
-          body is Map && body['message'] is String ? body['message'] as String : null;
-      throw Exception(msg ?? 'Gagal mencatat komplain (${res.statusCode}).');
-    }
-    return _parseComplaintMap(body['data'] as Map<Object?, Object?>);
-  }
-
-  /// Memperbarui status & tanggapan komplain (`PATCH /api/v1/complaints/:id`).
-  static Future<CrmComplaintItem> updateAdminComplaint({
-    required int complaintId,
-    required String status,
-    String? tanggapanAdmin,
-  }) async {
-    final ApiClient? client = _apiClient;
-    if (client == null) {
-      final int idx =
-          _mockComplaints.indexWhere((CrmComplaintItem c) => c.id == complaintId);
-      if (idx >= 0) {
-        final CrmComplaintItem old = _mockComplaints[idx];
-        final CrmComplaintItem updated = CrmComplaintItem(
-          id: old.id,
-          pelangganId: old.pelangganId,
-          pelangganNama: old.pelangganNama,
-          pelangganEmail: old.pelangganEmail,
-          pelangganTelepon: old.pelangganTelepon,
-          pesananId: old.pesananId,
-          pesananKode: old.pesananKode,
-          judul: old.judul,
-          deskripsi: old.deskripsi,
-          status: status,
-          tanggapanAdmin: tanggapanAdmin ?? old.tanggapanAdmin,
-          dibuatPada: old.dibuatPada,
-        );
-        _mockComplaints[idx] = updated;
-        return updated;
-      }
-      throw Exception('Komplain tidak ditemukan.');
-    }
-    final ApiResponse res = await client.patch(
-      '/api/v1/complaints/$complaintId',
-      body: <String, Object?>{
-        'status': status,
-        if (tanggapanAdmin != null) 'tanggapanAdmin': tanggapanAdmin.trim(),
-      },
-    );
-    final Object? body = res.body;
-    if (!res.isSuccess || body is! Map || body['data'] is! Map) {
-      final String? msg =
-          body is Map && body['message'] is String ? body['message'] as String : null;
-      throw Exception(msg ?? 'Gagal memperbarui komplain (${res.statusCode}).');
-    }
-    return _parseComplaintMap(body['data'] as Map<Object?, Object?>);
+    }).where((CrmWhatsappQueueItem item) => item.waUrl.isNotEmpty).toList(growable: false);
   }
 
   /// Mengirim email uji coba kampanye ke akun Super Admin (`POST /api/v1/customer-campaigns/:id/test-send`).
@@ -1164,30 +1047,118 @@ abstract final class DataProviders {
     }).toList(growable: false);
   }
 
-  /// Pelanggan mengirim keluhan / laporan kendala pesanan (`POST /api/customer/komplain`).
-  static Future<String> submitCustomerComplaint({
-    int? pesananId,
-    required String judul,
-    required String deskripsi,
-  }) async {
+  // =========================================================================
+  // PUSAT PROMO ADMIN & KELOLA PENGETAHUAN / PERSONA AI (v3.1)
+  // =========================================================================
+
+  static AdminPromoRemoteDataSource createAdminPromoDataSource() {
+    return AdminPromoRemoteDataSource(_apiClient);
+  }
+
+  static Future<List<Map<String, Object?>>> fetchAiDocuments() async {
     final ApiClient? client = _apiClient;
     if (client == null) {
-      return 'Keluhan Anda telah diterima oleh tim SOJU.';
+      return const <Map<String, Object?>>[
+        <String, Object?>{
+          'id': 1,
+          'title': 'SOP Pengemasan Frozen Food SOJU',
+          'sourceType': 'SOP',
+        },
+      ];
     }
+    final ApiResponse res = await client.get('/api/v1/ai/documents');
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map) return const <Map<String, Object?>>[];
+    final Object? data = body['data'];
+    if (data is List) {
+      return data
+          .whereType<Map<Object?, Object?>>()
+          .map(
+            (Map<Object?, Object?> m) => <String, Object?>{
+              for (final MapEntry<Object?, Object?> e in m.entries)
+                e.key.toString(): e.value,
+            },
+          )
+          .toList(growable: false);
+    }
+    return const <Map<String, Object?>>[];
+  }
+
+  static Future<void> createAiDocument({
+    required String title,
+    required String content,
+    String sourceType = 'SOP',
+    String roleScope = 'ALL_ADMIN',
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return;
     final ApiResponse res = await client.post(
-      '/api/customer/komplain',
+      '/api/v1/ai/documents',
       body: <String, Object?>{
-        if (pesananId != null) 'pesananId': pesananId,
-        'judul': judul.trim(),
-        'deskripsi': deskripsi.trim(),
+        'title': title,
+        'content': content,
+        'sourceType': sourceType,
+        'roleScope': roleScope,
       },
     );
-    final Object? body = res.body;
-    final String? msg =
-        body is Map && body['message'] is String ? body['message'] as String : null;
     if (!res.isSuccess) {
-      throw Exception(msg ?? 'Gagal mengirim keluhan (${res.statusCode}).');
+      final Object? b = res.body;
+      final String? msg = b is Map && b['message'] is String ? b['message'] as String : null;
+      throw Exception(msg ?? 'Gagal menambahkan dokumen AI (${res.statusCode}).');
     }
-    return msg ?? 'Keluhan berhasil dikirim ke tim SOJU.';
+  }
+
+  static Future<void> deleteAiDocument(int id) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return;
+    final ApiResponse res = await client.delete('/api/v1/ai/documents/$id');
+    if (!res.isSuccess) {
+      final Object? b = res.body;
+      final String? msg = b is Map && b['message'] is String ? b['message'] as String : null;
+      throw Exception(msg ?? 'Gagal menghapus dokumen AI (${res.statusCode}).');
+    }
+  }
+
+  static Future<Map<String, Object?>> fetchAiPersonaConfig() async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return const <String, Object?>{
+        'tone': 'ramah_profesional',
+        'customInstructions': '',
+      };
+    }
+    final ApiResponse res = await client.get('/api/v1/ai/config');
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map || body['data'] is! Map) {
+      return const <String, Object?>{
+        'tone': 'ramah_profesional',
+        'customInstructions': '',
+      };
+    }
+    final Map<Object?, Object?> data = body['data'] as Map<Object?, Object?>;
+    return <String, Object?>{
+      for (final MapEntry<Object?, Object?> e in data.entries)
+        e.key.toString(): e.value,
+    };
+  }
+
+  static Future<void> saveAiPersonaConfig({
+    required String tone,
+    required String customInstructions,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return;
+    final ApiResponse res = await client.put(
+      '/api/v1/ai/config',
+      body: <String, Object?>{
+        'tone': tone,
+        'customInstructions': customInstructions,
+      },
+    );
+    if (!res.isSuccess) {
+      final Object? b = res.body;
+      final String? msg = b is Map && b['message'] is String ? b['message'] as String : null;
+      throw Exception(msg ?? 'Gagal menyimpan persona AI (${res.statusCode}).');
+    }
   }
 }

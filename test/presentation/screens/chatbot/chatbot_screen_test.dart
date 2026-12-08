@@ -1,5 +1,6 @@
 // Widget test: layar Hybrid RAG AI Admin SOJU (`TASK-028`).
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soju_fe/core/common/result.dart';
@@ -383,11 +384,11 @@ void main() {
     expect(composer, findsOneWidget);
     expect(tester.getSize(composer).height, lessThanOrEqualTo(90));
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(CupertinoIcons.back));
     await tester.pumpAndSettle();
     expect(find.text('Alat Cepat'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(CupertinoIcons.back));
     await tester.pumpAndSettle();
     expect(backCount, 1);
   });

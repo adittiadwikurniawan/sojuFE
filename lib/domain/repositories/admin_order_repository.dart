@@ -7,7 +7,10 @@ import '../entities/customer_order_entity.dart';
 
 abstract interface class AdminOrderRepository {
   /// Mengambil daftar pesanan pelanggan dari endpoint admin.
-  Future<Result<List<CustomerOrder>>> fetchOrders({CustomerOrderStatus? status});
+  Future<Result<List<CustomerOrder>>> fetchOrders({
+    CustomerOrderStatus? status,
+    bool sync = false,
+  });
 
   /// Memperbarui status pesanan pelanggan.
   Future<Result<CustomerOrder>> updateOrderStatus({

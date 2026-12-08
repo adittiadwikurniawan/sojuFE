@@ -41,7 +41,10 @@ class AdminOrderMockDataSource implements AdminOrderDataSource {
   final List<Map<String, Object?>> _orders;
 
   @override
-  Future<Map<String, Object?>> fetchOrdersRaw({String? status}) async {
+  Future<Map<String, Object?>> fetchOrdersRaw({
+    String? status,
+    bool sync = false,
+  }) async {
     final List<Map<String, Object?>> filtered = status != null && status.isNotEmpty
         ? _orders.where((Map<String, Object?> o) => o['status'] == status).toList()
         : List<Map<String, Object?>>.from(_orders);

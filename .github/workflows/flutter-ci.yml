@@ -1,10 +1,16 @@
-name: Flutter CI/CD (sojuFe)
+name: Flutter CI/CD (sojuFe — Android & iOS)
 
 on:
   push:
     branches: [main, "feat/*"]
+    tags: ["v*"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analyze-and-test:
@@ -36,8 +42,8 @@ jobs:
       - name: Run unit & widget tests
         run: flutter test --reporter expanded
 
-  build-android-apk:
-    name: Build Android Release APK
+  build-android-release:
+    name: Build Android Release (APK & Play Store AAB)
     needs: analyze-and-test
     runs-on: ubuntu-latest
     steps:
@@ -60,14 +66,89 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Android APK
-        run: >
-          flutter build apk --release
-          --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL || 'http://10.0.2.2:4000/api/v1' }}
+      - name: Configure Android Release Keystore (when secrets are provided)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=../upload-keystore.jks
+          EOF
+            echo "Android release keystore configured."
+          else
+            echo "Android release keystore secrets not set; building with debug signing fallback."
+          fi
 
-      - name: Upload APK artifact
+      - name: Build Android Release APK & AAB
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'http://10.0.2.2:4000/api/v1' }}
+        run: |
+          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          flutter build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - name: Upload Android Release APK
         uses: actions/upload-artifact@v4
         with:
           name: soju-mobile-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload Android Play Store AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: soju-mobile-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+  build-ios-release:
+    name: Build iOS Release (macOS Xcode & CocoaPods)
+    needs: analyze-and-test
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies & iOS CocoaPods
+        run: |
+          flutter pub get
+          cd ios
+          pod install --repo-update
+
+      - name: Build iOS Release (unsigned verification or signed IPA)
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://soju-fnb-backend.onrender.com/api/v1' }}
+          IOS_EXPORT_OPTIONS_PLIST: ${{ secrets.IOS_EXPORT_OPTIONS_PLIST }}
+        run: |
+          if [ -n "$IOS_EXPORT_OPTIONS_PLIST" ]; then
+            echo "$IOS_EXPORT_OPTIONS_PLIST" | base64 --decode > ios/ExportOptions.plist
+            flutter build ipa --release \
+              --export-options-plist=ios/ExportOptions.plist \
+              --dart-define=API_BASE_URL="$API_BASE_URL"
+          else
+            flutter build ios --release --no-codesign \
+              --dart-define=API_BASE_URL="$API_BASE_URL"
+          fi
+
+      - name: Upload iOS Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soju-mobile-ios-build
+          path: |
+            build/ios/ipa/*.ipa
+            build/ios/iphoneos/Runner.app
+          if-no-files-found: warn
           retention-days: 14

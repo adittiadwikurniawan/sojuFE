@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
@@ -72,7 +73,7 @@ class DashboardTopBar extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.menu_rounded,
+                    CupertinoIcons.line_horizontal_3,
                     size: 23 * scale,
                     color: SojuColors.ink,
                   ),
@@ -126,7 +127,7 @@ class _SearchField extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Row(
         children: <Widget>[
-          Icon(Icons.search, size: 21 * scale, color: Colors.black),
+          Icon(CupertinoIcons.search, size: 20 * scale, color: Colors.black),
           SizedBox(width: 12 * scale),
           Expanded(
             child: Text(
@@ -168,8 +169,8 @@ class _NotificationButton extends StatelessWidget {
           alignment: Alignment.center,
           children: <Widget>[
             Icon(
-              Icons.notifications_none,
-              size: 24 * scale,
+              CupertinoIcons.bell,
+              size: 23 * scale,
               color: Colors.black,
             ),
             Positioned(

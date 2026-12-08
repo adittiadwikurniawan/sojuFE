@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/soju_colors.dart';
@@ -22,6 +23,7 @@ class ChatbotTopBar extends StatelessWidget {
     this.showReindexButton = false,
     this.isReindexing = false,
     this.onReindexTap,
+    this.onKnowledgeTap,
   });
 
   final double scale;
@@ -36,6 +38,7 @@ class ChatbotTopBar extends StatelessWidget {
   final bool showReindexButton;
   final bool isReindexing;
   final VoidCallback? onReindexTap;
+  final VoidCallback? onKnowledgeTap;
 
   @override
   Widget build(BuildContext context) {
@@ -68,11 +71,21 @@ class ChatbotTopBar extends StatelessWidget {
               children: <Widget>[
                 _CircleButton(
                   scale: scale,
-                  icon: Icons.arrow_back,
+                  icon: CupertinoIcons.back,
                   label: 'Kembali',
                   onTap: onBack,
                 ),
                 const Spacer(),
+                if (showReindexButton && onKnowledgeTap != null) ...<Widget>[
+                  _CircleButton(
+                    key: const Key('ai_knowledge_button'),
+                    scale: scale,
+                    icon: CupertinoIcons.book,
+                    label: 'Pengetahuan & Persona AI',
+                    onTap: onKnowledgeTap,
+                  ),
+                  SizedBox(width: 8 * scale),
+                ],
                 if (showReindexButton) ...<Widget>[
                   _ReindexButton(
                     key: const Key('ai_reindex_button'),
@@ -84,7 +97,7 @@ class ChatbotTopBar extends StatelessWidget {
                 ],
                 _CircleButton(
                   scale: scale,
-                  icon: Icons.notifications_none,
+                  icon: CupertinoIcons.bell,
                   label: 'Notifikasi',
                   showDot: true,
                   onTap: onNotificationTap,
@@ -145,7 +158,7 @@ class _ReindexButton extends StatelessWidget {
                     ),
                   )
                 : Icon(
-                    Icons.sync_rounded,
+                    CupertinoIcons.arrow_2_circlepath,
                     size: 20 * scale,
                     color: SojuColors.badgeBlue,
                   ),
@@ -158,6 +171,7 @@ class _ReindexButton extends StatelessWidget {
 
 class _CircleButton extends StatelessWidget {
   const _CircleButton({
+    super.key,
     required this.scale,
     required this.icon,
     required this.label,

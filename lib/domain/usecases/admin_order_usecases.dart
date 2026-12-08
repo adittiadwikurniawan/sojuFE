@@ -11,8 +11,11 @@ class GetAdminOrders {
 
   final AdminOrderRepository _repository;
 
-  Future<Result<List<CustomerOrder>>> call({CustomerOrderStatus? status}) {
-    return _repository.fetchOrders(status: status);
+  Future<Result<List<CustomerOrder>>> call({
+    CustomerOrderStatus? status,
+    bool sync = false,
+  }) {
+    return _repository.fetchOrders(status: status, sync: sync);
   }
 }
 

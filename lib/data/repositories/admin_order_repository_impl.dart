@@ -18,10 +18,12 @@ class AdminOrderRepositoryImpl implements AdminOrderRepository {
   @override
   Future<Result<List<CustomerOrder>>> fetchOrders({
     CustomerOrderStatus? status,
+    bool sync = false,
   }) async {
     try {
       final Map<String, Object?> raw = await _dataSource.fetchOrdersRaw(
         status: status?.raw,
+        sync: sync,
       );
       final ApiEnvelopeModel envelope = ApiEnvelopeModel.fromRaw(raw);
       if (!envelope.success || envelope.data == null) {

@@ -94,7 +94,10 @@ class _FakeAdminOrderDataSource implements AdminOrderDataSource {
   CustomerOrderStatus currentStatus = CustomerOrderStatus.menungguKonfirmasi;
 
   @override
-  Future<Map<String, Object?>> fetchOrdersRaw({String? status}) async {
+  Future<Map<String, Object?>> fetchOrdersRaw({
+    String? status,
+    bool sync = false,
+  }) async {
     return <String, Object?>{
       'success': true,
       'data': <Map<String, Object?>>[

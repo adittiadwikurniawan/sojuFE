@@ -65,7 +65,10 @@ class AdminOrdersController extends ChangeNotifier {
   AdminOrdersState _state = const AdminOrdersState.initial();
   AdminOrdersState get state => _state;
 
-  Future<void> load({CustomerOrderStatus? status}) async {
+  Future<void> load({
+    CustomerOrderStatus? status,
+    bool sync = false,
+  }) async {
     _state = _state.copyWith(
       status: AdminOrdersStatus.loading,
       filterStatus: status,
@@ -75,7 +78,7 @@ class AdminOrdersController extends ChangeNotifier {
     notifyListeners();
 
     final Result<List<CustomerOrder>> result =
-        await _getAdminOrders(status: status);
+        await _getAdminOrders(status: status, sync: sync);
 
     result.fold(
       onFailure: (AppFailure failure) {

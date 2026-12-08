@@ -54,10 +54,11 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
     final Object? countObj = m['_count'];
     final int orderCount =
         countObj is Map ? _asInt(countObj['pesanan']) : _asInt(m['orderCount']);
-    final int openComplaints = _asInt(
-      m['jumlahKomplainTerbuka'] ??
-          (countObj is Map ? countObj['komplain'] : 0),
-    );
+    final String rawSegmen = (_asOptString(m['segmen']) ?? 'PERLU_FOLLOW_UP').toUpperCase();
+    final String normalizedSegmen =
+        rawSegmen == 'AKTIF' || rawSegmen == 'SETIA' || rawSegmen == 'RUTIN'
+            ? 'AKTIF'
+            : 'PERLU_FOLLOW_UP';
     return AdminCustomerItem(
       id: _asInt(m['id']),
       name: m['nama']?.toString() ?? m['name']?.toString() ?? '',
@@ -68,14 +69,12 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
       orderCount: orderCount,
       totalBelanja: _asInt(m['totalBelanja']),
       rataRataOrder: _asInt(m['rataRataOrder']),
-      levelMember: _asOptString(m['levelMember']) ?? 'Bronze',
-      poinEstimasi: _asInt(m['poinEstimasi']),
-      segmen: _asOptString(m['segmen']) ?? 'PROSPEK',
-      segmenLabel: _asOptString(m['segmenLabel']) ?? 'Belum Pernah Order',
+      segmen: normalizedSegmen,
+      segmenLabel: _asOptString(m['segmenLabel']) ??
+          (normalizedSegmen == 'AKTIF' ? 'Pelanggan Aktif' : 'Perlu Follow-Up'),
       menuFavorit: _parseStringList(m['menuFavorit']),
       tags: _parseStringList(m['tags']),
       catatanCrm: m['catatanCrm']?.toString() ?? '',
-      openComplaintsCount: openComplaints,
     );
   }
 
@@ -121,10 +120,7 @@ class AdminCrmRepositoryImpl implements AdminCrmRepository {
           active: _asInt(d['aktif']),
           inactive: _asInt(d['nonaktif']),
           promoOptIn: _asInt(d['promosiDiizinkan']),
-          setia: _asInt(d['setia']),
-          rutin: _asInt(d['rutin']),
-          lamaTidakOrder: _asInt(d['lamaTidakOrder']),
-          komplainTerbuka: _asInt(d['komplainTerbuka']),
+          perluFollowUp: _asInt(d['perluFollowUp'] ?? d['lamaTidakOrder']),
         ),
       );
     } on AppFailure catch (f) {

@@ -4,6 +4,8 @@
 // yang terhubung ke `/api/v1/notifications` atau `/api/customer/notifications`
 // serta memicu OS Local Notification saat notifikasi baru tiba.
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_failure.dart';
@@ -20,6 +22,8 @@ class AppInboxNotification {
     required this.dibuatPada,
     this.actionUrl,
     this.dibacaPada,
+    this.pesananId,
+    this.kodePesanan,
   });
 
   final int id;
@@ -29,8 +33,17 @@ class AppInboxNotification {
   final String? actionUrl;
   final DateTime? dibacaPada;
   final DateTime dibuatPada;
+  final int? pesananId;
+  final String? kodePesanan;
 
   bool get isUnread => dibacaPada == null;
+
+  bool get canQuickProcessOrder {
+    final String upper = tipe.toUpperCase();
+    return (upper == 'PESANAN_BARU' || upper == 'PEMBAYARAN_LUNAS') &&
+        pesananId != null &&
+        pesananId! > 0;
+  }
 
   AppInboxNotification copyWith({DateTime? dibacaPada}) {
     return AppInboxNotification(
@@ -41,6 +54,8 @@ class AppInboxNotification {
       actionUrl: actionUrl,
       dibacaPada: dibacaPada ?? this.dibacaPada,
       dibuatPada: dibuatPada,
+      pesananId: pesananId,
+      kodePesanan: kodePesanan,
     );
   }
 
@@ -70,6 +85,23 @@ class AppInboxNotification {
         ? (raw['actionUrl'] as String).trim()
         : null;
 
+    int? pesananId;
+    String? kodePesanan;
+    final Object? metaRaw = raw['meta'];
+    if (metaRaw is Map) {
+      final Object? pidRaw = metaRaw['pesananId'] ?? metaRaw['orderId'];
+      if (pidRaw is int && pidRaw > 0) {
+        pesananId = pidRaw;
+      } else if (pidRaw != null) {
+        final int? parsedPid = int.tryParse(pidRaw.toString());
+        if (parsedPid != null && parsedPid > 0) pesananId = parsedPid;
+      }
+      final Object? kodeRaw = metaRaw['kode'] ?? metaRaw['orderCode'];
+      if (kodeRaw is String && kodeRaw.trim().isNotEmpty) {
+        kodePesanan = kodeRaw.trim();
+      }
+    }
+
     return AppInboxNotification(
       id: id,
       tipe: (raw['tipe'] ?? 'INFO').toString().trim(),
@@ -78,6 +110,8 @@ class AppInboxNotification {
       actionUrl: actionUrl,
       dibacaPada: dibacaPada,
       dibuatPada: parseDate(raw['dibuatPada'], fallback: DateTime.now()),
+      pesananId: pesananId,
+      kodePesanan: kodePesanan,
     );
   }
 }
@@ -149,10 +183,22 @@ class NotificationsController extends ChangeNotifier {
       if (_hasLoadedOnce && _enableOsPushAlerts) {
         for (final AppInboxNotification notif in parsed) {
           if (notif.isUnread && !_knownIds.contains(notif.id)) {
+            final String encodedPayload = jsonEncode(<String, Object?>{
+              'id': notif.id,
+              'tipe': notif.tipe,
+              'actionUrl': notif.actionUrl,
+              'pesananId': notif.pesananId,
+              'isCustomer': isCustomer,
+            });
             NotificationService.instance.showNotification(
               id: notif.id,
               title: notif.judul,
               body: notif.pesan,
+              payload: encodedPayload,
+              tipe: notif.tipe,
+              actionUrl: notif.actionUrl,
+              pesananId: notif.pesananId,
+              isCustomer: isCustomer,
             );
           }
         }

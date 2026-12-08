@@ -54,6 +54,12 @@ enum AdminDrawerItem {
     subtitle: 'Manajemen akun Admin & Super Admin',
     icon: CupertinoIcons.person_crop_circle_badge_checkmark,
     superAdminOnly: true,
+  ),
+  promos(
+    label: 'Pusat Promo & Voucher',
+    subtitle: 'Diskon produk, flash sale & kode voucher',
+    icon: CupertinoIcons.tag_fill,
+    superAdminOnly: true,
   );
 
   const AdminDrawerItem({

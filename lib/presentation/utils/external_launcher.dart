@@ -8,6 +8,31 @@ import 'format.dart';
 /// Nomor WhatsApp resmi admin SOJU (format internasional tanpa `+`).
 const String kSojuAdminWhatsappNumber = '6281234567890';
 
+/// Membuka tautan eksternal HTTP/HTTPS (mis. WhatsApp `wa.me` atau simulator) secara aman.
+Future<bool> launchExternalUrl(
+  BuildContext context,
+  String rawUrl, {
+  String failureMessage = 'Tidak dapat membuka tautan eksternal.',
+}) async {
+  final Uri? uri = Uri.tryParse(rawUrl.trim());
+  if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
+    _showFeedback(context, failureMessage, isError: true);
+    return false;
+  }
+  try {
+    final bool ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      _showFeedback(context, failureMessage, isError: true);
+    }
+    return ok;
+  } catch (_) {
+    if (context.mounted) {
+      _showFeedback(context, failureMessage, isError: true);
+    }
+    return false;
+  }
+}
+
 /// Membuka halaman pembayaran **Midtrans Snap** di browser eksternal secara aman.
 Future<bool> launchMidtransSnapUrl(
   BuildContext context,

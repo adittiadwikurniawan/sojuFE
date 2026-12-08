@@ -5,6 +5,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
@@ -64,8 +65,8 @@ class AuditTopBar extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.arrow_back,
-                      size: 24 * scale,
+                      CupertinoIcons.back,
+                      size: 22 * scale,
                       color: Colors.black,
                     ),
                   ),

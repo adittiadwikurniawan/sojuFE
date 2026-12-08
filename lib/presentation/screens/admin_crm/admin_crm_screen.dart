@@ -1,6 +1,6 @@
 // lib/presentation/screens/admin_crm/admin_crm_screen.dart
 //
-// Layar Pelanggan & CRM 360°, Komplain Pelanggan, serta Broadcast Kampanye (`/admin/crm`).
+// Layar Pelanggan & CRM 360° serta Broadcast Kampanye v3.1 (`/admin/crm`).
 
 import 'dart:math' as math;
 
@@ -35,19 +35,13 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
   late final AdminCrmController _controller;
   final TextEditingController _searchController = TextEditingController();
 
-  List<CrmComplaintItem> _complaints = const <CrmComplaintItem>[];
-  String _complaintStatusFilter = 'SEMUA';
-  bool _loadingComplaints = false;
   int? _busyCampaignId;
 
   static const List<({String code, String label})> _segmentFilters =
       <({String code, String label})>[
     (code: 'SEMUA', label: 'Semua'),
-    (code: 'SETIA', label: 'Pelanggan Setia'),
-    (code: 'RUTIN', label: 'Langganan Rutin'),
-    (code: 'BARU', label: 'Pelanggan Baru'),
-    (code: 'LAMA_TIDAK_ORDER', label: 'Lama Tidak Order'),
-    (code: 'PROSPEK', label: 'Belum Pernah Order'),
+    (code: 'AKTIF', label: 'Pelanggan Aktif'),
+    (code: 'PERLU_FOLLOW_UP', label: 'Perlu Follow-Up'),
   ];
 
   static const List<String> _suggestedTags = <String>[
@@ -65,7 +59,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _controller.loadAll();
-        _loadComplaints();
       }
     });
   }
@@ -75,28 +68,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     _searchController.dispose();
     _controller.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadComplaints({String? status}) async {
-    final String nextStatus = status ?? _complaintStatusFilter;
-    setState(() {
-      _complaintStatusFilter = nextStatus;
-      _loadingComplaints = true;
-    });
-    try {
-      final List<CrmComplaintItem> items =
-          await DataProviders.fetchAdminComplaints(status: nextStatus);
-      if (mounted) {
-        setState(() {
-          _complaints = items;
-          _loadingComplaints = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _loadingComplaints = false);
-      }
-    }
   }
 
   void _showSnack(String message, {bool isError = false}) {
@@ -139,7 +110,7 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
       (
         label: 'Info Promo',
         text:
-            'Halo Kak ${customer.name}! Terima kasih sudah jadi pelanggan ${customer.levelMember} SOJU FnB. Ada promo spesial minggu ini buat Kakak!',
+            'Halo Kak ${customer.name}! Terima kasih sudah jadi pelanggan setia SOJU FnB. Ada promo spesial minggu ini buat Kakak!',
       ),
       (
         label: 'Cek Kepuasan',
@@ -236,7 +207,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                       spacing: 6,
                       runSpacing: 6,
                       children: <Widget>[
-                        _buildLevelChip(customer.levelMember),
                         _BadgeChip(
                           label: customer.segmenLabel,
                           bg: SojuColors.infoSoft,
@@ -287,8 +257,8 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _MiniKpiCard(
-                            label: 'Estimasi Poin',
-                            value: '${customer.poinEstimasi} poin',
+                            label: 'Status Segmen',
+                            value: customer.segmenLabel,
                           ),
                         ),
                       ],
@@ -490,275 +460,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     );
   }
 
-  // ===========================================================================
-  // BOTTOM SHEET KOMPLAIN PELANGGAN (CATAT BARU & TANGGAPI)
-  // ===========================================================================
-
-  Future<void> _openCreateComplaintSheet(List<AdminCustomerItem> customers) async {
-    if (customers.isEmpty) {
-      _showSnack('Belum ada pelanggan yang tersedia.', isError: true);
-      return;
-    }
-    int selectedCustomerId = customers.first.id;
-    final TextEditingController titleCtrl = TextEditingController();
-    final TextEditingController descCtrl = TextEditingController();
-    bool submitting = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: SojuColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (BuildContext sheetCtx) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setSheetState) {
-            final double bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
-            return Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, bottomInset + 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    const Text(
-                      'Catat Komplain Pelanggan',
-                      style: TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: SojuColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<int>(
-                      value: selectedCustomerId,
-                      decoration: _inputDecoration('Pilih Pelanggan'),
-                      items: customers
-                          .map(
-                            (AdminCustomerItem c) => DropdownMenuItem<int>(
-                              value: c.id,
-                              child: Text('${c.name} (${c.email})'),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (int? v) {
-                        if (v != null) {
-                          setSheetState(() => selectedCustomerId = v);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: titleCtrl,
-                      decoration: _inputDecoration('Judul Keluhan'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: descCtrl,
-                      maxLines: 3,
-                      decoration: _inputDecoration('Rincian Keluhan'),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: SojuColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: submitting
-                          ? null
-                          : () async {
-                              if (titleCtrl.text.trim().isEmpty ||
-                                  descCtrl.text.trim().isEmpty) {
-                                _showSnack(
-                                  'Judul dan rincian keluhan wajib diisi.',
-                                  isError: true,
-                                );
-                                return;
-                              }
-                              setSheetState(() => submitting = true);
-                              try {
-                                final AdminCustomerItem chosen = customers
-                                    .firstWhere(
-                                      (AdminCustomerItem c) =>
-                                          c.id == selectedCustomerId,
-                                    );
-                                await DataProviders.createAdminComplaint(
-                                  pelangganId: chosen.id,
-                                  pelangganNama: chosen.name,
-                                  judul: titleCtrl.text.trim(),
-                                  deskripsi: descCtrl.text.trim(),
-                                );
-                                if (sheetCtx.mounted) {
-                                  Navigator.of(sheetCtx).pop();
-                                }
-                                await _loadComplaints();
-                                _showSnack('Komplain pelanggan berhasil dicatat.');
-                              } catch (e) {
-                                if (ctx.mounted) {
-                                  setSheetState(() => submitting = false);
-                                }
-                                _showSnack(
-                                  e.toString().replaceFirst('Exception: ', ''),
-                                  isError: true,
-                                );
-                              }
-                            },
-                      child: Text(submitting ? 'Menyimpan...' : 'Simpan Komplain'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _openResolveComplaintSheet(CrmComplaintItem item) async {
-    final TextEditingController replyCtrl = TextEditingController(
-      text: item.tanggapanAdmin ?? '',
-    );
-    bool saving = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: SojuColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (BuildContext sheetCtx) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setSheetState) {
-            final double bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
-            Future<void> submitStatus(String nextStatus) async {
-              setSheetState(() => saving = true);
-              try {
-                await DataProviders.updateAdminComplaint(
-                  complaintId: item.id,
-                  status: nextStatus,
-                  tanggapanAdmin: replyCtrl.text.trim(),
-                );
-                if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                await _loadComplaints();
-                _showSnack('Status komplain diperbarui menjadi $nextStatus.');
-              } catch (e) {
-                if (ctx.mounted) setSheetState(() => saving = false);
-                _showSnack(
-                  e.toString().replaceFirst('Exception: ', ''),
-                  isError: true,
-                );
-              }
-            }
-
-            return Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, bottomInset + 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            item.judul,
-                            style: const TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: SojuColors.ink,
-                            ),
-                          ),
-                        ),
-                        _buildComplaintStatusBadge(item.status),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${item.pelangganNama}${item.pesananKode != null ? ' • ${item.pesananKode}' : ''}',
-                      style: const TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 12.5,
-                        color: SojuColors.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: SojuColors.homeBackground,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: SojuColors.hairline),
-                      ),
-                      child: Text(
-                        item.deskripsi,
-                        style: const TextStyle(
-                          fontFamily: AppTypography.family,
-                          fontSize: 13,
-                          height: 1.4,
-                          color: SojuColors.ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: replyCtrl,
-                      maxLines: 3,
-                      decoration: _inputDecoration(
-                        'Tanggapan / Solusi dari Tim SOJU',
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed:
-                                saving ? null : () => submitStatus('DIPROSES'),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text('Proses'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed:
-                                saving ? null : () => submitStatus('SELESAI'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: SojuColors.brandEmerald,
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(saving ? 'Menyimpan...' : 'Selesaikan'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
 
   // ===========================================================================
   // BOTTOM SHEET KAMPANYE BROADCAST (COMPOSER + UJI COBA + KIRIM + LOGS)
@@ -897,26 +598,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                         }
                       },
                     ),
-                    if (segment ==
-                        CrmCampaignSegment.tidakMemesanLagi) ...<Widget>[
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: daysCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: _inputDecoration(
-                          'Jumlah Hari Tidak Memesan',
-                        ),
-                      ),
-                    ],
-                    if (segment == CrmCampaignSegment.byTag) ...<Widget>[
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: tagCtrl,
-                        decoration: _inputDecoration(
-                          'Nama Tag Target (contoh: VIP)',
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 12),
                     Row(
                       children: <Widget>[
@@ -1008,14 +689,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                         if (title.isEmpty || subject.isEmpty || body.isEmpty) {
                           return;
                         }
-                        final int? days =
-                            segment == CrmCampaignSegment.tidakMemesanLagi
-                                ? (int.tryParse(daysCtrl.text.trim()) ?? 30)
-                                : null;
-                        final String? fTag =
-                            segment == CrmCampaignSegment.byTag
-                                ? tagCtrl.text.trim()
-                                : null;
                         final bool ok = await _controller.saveCampaign(
                           existingId: existing?.id,
                           draft: CrmCampaignDraft(
@@ -1023,9 +696,7 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                             subject: subject,
                             body: body,
                             segment: segment,
-                            inactiveDays: days,
                             channel: channel,
-                            filterTag: fTag,
                           ),
                         );
                         if (ok && sheetCtx.mounted) {
@@ -1097,6 +768,168 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     } finally {
       if (mounted) setState(() => _busyCampaignId = null);
     }
+  }
+
+  Future<void> _openWhatsappQueueSheet(CrmCampaignItem item) async {
+    final List<CrmWhatsappQueueItem> queue =
+        await DataProviders.fetchCampaignWhatsappQueue(item.id);
+    if (!mounted) return;
+    final Set<int> sentIds = <int>{};
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: SojuColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext ctx) {
+        return StatefulBuilder(
+          builder: (BuildContext innerCtx, StateSetter setSheetState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      const Expanded(
+                        child: Text(
+                          'Antrean Kirim WhatsApp',
+                          style: TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: SojuColors.ink,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${sentIds.length}/${queue.length} dibuka',
+                        style: const TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: SojuColors.whatsappGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Klik Kirim WA per pelanggan untuk membuka pesan promo yang sudah dipersonalisasi otomatis.',
+                    style: TextStyle(
+                      fontFamily: AppTypography.family,
+                      fontSize: 12.5,
+                      color: SojuColors.inkMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (queue.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(
+                          'Belum ada pelanggan dengan nomor WhatsApp valid pada segmen ini.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 420),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: queue.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, int i) {
+                          final CrmWhatsappQueueItem row = queue[i];
+                          final bool done = sentIds.contains(row.pelangganId);
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: done
+                                  ? const Color(0xFFF0FDF4)
+                                  : SojuColors.field,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: done
+                                    ? const Color(0xFFBBF7D0)
+                                    : SojuColors.hairline,
+                              ),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        row.nama,
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: SojuColors.ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        row.noTelepon,
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: 12,
+                                          color: SojuColors.inkMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: () {
+                                    setSheetState(
+                                      () => sentIds.add(row.pelangganId),
+                                    );
+                                    launchExternalUrl(
+                                      innerCtx,
+                                      row.waUrl,
+                                      failureMessage:
+                                          'Tidak dapat membuka WhatsApp untuk ${row.nama}.',
+                                    );
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: done
+                                        ? SojuColors.positive
+                                        : SojuColors.whatsappGreen,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    done
+                                        ? CupertinoIcons.checkmark_alt
+                                        : CupertinoIcons.chat_bubble_text_fill,
+                                    size: 14,
+                                  ),
+                                  label: Text(done ? 'Dibuka' : 'Kirim WA'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _openCampaignLogsSheet(CrmCampaignItem item) async {
@@ -1291,8 +1124,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                               : switch (state.activeTab) {
                                   AdminCrmTab.customers =>
                                     _buildCustomersTab(scale, state),
-                                  AdminCrmTab.complaints =>
-                                    _buildComplaintsTab(scale, state),
                                   AdminCrmTab.campaigns =>
                                     _buildCampaignsTab(scale, state),
                                 },
@@ -1366,7 +1197,7 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                   ),
                 ),
                 Text(
-                  'Profil 360°, keluhan pelanggan & broadcast promo',
+                  'Profil 360°, tindak lanjut WA & broadcast promo',
                   style: TextStyle(
                     fontFamily: AppTypography.family,
                     fontSize: 12 * scale,
@@ -1392,23 +1223,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
               ),
               icon: const Icon(CupertinoIcons.add, size: 16),
               label: const Text('Kampanye'),
-            )
-          else if (state.activeTab == AdminCrmTab.complaints)
-            FilledButton.icon(
-              key: const Key('admin_crm_add_complaint'),
-              onPressed: () => _openCreateComplaintSheet(state.customers),
-              style: FilledButton.styleFrom(
-                backgroundColor: SojuColors.primary,
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12 * scale,
-                  vertical: 10 * scale,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14 * scale),
-                ),
-              ),
-              icon: const Icon(CupertinoIcons.add, size: 16),
-              label: const Text('Komplain'),
             ),
         ],
       ),
@@ -1422,9 +1236,8 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     })>[
       (label: 'Total', val: '${s.total}'),
       (label: 'Aktif', val: '${s.active}'),
-      (label: 'Setia', val: '${s.setia}'),
+      (label: 'Follow-Up', val: '${s.perluFollowUp}'),
       (label: 'Izin Promo', val: '${s.promoOptIn}'),
-      (label: 'Komplain', val: '${s.komplainTerbuka}'),
     ];
 
     return Padding(
@@ -1493,16 +1306,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                 label: 'Pelanggan (${state.customers.length})',
                 selected: state.activeTab == AdminCrmTab.customers,
                 onTap: () => _controller.selectTab(AdminCrmTab.customers),
-              ),
-            ),
-            Expanded(
-              child: _CrmTabButton(
-                label: 'Komplain (${_complaints.length})',
-                selected: state.activeTab == AdminCrmTab.complaints,
-                onTap: () {
-                  _controller.selectTab(AdminCrmTab.complaints);
-                  _loadComplaints();
-                },
               ),
             ),
             if (widget.isSuperAdmin)
@@ -1675,7 +1478,15 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                                       ),
                                     ),
                                   ),
-                                  _buildLevelChip(c.levelMember),
+                                  _BadgeChip(
+                                    label: c.segmenLabel,
+                                    bg: c.segmen == 'AKTIF'
+                                        ? SojuColors.incomeSoft
+                                        : SojuColors.amberSoft,
+                                    fg: c.segmen == 'AKTIF'
+                                        ? SojuColors.positive
+                                        : SojuColors.amberInk,
+                                  ),
                                   if (widget.isSuperAdmin)
                                     Switch(
                                       activeColor: SojuColors.primary,
@@ -1760,171 +1571,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     );
   }
 
-  Widget _buildComplaintsTab(double scale, AdminCrmState state) {
-    const List<({String code, String label})> filters =
-        <({String code, String label})>[
-      (code: 'SEMUA', label: 'Semua'),
-      (code: 'BARU', label: 'Baru'),
-      (code: 'DIPROSES', label: 'Diproses'),
-      (code: 'SELESAI', label: 'Selesai'),
-    ];
-
-    return Column(
-      children: <Widget>[
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.fromLTRB(16 * scale, 8, 16 * scale, 0),
-            itemCount: filters.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, int i) {
-              final ({String code, String label}) f = filters[i];
-              final bool selected = _complaintStatusFilter == f.code;
-              return ChoiceChip(
-                label: Text(
-                  f.label,
-                  style: TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : SojuColors.inkMuted,
-                  ),
-                ),
-                selected: selected,
-                selectedColor: SojuColors.primary,
-                backgroundColor: SojuColors.surface,
-                side: const BorderSide(color: SojuColors.hairline),
-                onSelected: (_) => _loadComplaints(status: f.code),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: _loadingComplaints
-              ? const Center(
-                  child: CircularProgressIndicator(color: SojuColors.primary),
-                )
-              : _complaints.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            CupertinoIcons.checkmark_shield,
-                            size: 46 * scale,
-                            color: SojuColors.brandEmerald,
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'Tidak ada komplain pada filter ini.',
-                            style: TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontWeight: FontWeight.w600,
-                              color: SojuColors.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: () => _loadComplaints(),
-                      child: ListView.separated(
-                        padding: EdgeInsets.fromLTRB(
-                          16 * scale,
-                          6 * scale,
-                          16 * scale,
-                          32 * scale,
-                        ),
-                        itemCount: _complaints.length,
-                        separatorBuilder: (_, __) =>
-                            SizedBox(height: 10 * scale),
-                        itemBuilder: (_, int i) {
-                          final CrmComplaintItem item = _complaints[i];
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(16 * scale),
-                            onTap: () => _openResolveComplaintSheet(item),
-                            child: Container(
-                              padding: EdgeInsets.all(14 * scale),
-                              decoration: BoxDecoration(
-                                color: SojuColors.surface,
-                                borderRadius: BorderRadius.circular(16 * scale),
-                                border: Border.all(color: SojuColors.hairline),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Row(
-                                    children: <Widget>[
-                                      Expanded(
-                                        child: Text(
-                                          item.judul,
-                                          style: TextStyle(
-                                            fontFamily: AppTypography.family,
-                                            fontSize: 14.5 * scale,
-                                            fontWeight: FontWeight.w700,
-                                            color: SojuColors.ink,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _buildComplaintStatusBadge(item.status),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${item.pelangganNama}${item.pesananKode != null ? ' • ${item.pesananKode}' : ''}',
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: 12 * scale,
-                                      fontWeight: FontWeight.w600,
-                                      color: SojuColors.primaryDeep,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    item.deskripsi,
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.family,
-                                      fontSize: 12.5 * scale,
-                                      color: SojuColors.inkMuted,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                  if (item.tanggapanAdmin != null &&
-                                      item.tanggapanAdmin!
-                                          .trim()
-                                          .isNotEmpty) ...<Widget>[
-                                    const SizedBox(height: 8),
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: SojuColors.incomeSoft,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        'Tanggapan: ${item.tanggapanAdmin}',
-                                        style: const TextStyle(
-                                          fontFamily: AppTypography.family,
-                                          fontSize: 12,
-                                          color: SojuColors.positive,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-        ),
-      ],
-    );
-  }
 
   Widget _buildCampaignsTab(double scale, AdminCrmState state) {
     if (state.campaigns.isEmpty) {
@@ -2048,6 +1694,21 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                         label: const Text('Ubah'),
                       ),
                     OutlinedButton.icon(
+                      key: Key('campaign_wa_queue_${item.id}'),
+                      onPressed: isBusy
+                          ? null
+                          : () => _openWhatsappQueueSheet(item),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: SojuColors.whatsappGreen,
+                        side: const BorderSide(color: Color(0xFFA7F3D0)),
+                      ),
+                      icon: const Icon(
+                        CupertinoIcons.chat_bubble_text_fill,
+                        size: 14,
+                      ),
+                      label: const Text('Antrean WA'),
+                    ),
+                    OutlinedButton.icon(
                       key: Key('campaign_test_send_${item.id}'),
                       onPressed: isBusy
                           ? null
@@ -2094,49 +1755,6 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
         },
       ),
     );
-  }
-
-  Widget _buildLevelChip(String level) {
-    final String upper = level.toUpperCase();
-    if (upper == 'GOLD') {
-      return const _BadgeChip(
-        label: 'Gold',
-        bg: Color(0xFFFEF3C7),
-        fg: Color(0xFFB45309),
-      );
-    }
-    if (upper == 'SILVER') {
-      return const _BadgeChip(
-        label: 'Silver',
-        bg: Color(0xFFE2E8F0),
-        fg: Color(0xFF334155),
-      );
-    }
-    return const _BadgeChip(
-      label: 'Bronze',
-      bg: Color(0xFFFFEDD5),
-      fg: Color(0xFF9A3412),
-    );
-  }
-
-  Widget _buildComplaintStatusBadge(String status) {
-    return switch (status) {
-      'SELESAI' => const _BadgeChip(
-          label: 'Selesai',
-          bg: SojuColors.incomeSoft,
-          fg: SojuColors.positive,
-        ),
-      'DIPROSES' => const _BadgeChip(
-          label: 'Diproses',
-          bg: SojuColors.infoSoft,
-          fg: SojuColors.primary,
-        ),
-      _ => const _BadgeChip(
-          label: 'Baru',
-          bg: SojuColors.amberSoft,
-          fg: SojuColors.amberInk,
-        ),
-    };
   }
 
   Widget _buildCampaignStatusBadge(String status) {

@@ -24,6 +24,7 @@ import '../../presentation/screens/admin_cms/admin_cms_screen.dart';
 import '../../presentation/screens/admin_crm/admin_crm_screen.dart';
 import '../../presentation/screens/admin_orders/admin_orders_screen.dart';
 import '../../presentation/screens/admin_pos/admin_pos_mdi_screen.dart';
+import '../../presentation/screens/admin_promo/admin_promo_screen.dart';
 import '../../presentation/screens/admin_users/admin_users_screen.dart';
 import '../../presentation/screens/analytics/analytics_screen.dart';
 import '../../presentation/screens/audit/audit_screen.dart';
@@ -145,6 +146,9 @@ abstract final class AppRoutes {
 
   /// Drawer khusus `SUPER_ADMIN`: Ringkasan Pelanggan & CRM.
   static const String adminCrm = '/admin/crm';
+
+  /// Drawer khusus `SUPER_ADMIN`: Pusat Promo & Voucher.
+  static const String adminPromos = '/admin/promos';
 
   // --- Drill-down & Utilitas Admin (di luar navbar bawah) ---
 
@@ -280,6 +284,22 @@ abstract final class AppRouter {
               return homeRouteForRole(authController.state.role);
             }
             return AppRoutes.customerHome;
+          },
+        ),
+        GoRoute(
+          path: '/payment-finish',
+          redirect: (BuildContext context, GoRouterState state) =>
+              AppRoutes.customerOrders,
+        ),
+        GoRoute(
+          path: '/email-verified',
+          redirect: (BuildContext context, GoRouterState state) {
+            if (authController != null &&
+                authController.state.isAuthenticated &&
+                authController.state.user != null) {
+              return homeRouteForRole(authController.state.role);
+            }
+            return AppRoutes.login;
           },
         ),
         GoRoute(
@@ -703,6 +723,18 @@ abstract final class AppRouter {
             ),
           ),
         ),
+        GoRoute(
+          path: AppRoutes.adminPromos,
+          builder: (BuildContext context, GoRouterState state) =>
+              _AuthUserBuilder(
+            controller: authController,
+            builder: (BuildContext context, AuthUser? user) => AdminPromoScreen(
+              isSuperAdmin: user?.role.isSuperAdmin ?? true,
+              dataSourceFactory: DataProviders.createAdminPromoDataSource,
+              onBack: () => _popOrDashboard(context),
+            ),
+          ),
+        ),
 
         // =====================================================================
         // RUTE DRILL-DOWN & MODAL ADMIN (DI LUAR SHELL)
@@ -714,8 +746,13 @@ abstract final class AppRouter {
             controller: authController,
             builder: (BuildContext context, AuthUser? user) {
               final bool isCustomer = user?.role.isCustomer ?? false;
+              final bool canUseLiveApi =
+                  DataProviders.hasApiClient && user != null;
               return NotificationsScreen(
-                controllerFactory: DataProviders.hasApiClient
+                key: ValueKey<String>(
+                  'notif_${user?.role.name ?? 'guest'}_${user?.id ?? 0}',
+                ),
+                controllerFactory: canUseLiveApi
                     ? () => DataProviders.createNotificationsController(
                           isCustomer: isCustomer,
                         )
@@ -730,16 +767,26 @@ abstract final class AppRouter {
                   }
                 },
                 onReconcile: () => context.go(AppRoutes.analytics),
+                onQuickProcessOrder: canUseLiveApi && !isCustomer
+                    ? (item, int orderId) async {
+                        final ordersCtrl =
+                            DataProviders.createAdminOrdersController();
+                        try {
+                          return await ordersCtrl.updateStatus(
+                            orderId: orderId,
+                            newStatus: CustomerOrderStatus.diproses,
+                          );
+                        } finally {
+                          ordersCtrl.dispose();
+                        }
+                      }
+                    : null,
                 onOpenNotificationUrl: (String? actionUrl) {
                   if (isCustomer) {
                     context.go(AppRoutes.customerOrders);
                   } else if (actionUrl != null &&
-                      (actionUrl.contains('customers') ||
-                          actionUrl.contains('complaints'))) {
+                      actionUrl.contains('customers')) {
                     context.go(AppRoutes.adminCrm);
-                  } else if (actionUrl != null &&
-                      actionUrl.contains('orders')) {
-                    context.go(AppRoutes.adminOrders);
                   } else {
                     context.go(AppRoutes.adminOrders);
                   }
@@ -1116,6 +1163,7 @@ abstract final class AppRouter {
         AdminDrawerItem.audit => AppRoutes.audit,
         AdminDrawerItem.profile => AppRoutes.profile,
         AdminDrawerItem.users => AppRoutes.adminUsers,
+        AdminDrawerItem.promos => AppRoutes.adminPromos,
         AdminDrawerItem.cms => AppRoutes.adminCms,
         AdminDrawerItem.crm => AppRoutes.adminCrm,
       };
@@ -1129,6 +1177,7 @@ abstract final class AppRouter {
       AppRoutes.audit => AdminDrawerItem.audit,
       AppRoutes.profile || AppRoutes.adminAccount => AdminDrawerItem.profile,
       AppRoutes.adminUsers => AdminDrawerItem.users,
+      AppRoutes.adminPromos => AdminDrawerItem.promos,
       AppRoutes.adminCms => AdminDrawerItem.cms,
       AppRoutes.adminCrm => AdminDrawerItem.crm,
       _ => null,
@@ -1172,6 +1221,8 @@ abstract final class AppRouter {
   static bool _isSuperAdminOnlyRoute(String location) {
     return location == AppRoutes.adminUsers ||
         location.startsWith('${AppRoutes.adminUsers}/') ||
+        location == AppRoutes.adminPromos ||
+        location.startsWith('${AppRoutes.adminPromos}/') ||
         location == AppRoutes.audit ||
         location.startsWith('${AppRoutes.audit}/');
   }
@@ -1407,7 +1458,7 @@ class _AdminShellState extends State<_AdminShell> {
       builder: (BuildContext context, AuthUser? authUser) =>
           GlobalNotificationWatcher(
         isCustomer: false,
-        enabled: authUser != null,
+        enabled: authUser != null && !authUser.role.isCustomer,
         child: Scaffold(
       key: _scaffoldKey,
       backgroundColor: SojuColors.homeBackground,

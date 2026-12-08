@@ -110,12 +110,12 @@ void main() {
       await remoteDataSource.forgotPasswordAdminRaw(
         email: 'admin@bukudapur.com',
       );
-      expect(apiClient.lastPath, '/api/v1/auth/forgot-password');
+      expect(apiClient.lastPath, '/api/v1/auth/unified-forgot-password');
 
       await remoteDataSource.forgotPasswordCustomerRaw(
         email: 'budi@contoh.com',
       );
-      expect(apiClient.lastPath, '/api/customer/auth/lupa-password');
+      expect(apiClient.lastPath, '/api/v1/auth/unified-forgot-password');
 
       await remoteDataSource.resetPasswordAdminRaw(
         token: 'tok-admin',

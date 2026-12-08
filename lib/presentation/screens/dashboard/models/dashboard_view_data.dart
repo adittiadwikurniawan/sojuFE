@@ -75,7 +75,7 @@ class DashboardViewData {
       thisWeekLegend: 'Minggu Ini',
     ),
     assistant: AssistantCardData(
-      title: 'Tanya BukuKita AI',
+      title: 'Tanya Asisten AI SOJU',
       subtitle: 'Asisten pencatat suara, chat & stok dapur',
       inputHint: 'Ketik perintah atau tempel chat pesanan WhatsApp',
       quickCommands: <AssistantCommandData>[

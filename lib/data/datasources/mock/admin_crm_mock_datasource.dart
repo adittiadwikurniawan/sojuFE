@@ -17,17 +17,14 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
       '_count': <String, Object?>{'pesanan': 3},
       'totalBelanja': 620000,
       'rataRataOrder': 206667,
-      'levelMember': 'Silver',
-      'poinEstimasi': 62,
-      'segmen': 'RUTIN',
-      'segmenLabel': 'Langganan Rutin',
+      'segmen': 'AKTIF',
+      'segmenLabel': 'Pelanggan Aktif',
       'menuFavorit': <Map<String, Object?>>[
         <String, Object?>{'nama': 'Sosis Solo Ayam', 'qty': 6},
         <String, Object?>{'nama': 'Risoles Mayo', 'qty': 4},
       ],
       'tags': <String>['VIP', 'Suka Pedas'],
       'catatanCrm': 'Pelanggan rutin pesan setiap akhir pekan.',
-      'jumlahKomplainTerbuka': 0,
     },
   ];
 
@@ -67,18 +64,11 @@ class AdminCrmMockDataSource implements AdminCrmDataSource {
         'aktif': aktif,
         'nonaktif': total - aktif,
         'promosiDiizinkan': promo,
-        'setia': _customers
-            .where((Map<String, Object?> c) => c['segmen'] == 'SETIA')
-            .length,
-        'rutin': _customers
-            .where((Map<String, Object?> c) => c['segmen'] == 'RUTIN')
-            .length,
-        'lamaTidakOrder': _customers
+        'perluFollowUp': _customers
             .where(
-              (Map<String, Object?> c) => c['segmen'] == 'LAMA_TIDAK_ORDER',
+              (Map<String, Object?> c) => c['segmen'] == 'PERLU_FOLLOW_UP',
             )
             .length,
-        'komplainTerbuka': 1,
       },
     };
   }

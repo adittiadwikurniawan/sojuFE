@@ -75,6 +75,13 @@ class AppConfig {
   /// Apakah base URL API sudah tersedia.
   static bool get hasApiBaseUrl => apiBaseUrl.isNotEmpty;
 
+  /// Apakah aplikasi berjalan dalam mode rilis namun masih memakai fallback localhost/10.0.2.2.
+  static bool get isUsingLocalDefaultInRelease =>
+      kReleaseMode && _configuredApiBaseUrl.trim().isEmpty;
+
+  /// Apakah origin API menggunakan protokol HTTPS produksi.
+  static bool get isHttpsApi => apiOrigin.toLowerCase().startsWith('https://');
+
   /// OAuth Web Client ID untuk Google Sign-In dan verifikasi backend.
   ///
   /// Isi lewat:

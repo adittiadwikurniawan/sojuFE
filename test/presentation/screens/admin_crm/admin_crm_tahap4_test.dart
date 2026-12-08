@@ -1,6 +1,6 @@
 // test/presentation/screens/admin_crm/admin_crm_tahap4_test.dart
 //
-// Widget & unit test CRM Tahap 4: Profil 360°, Komplain Pelanggan, & Broadcast Kampanye.
+// Widget & unit test CRM v3.1: Profil 360° (2 tab tanpa komplain), Broadcast & Antrean WA 1-Klik.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +16,7 @@ void main() {
     DataProviders.resetAuth();
   });
 
-  test('AdminCrmRepositoryImpl mem-parsing metrik 360° dan kanal kampanye',
+  test('AdminCrmRepositoryImpl mem-parsing metrik 360° v3.1 dan kanal kampanye',
       () async {
     final AdminCrmRepositoryImpl repo = AdminCrmRepositoryImpl(
       AdminCrmMockDataSource(),
@@ -24,15 +24,13 @@ void main() {
 
     final summaryRes = await repo.fetchCustomerSummary();
     expect(summaryRes.isSuccess, isTrue);
-    expect(summaryRes.valueOrNull!.komplainTerbuka, 1);
+    expect(summaryRes.valueOrNull!.active, 1);
 
     final customersRes = await repo.fetchCustomers();
     expect(customersRes.isSuccess, isTrue);
     final AdminCustomerItem siti = customersRes.valueOrNull!.first;
-    expect(siti.levelMember, 'Silver');
     expect(siti.totalBelanja, 620000);
-    expect(siti.poinEstimasi, 62);
-    expect(siti.segmen, 'RUTIN');
+    expect(siti.segmen, 'AKTIF');
     expect(siti.tags, contains('VIP'));
 
     final campaignsRes = await repo.fetchCampaigns();
@@ -40,10 +38,11 @@ void main() {
     final CrmCampaignItem camp = campaignsRes.valueOrNull!.first;
     expect(camp.channel, CrmCampaignChannel.email);
     expect(camp.status, 'DRAF');
+    expect(CrmCampaignChannel.fromApi('WHATSAPP'), CrmCampaignChannel.whatsapp);
   });
 
   testWidgets(
-    'AdminCrmScreen membuka Profil 360°, menyimpan catatan CRM, tab Komplain, dan aksi Broadcast',
+    'AdminCrmScreen menampilkan 2 tab CRM, membuka Profil 360°, simpan catatan, & Antrean WA 1-Klik',
     (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 932));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -58,12 +57,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Pastikan tab Komplain yang mati sudah tidak ada
+      expect(find.textContaining('Komplain ('), findsNothing);
+
       // 1. Tap kartu pelanggan -> Profil 360° terbuka
       await tester.tap(find.byKey(const Key('crm_customer_card_1')));
       await tester.pumpAndSettle();
 
       expect(find.text('Follow-Up WhatsApp 1-Klik'), findsOneWidget);
-      expect(find.text('62 poin'), findsOneWidget);
       expect(find.text('Menu Favorit'), findsOneWidget);
 
       // Edit catatan & simpan
@@ -80,19 +81,22 @@ void main() {
         findsOneWidget,
       );
 
-      // 2. Pindah ke tab Komplain
-      await tester.tap(find.textContaining('Komplain ('));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Saus sambal kurang 1 sachet'), findsOneWidget);
-
-      // 3. Pindah ke tab Kampanye CRM & uji coba kirim
+      // 2. Pindah ke tab Kampanye CRM & cek Antrean WA + Uji Coba
       await tester.tap(find.textContaining('Kampanye CRM'));
       await tester.pumpAndSettle();
 
       expect(find.text('Email Promo'), findsOneWidget);
+      expect(find.byKey(const Key('campaign_wa_queue_1')), findsOneWidget);
       expect(find.byKey(const Key('campaign_test_send_1')), findsOneWidget);
       expect(find.byKey(const Key('campaign_dispatch_1')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('campaign_wa_queue_1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Antrean Kirim WhatsApp'), findsOneWidget);
+      expect(find.text('Siti Rahma'), findsWidgets);
+      Navigator.of(tester.element(find.text('Antrean Kirim WhatsApp'))).pop();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('campaign_test_send_1')));
       await tester.pumpAndSettle();

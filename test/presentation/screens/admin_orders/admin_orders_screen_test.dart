@@ -40,7 +40,10 @@ class _FakeAdminOrderRepository implements AdminOrderRepository {
   bool shouldFail = false;
 
   @override
-  Future<Result<List<CustomerOrder>>> fetchOrders({CustomerOrderStatus? status}) async {
+  Future<Result<List<CustomerOrder>>> fetchOrders({
+    CustomerOrderStatus? status,
+    bool sync = false,
+  }) async {
     if (shouldFail) {
       return Result.failure(const ServerFailure(message: 'Gagal memuat dari server'));
     }

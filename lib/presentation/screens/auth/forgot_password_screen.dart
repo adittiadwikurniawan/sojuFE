@@ -8,7 +8,6 @@ import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
 import '../../../domain/entities/auth_session_entity.dart';
 import '../../widgets/feedback/form_error_card.dart';
-import 'widgets/auth_portal_selector.dart';
 import 'widgets/auth_primary_button.dart';
 import 'widgets/auth_secondary_button.dart';
 import 'widgets/auth_text_field.dart';
@@ -67,7 +66,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
 
-  late AuthPortal _selectedPortal = widget.initialPortal;
+  late final AuthPortal _selectedPortal = widget.initialPortal;
   bool _isSending = false;
   bool _sent = false;
   int _resendCooldown = 0;
@@ -307,18 +306,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AuthPortalSelector(
-              scale: scale,
-              selectedPortal: _selectedPortal,
-              enabled: !_isSending,
-              onChanged: (AuthPortal portal) {
-                setState(() {
-                  _selectedPortal = portal;
-                  _errorMessage = null;
-                });
-              },
-            ),
-            SizedBox(height: 16 * scale),
             AuthTextField(
               scale: scale,
               controller: _emailController,

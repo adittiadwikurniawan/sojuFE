@@ -1,0 +1,9 @@
+# Salin file ini ke android/key.properties (JANGAN pernah di-commit ke Git!)
+# Buat keystore sekali saja lewat perintah:
+#   keytool -genkey -v -keystore ~/soju-upload-keystore.jks \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias soju-upload
+
+storePassword=CHANGE_ME_STORE_PASSWORD
+keyPassword=CHANGE_ME_KEY_PASSWORD
+keyAlias=soju-upload
+storeFile=/Users/mymac/soju-upload-keystore.jks
