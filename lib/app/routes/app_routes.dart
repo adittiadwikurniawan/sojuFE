@@ -440,6 +440,7 @@ abstract final class AppRouter {
                   user: user,
                   catalogControllerFactory: () => CustomerCatalogController(
                     getProducts: DataProviders.getCatalogProducts(),
+                    loadHeroBanner: DataProviders.fetchStorefrontHeroBanner,
                   ),
                   cartController: effectiveCartController,
                   onOpenCart: () => context.go(AppRoutes.customerCart),
@@ -462,6 +463,7 @@ abstract final class AppRouter {
                   user: user,
                   catalogControllerFactory: () => CustomerCatalogController(
                     getProducts: DataProviders.getCatalogProducts(),
+                    loadHeroBanner: DataProviders.fetchStorefrontHeroBanner,
                   ),
                   cartController: effectiveCartController,
                   onOpenCart: () => context.go(AppRoutes.customerCart),

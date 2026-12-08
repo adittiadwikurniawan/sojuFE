@@ -10,6 +10,21 @@ const int kCartMaxQuantity = 99;
 /// Batas panjang catatan per item sesuai backend.
 const int kCartNoteMaxLength = 255;
 
+/// Informasi konten Hero Banner CMS (`headline_beranda` & `produk_unggulan`).
+class StorefrontHeroBanner {
+  const StorefrontHeroBanner({
+    required this.title,
+    this.subtitle,
+    this.description,
+    this.featuredProductIds = const <int>[],
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? description;
+  final List<int> featuredProductIds;
+}
+
 /// Informasi badge promo & harga coret aman dari `/api/public/products`.
 class CatalogProductPromo {
   const CatalogProductPromo({

@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
@@ -119,16 +120,48 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
     }
   }
 
-  CatalogProduct? _pickHeroPromo(List<CatalogProduct> all) {
-    final List<CatalogProduct> promos =
-        all.where((CatalogProduct p) => p.hasPromoDiscount).toList();
-    if (promos.isEmpty) return null;
-    promos.sort((CatalogProduct a, CatalogProduct b) {
-      final int aPct = a.promo?.persenDiskon ?? 0;
-      final int bPct = b.promo?.persenDiskon ?? 0;
-      return bPct.compareTo(aPct);
+  /// Mengembalikan daftar produk dengan promo `FLASH_SALE` yang masih aktif
+  /// (belum melewati `berlakuSampai`), diurutkan dari diskon terbesar.
+  List<CatalogProduct> _pickActiveFlashSales(
+    List<CatalogProduct> all,
+    DateTime now,
+  ) {
+    final List<CatalogProduct> flashSales = all.where((CatalogProduct p) {
+      final CatalogProductPromo? promo = p.promo;
+      if (promo == null || promo.diskonNominal <= 0) return false;
+      if (promo.tipe.toUpperCase() != 'FLASH_SALE') return false;
+      final DateTime? end = promo.berlakuSampai;
+      if (end != null && !end.isAfter(now)) return false;
+      return true;
+    }).toList();
+    flashSales.sort((CatalogProduct a, CatalogProduct b) {
+      final int pct =
+          (b.promo?.persenDiskon ?? 0).compareTo(a.promo?.persenDiskon ?? 0);
+      if (pct != 0) return pct;
+      return (b.promo?.diskonNominal ?? 0)
+          .compareTo(a.promo?.diskonNominal ?? 0);
     });
-    return promos.first;
+    return flashSales.take(5).toList(growable: false);
+  }
+
+  /// Memilih produk unggulan untuk Slide Banner CMS (berdasarkan `produk_unggulan`
+  /// CMS bila ada, atau fallback produk berfoto/pertama di katalog).
+  CatalogProduct? _pickFeaturedProduct(
+    List<CatalogProduct> all,
+    StorefrontHeroBanner? heroBanner,
+  ) {
+    if (all.isEmpty) return null;
+    final List<int> preferredIds =
+        heroBanner?.featuredProductIds ?? const <int>[];
+    for (final int id in preferredIds) {
+      for (final CatalogProduct p in all) {
+        if (p.id == id) return p;
+      }
+    }
+    for (final CatalogProduct p in all) {
+      if (p.imageUrl != null && p.imageUrl!.trim().isNotEmpty) return p;
+    }
+    return all.first;
   }
 
   Future<void> _openDetail(CatalogProduct product) async {
@@ -466,7 +499,10 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
       case CatalogStatus.empty:
         final List<CatalogProduct> all = _catalog.products;
         final List<CatalogProduct> filtered = _applyFilter(all);
-        final CatalogProduct? heroPromo = _pickHeroPromo(all);
+        final List<CatalogProduct> activeFlashSales =
+            _pickActiveFlashSales(all, _now);
+        final CatalogProduct? featuredProduct =
+            _pickFeaturedProduct(all, _catalog.heroBanner);
         final int promoCount =
             all.where((CatalogProduct p) => p.hasPromoDiscount).length;
 
@@ -477,22 +513,19 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
             key: const Key('customer_catalog_list'),
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: <Widget>[
-              // 1. Hero Promo Biru SOJU + Live Countdown
+              // 1. Hero Banner Dinamis: Banner CMS saja (bila tanpa Flash Sale)
+              //    atau Carousel gabungan Slide CMS + Slide Flash Sale aktif
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                  child: heroPromo != null
-                      ? _HeroPromoCard(
-                          product: heroPromo,
-                          now: _now,
-                          onTap: () => _openDetail(heroPromo),
-                        )
-                      : _HeroBrandFallbackCard(
-                          totalProducts: all.length,
-                          onOrderTap: all.isEmpty
-                              ? null
-                              : () => _openDetail(all.first),
-                        ),
+                  child: _HeroBannerCarousel(
+                    heroBanner: _catalog.heroBanner,
+                    featuredProduct: featuredProduct,
+                    totalProducts: all.length,
+                    flashSaleProducts: activeFlashSales,
+                    now: _now,
+                    onSelectProduct: _openDetail,
+                  ),
                 ),
               ),
 
@@ -621,8 +654,214 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
   }
 }
 
-class _HeroPromoCard extends StatelessWidget {
-  const _HeroPromoCard({
+/// Carousel Hero Banner:
+/// - Jika tidak ada Flash Sale aktif → menampilkan Slide CMS saja secara normal (tanpa PageView/dots).
+/// - Jika ada Flash Sale aktif → menampilkan PageView gabungan Slide CMS + Slide Flash Sale aktif,
+///   auto-slide 5 detik (pause otomatis saat user drag), swipe gesture, dan indikator dots.
+class _HeroBannerCarousel extends StatefulWidget {
+  const _HeroBannerCarousel({
+    required this.heroBanner,
+    required this.featuredProduct,
+    required this.totalProducts,
+    required this.flashSaleProducts,
+    required this.now,
+    required this.onSelectProduct,
+  });
+
+  final StorefrontHeroBanner? heroBanner;
+  final CatalogProduct? featuredProduct;
+  final int totalProducts;
+  final List<CatalogProduct> flashSaleProducts;
+  final DateTime now;
+  final ValueChanged<CatalogProduct> onSelectProduct;
+
+  @override
+  State<_HeroBannerCarousel> createState() => _HeroBannerCarouselState();
+}
+
+class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
+  static const Duration _autoSlideInterval = Duration(seconds: 5);
+
+  late final PageController _pageController;
+  Timer? _autoSlideTimer;
+  int _currentPage = 0;
+  bool _isUserDragging = false;
+
+  int get _slideCount => 1 + widget.flashSaleProducts.length;
+  bool get _hasCarousel => _slideCount > 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _syncAutoSlideTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroBannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_currentPage >= _slideCount) {
+      _currentPage = 0;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+    }
+    if (oldWidget.flashSaleProducts.length != widget.flashSaleProducts.length) {
+      _syncAutoSlideTimer();
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoSlideTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _syncAutoSlideTimer() {
+    _autoSlideTimer?.cancel();
+    _autoSlideTimer = null;
+    if (!_hasCarousel || _isUserDragging) return;
+    _autoSlideTimer = Timer.periodic(_autoSlideInterval, (_) {
+      if (!mounted || _isUserDragging || !_hasCarousel) return;
+      if (!_pageController.hasClients) return;
+      final int next = (_currentPage + 1) % _slideCount;
+      _pageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  void _onDragStarted() {
+    if (_isUserDragging) return;
+    _isUserDragging = true;
+    _autoSlideTimer?.cancel();
+    _autoSlideTimer = null;
+  }
+
+  void _onDragEnded() {
+    if (!_isUserDragging) return;
+    _isUserDragging = false;
+    _syncAutoSlideTimer();
+  }
+
+  void _jumpToDot(int index) {
+    if (!_pageController.hasClients) return;
+    _autoSlideTimer?.cancel();
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+    _syncAutoSlideTimer();
+  }
+
+  Widget _buildSlide(int index) {
+    if (index == 0) {
+      return _HeroCmsBannerCard(
+        heroBanner: widget.heroBanner,
+        featuredProduct: widget.featuredProduct,
+        totalProducts: widget.totalProducts,
+        onSelectProduct: widget.featuredProduct == null
+            ? null
+            : () => widget.onSelectProduct(widget.featuredProduct!),
+      );
+    }
+    final CatalogProduct flashProduct = widget.flashSaleProducts[index - 1];
+    return _HeroFlashSaleCard(
+      product: flashProduct,
+      now: widget.now,
+      onTap: () => widget.onSelectProduct(flashProduct),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Tanpa Flash Sale aktif → tampilkan Banner CMS saja secara normal tanpa dots/slider
+    if (!_hasCarousel) {
+      return _buildSlide(0);
+    }
+
+    final int safeIndex = _currentPage >= _slideCount ? 0 : _currentPage;
+
+    return Column(
+      key: const Key('hero_banner_carousel'),
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SizedBox(
+          height: 178,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (ScrollNotification notification) {
+              if (notification is ScrollStartNotification &&
+                  notification.dragDetails != null) {
+                _onDragStarted();
+              } else if (notification is UserScrollNotification) {
+                if (notification.direction == ScrollDirection.idle) {
+                  _onDragEnded();
+                } else {
+                  _onDragStarted();
+                }
+              } else if (notification is ScrollEndNotification) {
+                _onDragEnded();
+              }
+              return false;
+            },
+            child: PageView.builder(
+              key: const Key('hero_banner_page_view'),
+              controller: _pageController,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _slideCount,
+              onPageChanged: (int index) {
+                if (!mounted) return;
+                setState(() => _currentPage = index);
+              },
+              itemBuilder: (BuildContext context, int index) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: _buildSlide(index),
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          key: const Key('hero_carousel_dots'),
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List<Widget>.generate(_slideCount, (int index) {
+            final bool active = index == safeIndex;
+            return GestureDetector(
+              key: Key('hero_carousel_dot_$index'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _jumpToDot(index),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  width: active ? 22 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? SojuColors.primary
+                        : const Color(0xFFC7D2FE),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slide Flash Sale aktif (gradient Biru Royal SOJU + badge diskon + timer + harga coret + CTA).
+class _HeroFlashSaleCard extends StatelessWidget {
+  const _HeroFlashSaleCard({
     required this.product,
     required this.now,
     required this.onTap,
@@ -654,18 +893,23 @@ class _HeroPromoCard extends StatelessWidget {
     final String? countdown = _formatCountdown();
 
     return Material(
+      key: Key('hero_flash_sale_slide_${product.id}'),
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: <Color>[Color(0xFF1E3A8A), Color(0xFF1565F5)],
+              colors: <Color>[
+                Color(0xFF00236F),
+                Color(0xFF1346B8),
+                Color(0xFF1565F5),
+              ],
             ),
             boxShadow: const <BoxShadow>[
               BoxShadow(
@@ -680,6 +924,7 @@ class _HeroPromoCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     Wrap(
                       spacing: 6,
@@ -691,17 +936,30 @@ class _HeroPromoCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF59E0B),
+                            color: const Color(0xFFEF4444),
                             borderRadius: BorderRadius.circular(99),
                           ),
-                          child: Text(
-                            promo.badgeLabel,
-                            style: const TextStyle(
-                              fontFamily: AppTypography.family,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF111827),
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                CupertinoIcons.flame_fill,
+                                size: 11,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                promo.badgeLabel.isNotEmpty
+                                    ? promo.badgeLabel
+                                    : 'Flash Sale',
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         if (countdown != null)
@@ -720,7 +978,7 @@ class _HeroPromoCard extends StatelessWidget {
                                 const Icon(
                                   CupertinoIcons.clock_fill,
                                   size: 11,
-                                  color: Colors.white,
+                                  color: Color(0xFF82F5C1),
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -737,32 +995,33 @@ class _HeroPromoCard extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       product.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: AppTypography.family,
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text(
                           formatRupiah(promo.hargaPromo),
                           style: const TextStyle(
                             fontFamily: AppTypography.family,
-                            fontSize: 15,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFFDE68A),
+                            color: Color(0xFF82F5C1),
                           ),
                         ),
-                        const SizedBox(width: 6),
                         Text(
                           formatRupiah(promo.hargaNormal),
                           style: const TextStyle(
@@ -775,11 +1034,11 @@ class _HeroPromoCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 6,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -812,8 +1071,8 @@ class _HeroPromoCard extends StatelessWidget {
               const SizedBox(width: 12),
               StorefrontProductImage(
                 url: product.imageUrl,
-                size: 92,
-                radius: 16,
+                size: 86,
+                radius: 14,
               ),
             ],
           ),
@@ -823,93 +1082,170 @@ class _HeroPromoCard extends StatelessWidget {
   }
 }
 
-class _HeroBrandFallbackCard extends StatelessWidget {
-  const _HeroBrandFallbackCard({
+/// Slide Banner CMS (headline, subjudul, deskripsi, dan gambar produk unggulan dari CMS).
+class _HeroCmsBannerCard extends StatelessWidget {
+  const _HeroCmsBannerCard({
+    required this.heroBanner,
+    required this.featuredProduct,
     required this.totalProducts,
-    this.onOrderTap,
+    this.onSelectProduct,
   });
 
+  final StorefrontHeroBanner? heroBanner;
+  final CatalogProduct? featuredProduct;
   final int totalProducts;
-  final VoidCallback? onOrderTap;
+  final VoidCallback? onSelectProduct;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+    final String headline = heroBanner?.title ??
+        'Sajian Lezat & Frozen Food Higienis dari Dapur SOJU';
+    final String subtitle = heroBanner?.subtitle?.trim().isNotEmpty == true
+        ? heroBanner!.subtitle!
+        : 'SOJU FnB • Siap Saji & Frozen';
+    final String description = heroBanner?.description?.trim().isNotEmpty == true
+        ? heroBanner!.description!
+        : '$totalProducts pilihan menu tersedia. Pesan praktis antar atau ambil di toko.';
+
+    return Material(
+      key: const Key('hero_cms_banner_slide'),
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onSelectProduct,
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF1E3A8A), Color(0xFF1565F5)],
-        ),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: const Text(
-                    'SOJU FnB • Siap Saji & Frozen',
-                    style: TextStyle(
-                      fontFamily: AppTypography.family,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Menu Segar Setiap Hari untuk Keluarga',
-                  style: TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    height: 1.25,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$totalProducts pilihan menu tersedia. Pesan praktis antar atau ambil di toko.',
-                  style: const TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 12,
-                    color: Color(0xFFDBEAFE),
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: SojuColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE2E7FF)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x1400236F),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
           ),
-          if (onOrderTap != null) ...<Widget>[
-            const SizedBox(width: 10),
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.16),
-                borderRadius: BorderRadius.circular(14),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAEDFF),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(
+                            CupertinoIcons.sparkles,
+                            size: 11,
+                            color: SojuColors.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: SojuColors.brandNavy,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      headline,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: SojuColors.brandNavy,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 11.5,
+                        color: SojuColors.inkMuted,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (featuredProduct != null) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              'Unggulan: ${featuredProduct!.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: SojuColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Icon(
+                            CupertinoIcons.arrow_right,
+                            size: 11,
+                            color: SojuColors.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              child: const Icon(
-                CupertinoIcons.sparkles,
-                color: Color(0xFFFDE68A),
-                size: 24,
-              ),
-            ),
-          ],
-        ],
+              const SizedBox(width: 12),
+              if (featuredProduct != null)
+                StorefrontProductImage(
+                  url: featuredProduct!.imageUrl,
+                  size: 78,
+                  radius: 14,
+                )
+              else
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAEDFF),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.sparkles,
+                    color: SojuColors.primary,
+                    size: 24,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

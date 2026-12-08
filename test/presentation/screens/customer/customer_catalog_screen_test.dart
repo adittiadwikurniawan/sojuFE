@@ -122,4 +122,136 @@ void main() {
 
     expect(find.text('Soju Sparkling Peach'), findsOneWidget);
   });
+
+  testWidgets(
+      'displays CMS banner alone without carousel controls when no Flash Sale is active',
+      (WidgetTester tester) async {
+    final CustomerCatalogController cmsCatalog = CustomerCatalogController(
+      getProducts: GetCatalogProducts(repository),
+      loadHeroBanner: () async => const StorefrontHeroBanner(
+        title: 'Headline CMS SOJU',
+        subtitle: 'Frozen Food Pilihan Keluarga',
+        description: 'Bahan segar tanpa pengawet siap masak kapan saja.',
+        featuredProductIds: <int>[1],
+      ),
+    );
+    addTearDown(cmsCatalog.dispose);
+
+    // Produk dengan promo biasa (PROMO_PUBLIK, bukan FLASH_SALE) tidak memicu slider
+    const CatalogProduct regularPromoProduct = CatalogProduct(
+      id: 1,
+      code: 'MN-001',
+      name: 'Dimsum Ayam Udang',
+      variants: <String>[],
+      unit: 'Pack',
+      price: 30000,
+      promo: CatalogProductPromo(
+        hargaNormal: 30000,
+        hargaPromo: 25000,
+        diskonNominal: 5000,
+        persenDiskon: 17,
+        badgeLabel: 'Diskon 17%',
+        tipe: 'PROMO_PUBLIK',
+        namaPromo: 'Diskon Reguler',
+      ),
+    );
+    repository.catalogResult = Result<List<CatalogProduct>>.success(
+      <CatalogProduct>[regularPromoProduct],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CustomerCatalogScreen(
+          catalogController: cmsCatalog,
+          cartController: cartController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('hero_cms_banner_slide')), findsOneWidget);
+    expect(find.text('Headline CMS SOJU'), findsOneWidget);
+    expect(find.byKey(const Key('hero_banner_carousel')), findsNothing);
+    expect(find.byKey(const Key('hero_banner_page_view')), findsNothing);
+    expect(find.byKey(const Key('hero_carousel_dots')), findsNothing);
+  });
+
+  testWidgets(
+      'renders PageView carousel combining CMS slide and active Flash Sale slide with dots',
+      (WidgetTester tester) async {
+    final CustomerCatalogController cmsCatalog = CustomerCatalogController(
+      getProducts: GetCatalogProducts(repository),
+      loadHeroBanner: () async => const StorefrontHeroBanner(
+        title: 'Headline CMS Tetap Tampil',
+        subtitle: 'Dapur SOJU Resmi',
+        description: 'Semua hidangan higienis untuk keluarga.',
+        featuredProductIds: <int>[1],
+      ),
+    );
+    addTearDown(cmsCatalog.dispose);
+
+    final CatalogProduct flashSaleProduct = CatalogProduct(
+      id: 2,
+      code: 'MN-002',
+      name: 'Gyoza Ayam Spesial',
+      variants: const <String>['Original'],
+      unit: 'Pack',
+      price: 40000,
+      promo: CatalogProductPromo(
+        hargaNormal: 40000,
+        hargaPromo: 28000,
+        diskonNominal: 12000,
+        persenDiskon: 30,
+        badgeLabel: 'Flash Sale -30%',
+        tipe: 'FLASH_SALE',
+        namaPromo: 'Flash Sale Sore',
+        berlakuSampai: DateTime.now().add(const Duration(hours: 2)),
+      ),
+    );
+    repository.catalogResult = Result<List<CatalogProduct>>.success(
+      <CatalogProduct>[sample, flashSaleProduct],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CustomerCatalogScreen(
+          catalogController: cmsCatalog,
+          cartController: cartController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Carousel + PageView + 2 dots tampil, dan Slide 0 tetap menampilkan Banner CMS
+    expect(find.byKey(const Key('hero_banner_carousel')), findsOneWidget);
+    expect(find.byKey(const Key('hero_banner_page_view')), findsOneWidget);
+    expect(find.byKey(const Key('hero_carousel_dots')), findsOneWidget);
+    expect(find.byKey(const Key('hero_carousel_dot_0')), findsOneWidget);
+    expect(find.byKey(const Key('hero_carousel_dot_1')), findsOneWidget);
+    expect(find.byKey(const Key('hero_cms_banner_slide')), findsOneWidget);
+    expect(find.text('Headline CMS Tetap Tampil'), findsOneWidget);
+
+    // Pindah ke Slide 1 (Flash Sale) melalui dot indikator
+    await tester.tap(find.byKey(const Key('hero_carousel_dot_1')));
+    await tester.pumpAndSettle();
+
+    final Finder flashSlide = find.byKey(const Key('hero_flash_sale_slide_2'));
+    expect(flashSlide, findsOneWidget);
+    expect(
+      find.descendant(of: flashSlide, matching: find.text('Flash Sale -30%')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: flashSlide, matching: find.text('Rp 28.000')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: flashSlide, matching: find.text('Rp 40.000')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: flashSlide, matching: find.text('Pesan Sekarang')),
+      findsOneWidget,
+    );
+  });
 }

@@ -11,21 +11,27 @@ import '../../../domain/usecases/storefront_usecases.dart';
 
 enum CatalogStatus { initial, loading, loaded, empty, error }
 
-/// Controller katalog produk publik.
+/// Controller katalog produk publik + konten Hero Banner CMS.
 class CustomerCatalogController extends ChangeNotifier {
-  CustomerCatalogController({required GetCatalogProducts getProducts})
-      : _getProducts = getProducts;
+  CustomerCatalogController({
+    required GetCatalogProducts getProducts,
+    Future<StorefrontHeroBanner?> Function()? loadHeroBanner,
+  })  : _getProducts = getProducts,
+        _loadHeroBanner = loadHeroBanner;
 
   final GetCatalogProducts _getProducts;
+  final Future<StorefrontHeroBanner?> Function()? _loadHeroBanner;
 
   CatalogStatus _status = CatalogStatus.initial;
   List<CatalogProduct> _products = const <CatalogProduct>[];
+  StorefrontHeroBanner? _heroBanner;
   String? _errorMessage;
   String _search = '';
   int _requestId = 0;
 
   CatalogStatus get status => _status;
   List<CatalogProduct> get products => _products;
+  StorefrontHeroBanner? get heroBanner => _heroBanner;
   String? get errorMessage => _errorMessage;
   String get search => _search;
 
@@ -37,9 +43,19 @@ class CustomerCatalogController extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
+    final Future<StorefrontHeroBanner?> heroFuture =
+        (_loadHeroBanner != null && (_heroBanner == null || _search.isEmpty))
+            ? _loadHeroBanner().catchError((_) => _heroBanner)
+            : Future<StorefrontHeroBanner?>.value(_heroBanner);
+
     final Result<List<CatalogProduct>> result =
         await _getProducts(search: _search.isEmpty ? null : _search);
+    final StorefrontHeroBanner? banner = await heroFuture;
     if (requestId != _requestId) return;
+
+    if (banner != null) {
+      _heroBanner = banner;
+    }
 
     result.fold(
       onFailure: (AppFailure failure) {

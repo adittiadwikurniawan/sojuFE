@@ -6,6 +6,8 @@
 // ganti datasource mock dengan datasource remote tanpa mengubah
 // screen, provider, atau entity.
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/services/api_client/api_client.dart';
@@ -236,6 +238,84 @@ abstract final class DataProviders {
   /// Usecase katalog produk publik `/api/public/products`.
   static GetCatalogProducts getCatalogProducts() =>
       GetCatalogProducts(_storefront);
+
+  /// Memuat konten Hero Banner CMS publik (`headline_beranda` & `produk_unggulan`).
+  /// Mengembalikan `null` dengan aman saat offline / mode mock sehingga katalog tetap tampil.
+  static Future<StorefrontHeroBanner?> fetchStorefrontHeroBanner() async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return null;
+    try {
+      final List<ApiResponse> responses = await Future.wait<ApiResponse>(
+        <Future<ApiResponse>>[
+          client.get(
+            '/api/public/cms/content/headline_beranda',
+            authenticated: false,
+          ),
+          client.get(
+            '/api/public/cms/content/produk_unggulan',
+            authenticated: false,
+          ),
+        ],
+      );
+
+      final ApiResponse headlineRes = responses[0];
+      final ApiResponse featuredRes = responses[1];
+
+      String? title;
+      String? subtitle;
+      String? description;
+
+      if (headlineRes.isSuccess && headlineRes.body is Map) {
+        final Object? data = (headlineRes.body as Map<Object?, Object?>)['data'];
+        if (data is Map) {
+          final String rawTitle = (data['judul'] ?? '').toString().trim();
+          final String rawSub =
+              (data['subJudul'] ?? data['sub_judul'] ?? '').toString().trim();
+          final String rawDesc = (data['konten'] ?? '').toString().trim();
+          if (rawTitle.isNotEmpty) title = rawTitle;
+          if (rawSub.isNotEmpty) subtitle = rawSub;
+          if (rawDesc.isNotEmpty) description = rawDesc;
+        }
+      }
+
+      final List<int> featuredIds = <int>[];
+      if (featuredRes.isSuccess && featuredRes.body is Map) {
+        final Object? data = (featuredRes.body as Map<Object?, Object?>)['data'];
+        if (data is Map) {
+          final String raw = (data['konten'] ?? '').toString().trim();
+          if (raw.isNotEmpty) {
+            try {
+              final Object? decoded = jsonDecode(raw);
+              if (decoded is List) {
+                for (final Object? item in decoded) {
+                  final int? id = int.tryParse(item.toString());
+                  if (id != null && id > 0) featuredIds.add(id);
+                }
+              }
+            } catch (_) {
+              for (final String part in raw.split(',')) {
+                final int? id = int.tryParse(part.trim());
+                if (id != null && id > 0) featuredIds.add(id);
+              }
+            }
+          }
+        }
+      }
+
+      if (title == null && subtitle == null && description == null && featuredIds.isEmpty) {
+        return null;
+      }
+
+      return StorefrontHeroBanner(
+        title: title ?? 'Sajian Lezat & Frozen Food Higienis dari Dapur SOJU',
+        subtitle: subtitle,
+        description: description,
+        featuredProductIds: featuredIds,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Usecase keranjang lokal/sinkronisasi.
   static GetCart getCart() => GetCart(_storefront);
