@@ -271,29 +271,38 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
       backgroundColor: SojuColors.homeBackground,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: <Widget>[
-            _buildTopHeader(),
-            Expanded(
-              child: Stack(
-                children: <Widget>[
-                  ListenableBuilder(
-                    listenable: _catalog,
-                    builder: (BuildContext context, _) => _buildBody(),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            // Guard anti-RenderFlex overflow saat viewport menyusut ekstrem
+            // (mis. Chrome DevTools resize / split-screen sangat kecil).
+            if (constraints.maxHeight < 140 || constraints.maxWidth < 140) {
+              return const SizedBox.shrink();
+            }
+            return Column(
+              children: <Widget>[
+                _buildTopHeader(),
+                Expanded(
+                  child: Stack(
+                    children: <Widget>[
+                      ListenableBuilder(
+                        listenable: _catalog,
+                        builder: (BuildContext context, _) => _buildBody(),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: FloatingCartBar(
+                          cartController: widget.cartController,
+                          onTap: _openCartOverlay,
+                        ),
+                      ),
+                    ],
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: FloatingCartBar(
-                      cartController: widget.cartController,
-                      onTap: _openCartOverlay,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -467,7 +476,7 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
         );
       case CatalogStatus.error:
         return Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -687,7 +696,11 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
   int _currentPage = 0;
   bool _isUserDragging = false;
 
-  int get _slideCount => 1 + widget.flashSaleProducts.length;
+  List<StorefrontBannerPhoto> get _photoBanners =>
+      widget.heroBanner?.customBanners ?? const <StorefrontBannerPhoto>[];
+
+  int get _slideCount =>
+      1 + _photoBanners.length + widget.flashSaleProducts.length;
   bool get _hasCarousel => _slideCount > 1;
 
   @override
@@ -706,7 +719,10 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
         _pageController.jumpToPage(0);
       }
     }
-    if (oldWidget.flashSaleProducts.length != widget.flashSaleProducts.length) {
+    final int oldPhotoCount =
+        oldWidget.heroBanner?.customBanners.length ?? 0;
+    if (oldWidget.flashSaleProducts.length != widget.flashSaleProducts.length ||
+        oldPhotoCount != _photoBanners.length) {
       _syncAutoSlideTimer();
     }
   }
@@ -769,7 +785,12 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
             : () => widget.onSelectProduct(widget.featuredProduct!),
       );
     }
-    final CatalogProduct flashProduct = widget.flashSaleProducts[index - 1];
+    final int photoIndex = index - 1;
+    if (photoIndex < _photoBanners.length) {
+      return _HeroPhotoBannerCard(banner: _photoBanners[photoIndex]);
+    }
+    final CatalogProduct flashProduct =
+        widget.flashSaleProducts[photoIndex - _photoBanners.length];
     return _HeroFlashSaleCard(
       product: flashProduct,
       now: widget.now,
@@ -855,6 +876,110 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
           }),
         ),
       ],
+    );
+  }
+}
+
+/// Slide foto banner promosi kustom yang diunggah admin lewat CMS (Cloudflare R2 proxy).
+class _HeroPhotoBannerCard extends StatelessWidget {
+  const _HeroPhotoBannerCard({required this.banner});
+
+  final StorefrontBannerPhoto banner;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasCaption =
+        (banner.title?.isNotEmpty ?? false) ||
+        (banner.subtitle?.isNotEmpty ?? false);
+
+    return Container(
+      key: Key('hero_photo_banner_slide_${banner.id}'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: SojuColors.brandNavy,
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x2000236F),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Image.network(
+            banner.imageUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[Color(0xFF00236F), Color(0xFF1565F5)],
+                ),
+              ),
+              child: const Center(
+                child: Icon(
+                  CupertinoIcons.photo,
+                  color: Colors.white54,
+                  size: 36,
+                ),
+              ),
+            ),
+          ),
+          if (hasCaption)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Colors.transparent,
+                    const Color(0xFF001645).withOpacity(0.86),
+                  ],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (banner.title?.isNotEmpty ?? false)
+                      Text(
+                        banner.title!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                      ),
+                    if (banner.subtitle?.isNotEmpty ?? false) ...<Widget>[
+                      const SizedBox(height: 3),
+                      Text(
+                        banner.subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 11.5,
+                          color: Color(0xFFDBEAFE),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

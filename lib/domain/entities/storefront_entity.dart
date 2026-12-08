@@ -10,19 +10,38 @@ const int kCartMaxQuantity = 99;
 /// Batas panjang catatan per item sesuai backend.
 const int kCartNoteMaxLength = 255;
 
-/// Informasi konten Hero Banner CMS (`headline_beranda` & `produk_unggulan`).
+/// Satu slide foto banner promosi kustom dari CMS (`hero_banners`).
+class StorefrontBannerPhoto {
+  const StorefrontBannerPhoto({
+    required this.id,
+    required this.imageUrl,
+    this.title,
+    this.subtitle,
+    this.ctaLabel,
+  });
+
+  final String id;
+  final String imageUrl;
+  final String? title;
+  final String? subtitle;
+  final String? ctaLabel;
+}
+
+/// Informasi konten Hero Banner CMS (`headline_beranda`, `produk_unggulan`, `hero_banners`).
 class StorefrontHeroBanner {
   const StorefrontHeroBanner({
     required this.title,
     this.subtitle,
     this.description,
     this.featuredProductIds = const <int>[],
+    this.customBanners = const <StorefrontBannerPhoto>[],
   });
 
   final String title;
   final String? subtitle;
   final String? description;
   final List<int> featuredProductIds;
+  final List<StorefrontBannerPhoto> customBanners;
 }
 
 /// Informasi badge promo & harga coret aman dari `/api/public/products`.

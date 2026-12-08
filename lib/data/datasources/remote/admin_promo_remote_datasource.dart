@@ -301,6 +301,7 @@ class AdminPromoRemoteDataSource {
     required String tipePotongan,
     required double nilai,
     double minBelanja = 0,
+    double? maksPotongan,
     int? kuotaTotal,
     bool aktif = true,
     int durationDays = 30,
@@ -317,6 +318,10 @@ class AdminPromoRemoteDataSource {
         tipePotongan: tipePotongan,
         nilai: nilai,
         minBelanja: minBelanja,
+        maksPotongan:
+            tipePotongan == 'PERSEN' && maksPotongan != null && maksPotongan > 0
+                ? maksPotongan
+                : null,
         kuotaTotal: kuotaTotal,
         aktif: aktif,
         berlakuSampai: end,
@@ -336,6 +341,8 @@ class AdminPromoRemoteDataSource {
       'tipePotongan': tipePotongan,
       'nilai': nilai,
       'minBelanja': minBelanja,
+      if (tipePotongan == 'PERSEN' && maksPotongan != null && maksPotongan > 0)
+        'maksPotongan': maksPotongan,
       if (kuotaTotal != null && kuotaTotal > 0) 'kuotaTotal': kuotaTotal,
       'aktif': aktif,
       'berlakuMulai': now.toIso8601String(),

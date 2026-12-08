@@ -145,6 +145,7 @@ abstract final class DataProviders {
     String apiOrigin = '',
   }) {
     _apiClient = apiClient;
+    _apiOrigin = apiOrigin.trim().replaceAll(RegExp(r'/+$'), '');
     _authRepository = AuthRepositoryImpl(
       AuthRemoteDataSource(apiClient),
       tokenStorage,
@@ -239,7 +240,20 @@ abstract final class DataProviders {
   static GetCatalogProducts getCatalogProducts() =>
       GetCatalogProducts(_storefront);
 
-  /// Memuat konten Hero Banner CMS publik (`headline_beranda` & `produk_unggulan`).
+  static String _apiOrigin = '';
+
+  static String _resolvePublicMediaUrl(String raw) {
+    final String clean = raw.trim();
+    if (clean.isEmpty) return '';
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+    if (_apiOrigin.isEmpty) return clean;
+    final String path = clean.startsWith('/') ? clean : '/$clean';
+    return '$_apiOrigin$path';
+  }
+
+  /// Memuat konten Hero Banner CMS publik (`headline_beranda`, `produk_unggulan`, `hero_banners`).
   /// Mengembalikan `null` dengan aman saat offline / mode mock sehingga katalog tetap tampil.
   static Future<StorefrontHeroBanner?> fetchStorefrontHeroBanner() async {
     final ApiClient? client = _apiClient;
@@ -255,11 +269,16 @@ abstract final class DataProviders {
             '/api/public/cms/content/produk_unggulan',
             authenticated: false,
           ),
+          client.get(
+            '/api/public/cms/content/hero_banners',
+            authenticated: false,
+          ),
         ],
       );
 
       final ApiResponse headlineRes = responses[0];
       final ApiResponse featuredRes = responses[1];
+      final ApiResponse bannersRes = responses[2];
 
       String? title;
       String? subtitle;
@@ -302,7 +321,49 @@ abstract final class DataProviders {
         }
       }
 
-      if (title == null && subtitle == null && description == null && featuredIds.isEmpty) {
+      final List<StorefrontBannerPhoto> customBanners = <StorefrontBannerPhoto>[];
+      if (bannersRes.isSuccess && bannersRes.body is Map) {
+        final Object? data = (bannersRes.body as Map<Object?, Object?>)['data'];
+        if (data is Map) {
+          final String raw = (data['konten'] ?? '').toString().trim();
+          if (raw.isNotEmpty) {
+            try {
+              final Object? decoded = jsonDecode(raw);
+              if (decoded is List) {
+                for (final Object? item in decoded) {
+                  if (item is! Map) continue;
+                  if (item['aktif'] == false) continue;
+                  final String rawUrl = (item['imageUrl'] ?? '').toString().trim();
+                  if (rawUrl.isEmpty) continue;
+                  final String resolvedUrl = _resolvePublicMediaUrl(rawUrl);
+                  final String id = (item['id'] ?? 'banner_${customBanners.length}').toString();
+                  final String bTitle = (item['judul'] ?? '').toString().trim();
+                  final String bSub = (item['subJudul'] ?? item['sub_judul'] ?? '').toString().trim();
+                  final String bCta = (item['ctaLabel'] ?? '').toString().trim();
+                  customBanners.add(
+                    StorefrontBannerPhoto(
+                      id: id,
+                      imageUrl: resolvedUrl,
+                      title: bTitle.isEmpty ? null : bTitle,
+                      subtitle: bSub.isEmpty ? null : bSub,
+                      ctaLabel: bCta.isEmpty ? null : bCta,
+                    ),
+                  );
+                  if (customBanners.length >= 8) break;
+                }
+              }
+            } catch (_) {
+              // Abaikan JSON hero_banners yang tidak valid
+            }
+          }
+        }
+      }
+
+      if (title == null &&
+          subtitle == null &&
+          description == null &&
+          featuredIds.isEmpty &&
+          customBanners.isEmpty) {
         return null;
       }
 
@@ -311,6 +372,7 @@ abstract final class DataProviders {
         subtitle: subtitle,
         description: description,
         featuredProductIds: featuredIds,
+        customBanners: customBanners,
       );
     } catch (_) {
       return null;

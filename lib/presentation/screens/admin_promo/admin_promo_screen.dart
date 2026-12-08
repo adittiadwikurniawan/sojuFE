@@ -287,6 +287,7 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
     final TextEditingController namaCtrl = TextEditingController();
     final TextEditingController nilaiCtrl = TextEditingController();
     final TextEditingController minBelanjaCtrl = TextEditingController(text: '50000');
+    final TextEditingController maksPotonganCtrl = TextEditingController();
     final TextEditingController kuotaCtrl = TextEditingController(text: '50');
     String tipePotongan = 'NOMINAL';
     bool saving = false;
@@ -382,6 +383,18 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (tipePotongan == 'PERSEN') ...<Widget>[
+                      TextField(
+                        controller: maksPotonganCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Maks. Potongan Rp (Opsional)',
+                          hintText: 'Kosongkan agar persen berlaku penuh (1–100%)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Row(
                       children: <Widget>[
                         Expanded(
@@ -438,6 +451,11 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                                         minBelanjaCtrl.text.trim(),
                                       ) ??
                                       0,
+                                  maksPotongan: tipePotongan == 'PERSEN'
+                                      ? double.tryParse(
+                                          maksPotonganCtrl.text.trim(),
+                                        )
+                                      : null,
                                   kuotaTotal: int.tryParse(kuotaCtrl.text.trim()),
                                 );
                                 if (sheetCtx.mounted) {

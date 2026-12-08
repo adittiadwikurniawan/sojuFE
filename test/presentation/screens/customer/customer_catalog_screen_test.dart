@@ -254,4 +254,56 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+      'combines custom CMS photo banners in PageView carousel and stays overflow-free on tiny viewports',
+      (WidgetTester tester) async {
+    final CustomerCatalogController photoCatalog = CustomerCatalogController(
+      getProducts: GetCatalogProducts(repository),
+      loadHeroBanner: () async => const StorefrontHeroBanner(
+        title: 'Beranda SOJU',
+        subtitle: 'Menu Segar Harian',
+        customBanners: <StorefrontBannerPhoto>[
+          StorefrontBannerPhoto(
+            id: 'promo-ramadan',
+            imageUrl: 'https://cdn.example.com/banners/promo.webp',
+            title: 'Paket Keluarga Hemat',
+            subtitle: 'Gratis ongkir area Malang',
+          ),
+        ],
+      ),
+    );
+    addTearDown(photoCatalog.dispose);
+
+    repository.catalogResult =
+        Result<List<CatalogProduct>>.success(<CatalogProduct>[sample]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CustomerCatalogScreen(
+          catalogController: photoCatalog,
+          cartController: cartController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('hero_banner_carousel')), findsOneWidget);
+    expect(find.byKey(const Key('hero_carousel_dot_0')), findsOneWidget);
+    expect(find.byKey(const Key('hero_carousel_dot_1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('hero_carousel_dot_1')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('hero_photo_banner_slide_promo-ramadan')),
+      findsOneWidget,
+    );
+    expect(find.text('Paket Keluarga Hemat'), findsOneWidget);
+
+    // Uji ketahanan anti-RenderFlex overflow saat ukuran viewport menyusut ekstrem
+    await tester.binding.setSurfaceSize(const Size(1, 0.8));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 }
