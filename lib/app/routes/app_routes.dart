@@ -1402,10 +1402,13 @@ class _AdminShellState extends State<_AdminShell> {
     // selalu tampil bersih tanpa tertutup blur navbar.
     const bool glassEnabled = false;
 
-    return GlobalNotificationWatcher(
-      isCustomer: false,
-      enabled: widget.authController?.state.user != null,
-      child: Scaffold(
+    return _AuthUserBuilder(
+      controller: widget.authController,
+      builder: (BuildContext context, AuthUser? authUser) =>
+          GlobalNotificationWatcher(
+        isCustomer: false,
+        enabled: authUser != null,
+        child: Scaffold(
       key: _scaffoldKey,
       backgroundColor: SojuColors.homeBackground,
       extendBody: false,
@@ -1460,6 +1463,7 @@ class _AdminShellState extends State<_AdminShell> {
           ),
         ),
       ),
+    ),
     ),
     );
   }

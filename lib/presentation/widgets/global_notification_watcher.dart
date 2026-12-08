@@ -1,16 +1,23 @@
 // lib/presentation/widgets/global_notification_watcher.dart
 //
-// Watcher global ringan yang berjalan di shell Admin & Pelanggan saat login.
-// Memantau notifikasi baru dari server lewat NotificationsController dan
-// memicu banner OS NotificationService secara otomatis tanpa mengganggu halaman.
+// Watcher global yang berjalan di shell Admin & Pelanggan saat login:
+// 1. Meminta izin Push Notifikasi 1x per sesi melalui PushPermissionDialog.
+// 2. Memantau notifikasi baru tiap 6 detik lewat NotificationsController (OS Push).
+// 3. Menampilkan banner notifikasi melayang (gaya iOS) di atas layar bila ada
+//    notifikasi baru masuk agar selalu terlihat di Android, iOS, macOS, maupun Web.
 
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
+import '../../core/services/notification_service.dart';
+import '../../core/themes/app_typography.dart';
+import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
 import '../providers/notifications/notifications_controller.dart';
+import 'push_permission_dialog.dart';
 
 class GlobalNotificationWatcher extends StatefulWidget {
   const GlobalNotificationWatcher({
@@ -18,7 +25,7 @@ class GlobalNotificationWatcher extends StatefulWidget {
     required this.isCustomer,
     required this.enabled,
     required this.child,
-    this.pollInterval = const Duration(seconds: 25),
+    this.pollInterval = const Duration(seconds: 6),
   });
 
   final bool isCustomer;
@@ -33,14 +40,29 @@ class GlobalNotificationWatcher extends StatefulWidget {
 
 class _GlobalNotificationWatcherState extends State<GlobalNotificationWatcher>
     with WidgetsBindingObserver {
+  static bool _promptedThisSession = false;
+
   Timer? _timer;
+  Timer? _bannerTimer;
   NotificationsController? _controller;
+  StreamSubscription<LocalPushEvent>? _pushSub;
+  LocalPushEvent? _activeBanner;
   bool _polling = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _pushSub = NotificationService.instance.onNotification.listen((event) {
+      if (!mounted) return;
+      _bannerTimer?.cancel();
+      setState(() => _activeBanner = event);
+      _bannerTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) {
+          setState(() => _activeBanner = null);
+        }
+      });
+    });
     _rebuildController();
   }
 
@@ -67,6 +89,8 @@ class _GlobalNotificationWatcherState extends State<GlobalNotificationWatcher>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _bannerTimer?.cancel();
+    _pushSub?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -82,6 +106,18 @@ class _GlobalNotificationWatcherState extends State<GlobalNotificationWatcher>
       isCustomer: widget.isCustomer,
     );
     _startTimer();
+    _maybeAskPermission();
+  }
+
+  void _maybeAskPermission() {
+    if (_promptedThisSession || NotificationService.instance.isPermissionGranted) {
+      return;
+    }
+    _promptedThisSession = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.enabled || !DataProviders.hasApiClient) return;
+      PushPermissionDialog.show(context, isCustomer: widget.isCustomer);
+    });
   }
 
   void _startTimer() {
@@ -106,5 +142,95 @@ class _GlobalNotificationWatcherState extends State<GlobalNotificationWatcher>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final LocalPushEvent? banner = _activeBanner;
+    return Stack(
+      children: <Widget>[
+        widget.child,
+        if (banner != null)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 10,
+            left: 14,
+            right: 14,
+            child: Material(
+              color: Colors.transparent,
+              child: GestureDetector(
+                onTap: () => setState(() => _activeBanner = null),
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x241E3A8A),
+                        blurRadius: 18,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          CupertinoIcons.bell_fill,
+                          size: 18,
+                          color: SojuColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              banner.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: SojuColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              banner.body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 12.5,
+                                color: SojuColors.inkMuted,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        CupertinoIcons.xmark,
+                        size: 15,
+                        color: SojuColors.inkMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

@@ -29,6 +29,7 @@ class PushPermissionDialog extends StatelessWidget {
     );
     if (accepted == true) {
       await NotificationService.instance.initialize();
+      await NotificationService.instance.requestPermission();
       return true;
     }
     return false;

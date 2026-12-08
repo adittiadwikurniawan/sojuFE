@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/services/notification_service.dart';
 import '../../../core/themes/app_typography.dart';
 import '../../../core/themes/soju_colors.dart';
 import '../../providers/notifications/notifications_controller.dart';
@@ -231,7 +232,96 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  SizedBox(height: 14 * scale),
+                                  SizedBox(height: 12 * scale),
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16 * scale,
+                                    ),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14 * scale,
+                                        vertical: 10 * scale,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEFF6FF),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: const Color(0xFFBFDBFE),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: <Widget>[
+                                          const Icon(
+                                            CupertinoIcons.bell_fill,
+                                            size: 18,
+                                            color: SojuColors.primary,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          const Expanded(
+                                            child: Text(
+                                              'Push Notifikasi Perangkat',
+                                              style: TextStyle(
+                                                fontFamily: AppTypography.family,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                                color: SojuColors.brandNavy,
+                                              ),
+                                            ),
+                                          ),
+                                          TextButton(
+                                            key: const Key(
+                                              'live_notifications_test_push',
+                                            ),
+                                            onPressed: () async {
+                                              await NotificationService.instance
+                                                  .requestPermission();
+                                              await NotificationService.instance
+                                                  .showNotification(
+                                                id: DateTime.now()
+                                                        .millisecondsSinceEpoch &
+                                                    0x7fffffff,
+                                                title: 'Notifikasi SOJU Aktif!',
+                                                body:
+                                                    'Pemberitahuan pesanan & pembayaran siap diterima di perangkat ini.',
+                                              );
+                                              if (mounted) {
+                                                _showSnack(
+                                                  'Notifikasi uji coba berhasil dikirim.',
+                                                );
+                                              }
+                                            },
+                                            style: TextButton.styleFrom(
+                                              backgroundColor:
+                                                  SojuColors.primary,
+                                              foregroundColor: Colors.white,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 6,
+                                              ),
+                                              minimumSize: Size.zero,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                            ),
+                                            child: const Text(
+                                              'Tes Push',
+                                              style: TextStyle(
+                                                fontFamily: AppTypography.family,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: 12 * scale),
                                   Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 16 * scale,

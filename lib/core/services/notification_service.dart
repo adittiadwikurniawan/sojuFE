@@ -1,8 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-/// Service singleton untuk push notification sistem & lokal (Android & iOS).
-/// Aman dijalankan di Flutter Web (graceful no-op fallback).
+/// Payload ringan notifikasi lokal untuk ditampilkan juga sebagai banner in-app.
+class LocalPushEvent {
+  const LocalPushEvent({
+    required this.id,
+    required this.title,
+    required this.body,
+    this.payload,
+  });
+
+  final int id;
+  final String title;
+  final String body;
+  final String? payload;
+}
+
+/// Service singleton untuk push notification sistem & lokal (Android, iOS, macOS)
+/// sekaligus menyiarkan banner in-app agar tetap terlihat di semua platform (termasuk Web).
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
@@ -10,16 +27,21 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  final StreamController<LocalPushEvent> _inAppController =
+      StreamController<LocalPushEvent>.broadcast();
+
+  Stream<LocalPushEvent> get onNotification => _inAppController.stream;
+
   bool _isInitialized = false;
+  bool _permissionGranted = false;
+
+  bool get isPermissionGranted => _permissionGranted;
 
   /// Inisialisasi channel dan settings notifikasi platform.
   Future<void> initialize() async {
     if (_isInitialized) return;
 
     if (kIsWeb) {
-      if (kDebugMode) {
-        debugPrint('[NotificationService] Running on Web - OS notifications bypassed.');
-      }
       _isInitialized = true;
       return;
     }
@@ -28,7 +50,7 @@ class NotificationService {
       const AndroidInitializationSettings androidSettings =
           AndroidInitializationSettings('@mipmap/ic_launcher');
 
-      const DarwinInitializationSettings iosSettings =
+      const DarwinInitializationSettings darwinSettings =
           DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,
@@ -37,31 +59,23 @@ class NotificationService {
 
       const InitializationSettings initSettings = InitializationSettings(
         android: androidSettings,
-        iOS: iosSettings,
+        iOS: darwinSettings,
+        macOS: darwinSettings,
       );
 
       await _notificationsPlugin.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (NotificationResponse response) {
           if (kDebugMode) {
-            debugPrint('[NotificationService] Notification tapped: ${response.payload}');
+            debugPrint(
+              '[NotificationService] Notification tapped: ${response.payload}',
+            );
           }
         },
       );
 
-      // Request permission Android 13+ (API 33+)
-      final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
-          _notificationsPlugin.resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
-
-      if (androidImplementation != null) {
-        await androidImplementation.requestNotificationsPermission();
-      }
-
       _isInitialized = true;
-      if (kDebugMode) {
-        debugPrint('[NotificationService] Initialized successfully.');
-      }
+      await requestPermission();
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[NotificationService] Initialization error: $e');
@@ -69,17 +83,73 @@ class NotificationService {
     }
   }
 
-  /// Menampilkan notifikasi push sistem.
+  /// Meminta izin notifikasi OS secara eksplisit pada Android 13+, iOS, dan macOS.
+  Future<bool> requestPermission() async {
+    if (kIsWeb) {
+      _permissionGranted = true;
+      return true;
+    }
+    if (!_isInitialized) {
+      await initialize();
+    }
+
+    bool granted = false;
+    try {
+      final AndroidFlutterLocalNotificationsPlugin? androidImpl =
+          _notificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      if (androidImpl != null) {
+        final bool? res = await androidImpl.requestNotificationsPermission();
+        granted = res ?? true;
+      }
+
+      final IOSFlutterLocalNotificationsPlugin? iosImpl =
+          _notificationsPlugin.resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>();
+      if (iosImpl != null) {
+        final bool? res = await iosImpl.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        granted = res ?? granted;
+      }
+
+      final MacOSFlutterLocalNotificationsPlugin? macImpl =
+          _notificationsPlugin.resolvePlatformSpecificImplementation<
+              MacOSFlutterLocalNotificationsPlugin>();
+      if (macImpl != null) {
+        final bool? res = await macImpl.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        granted = res ?? granted;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[NotificationService] Permission request error: $e');
+      }
+    }
+
+    _permissionGranted = granted;
+    return granted;
+  }
+
+  /// Menampilkan notifikasi push sistem (OS) sekaligus memancarkan event banner in-app.
   Future<void> showNotification({
     required int id,
     required String title,
     required String body,
     String? payload,
   }) async {
+    if (!_inAppController.isClosed) {
+      _inAppController.add(
+        LocalPushEvent(id: id, title: title, body: body, payload: payload),
+      );
+    }
+
     if (kIsWeb) {
-      if (kDebugMode) {
-        debugPrint('[NotificationService WEB SIMULATION] $title: $body');
-      }
       return;
     }
 
@@ -87,33 +157,43 @@ class NotificationService {
       await initialize();
     }
 
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'soju_operasional_channel',
-      'SOJU Operasional & Pesanan',
-      channelDescription:
-          'Notifikasi pesanan customer baru, pencatatan kas, dan audit operasional SOJU.',
-      importance: Importance.high,
-      priority: Priority.high,
-      showWhen: true,
-    );
+    try {
+      const AndroidNotificationDetails androidDetails =
+          AndroidNotificationDetails(
+        'soju_operasional_channel',
+        'SOJU FnB • Pesanan & Pembayaran',
+        channelDescription:
+            'Notifikasi pesanan baru, pembayaran lunas, dan pembaruan status pesanan SOJU FnB.',
+        importance: Importance.max,
+        priority: Priority.high,
+        showWhen: true,
+        playSound: true,
+        enableVibration: true,
+      );
 
-    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
+      const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      );
 
-    const NotificationDetails notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
+      const NotificationDetails notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: darwinDetails,
+        macOS: darwinDetails,
+      );
 
-    await _notificationsPlugin.show(
-      id,
-      title,
-      body,
-      notificationDetails,
-      payload: payload,
-    );
+      await _notificationsPlugin.show(
+        id,
+        title,
+        body,
+        notificationDetails,
+        payload: payload,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[NotificationService] showNotification error: $e');
+      }
+    }
   }
 }
