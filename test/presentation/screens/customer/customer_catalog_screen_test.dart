@@ -78,7 +78,9 @@ void main() {
     expect(find.text('Soju Sparkling Peach'), findsOneWidget);
     expect(find.text('Rp 45.000'), findsOneWidget);
 
-    // Tap product card to open bottom sheet
+    // Scroll agar kartu produk selalu terlihat sebelum tap
+    await tester.ensureVisible(find.byKey(const Key('customer_product_1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('customer_product_1')));
     await tester.pumpAndSettle();
 

@@ -538,48 +538,99 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                 ),
               ),
 
-              // 2. 3 Pil Filter Nyata: Semua | Sedang Promo | Unggulan
+              // 2. Baris Kategori Ikon Horizontal ala Referensi UI: Semua | Promo | Unggulan
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: <Widget>[
-                        _FilterChipPill(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _CategoryIconTile(
                           key: const Key('menu_filter_semua'),
                           label: 'Semua (${all.length})',
                           selected: _selectedFilter == _MenuFilter.semua,
-                          icon: CupertinoIcons.square_grid_2x2,
-                          onTap: () =>
-                              setState(() => _selectedFilter = _MenuFilter.semua),
+                          icon: CupertinoIcons.square_grid_2x2_fill,
+                          accentColor: SojuColors.primary,
+                          onTap: () => setState(
+                            () => _selectedFilter = _MenuFilter.semua,
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        _FilterChipPill(
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _CategoryIconTile(
                           key: const Key('menu_filter_promo'),
                           label: promoCount > 0
-                              ? 'Sedang Promo ($promoCount)'
+                              ? 'Promo ($promoCount)'
                               : 'Sedang Promo',
                           selected: _selectedFilter == _MenuFilter.promo,
-                          icon: CupertinoIcons.tag_fill,
-                          onTap: () =>
-                              setState(() => _selectedFilter = _MenuFilter.promo),
+                          icon: CupertinoIcons.flame_fill,
+                          accentColor: const Color(0xFFDC2626),
+                          badgeCount: promoCount,
+                          onTap: () => setState(
+                            () => _selectedFilter = _MenuFilter.promo,
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        _FilterChipPill(
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _CategoryIconTile(
                           key: const Key('menu_filter_unggulan'),
                           label: 'Unggulan',
                           selected: _selectedFilter == _MenuFilter.unggulan,
                           icon: CupertinoIcons.star_fill,
+                          accentColor: const Color(0xFF0F766E),
                           onTap: () => setState(
                             () => _selectedFilter = _MenuFilter.unggulan,
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // 3. Header Section Menu Pilihan SOJU
+              if (filtered.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            _selectedFilter == _MenuFilter.promo
+                                ? 'Menu Sedang Promo'
+                                : _selectedFilter == _MenuFilter.unggulan
+                                    ? 'Menu Unggulan SOJU'
+                                    : 'Menu Pilihan SOJU',
+                            style: const TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: SojuColors.brandNavy,
+                            ),
+                          ),
+                        ),
+                        if (_selectedFilter != _MenuFilter.semua)
+                          GestureDetector(
+                            onTap: () => setState(
+                              () => _selectedFilter = _MenuFilter.semua,
+                            ),
+                            child: const Text(
+                              'Lihat Semua',
+                              style: TextStyle(
+                                fontFamily: AppTypography.family,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: SojuColors.primary,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ),
-              ),
 
               // 3. Grid Produk 2 Kolom atau State Kosong
               if (filtered.isEmpty)
@@ -806,14 +857,14 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
     }
 
     final int safeIndex = _currentPage >= _slideCount ? 0 : _currentPage;
+    final bool isCmsSlide = safeIndex == 0;
 
-    return Column(
+    return SizedBox(
       key: const Key('hero_banner_carousel'),
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        SizedBox(
-          height: 178,
-          child: NotificationListener<ScrollNotification>(
+      height: 192,
+      child: Stack(
+        children: <Widget>[
+          NotificationListener<ScrollNotification>(
             onNotification: (ScrollNotification notification) {
               if (notification is ScrollStartNotification &&
                   notification.dragDetails != null) {
@@ -846,36 +897,59 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
               },
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          key: const Key('hero_carousel_dots'),
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List<Widget>.generate(_slideCount, (int index) {
-            final bool active = index == safeIndex;
-            return GestureDetector(
-              key: Key('hero_carousel_dot_$index'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _jumpToDot(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  width: active ? 22 : 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: active
-                        ? SojuColors.primary
-                        : const Color(0xFFC7D2FE),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
+          // Dots indikator berada di bagian bawah-tengah DI DALAM banner
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 8,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isCmsSlide
+                      ? const Color(0xFFE0E7FF).withOpacity(0.92)
+                      : Colors.black.withOpacity(0.28),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  key: const Key('hero_carousel_dots'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: List<Widget>.generate(_slideCount, (int index) {
+                    final bool active = index == safeIndex;
+                    return GestureDetector(
+                      key: Key('hero_carousel_dot_$index'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _jumpToDot(index),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3.5,
+                          vertical: 3,
+                        ),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          width: active ? 20 : 6.5,
+                          height: 6.5,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? (isCmsSlide
+                                    ? SojuColors.primary
+                                    : Colors.white)
+                                : (isCmsSlide
+                                    ? const Color(0xFF93A8F8)
+                                    : Colors.white.withOpacity(0.45)),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
-            );
-          }),
-        ),
-      ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1376,54 +1450,103 @@ class _HeroCmsBannerCard extends StatelessWidget {
   }
 }
 
-class _FilterChipPill extends StatelessWidget {
-  const _FilterChipPill({
+class _CategoryIconTile extends StatelessWidget {
+  const _CategoryIconTile({
     super.key,
     required this.label,
     required this.selected,
     required this.icon,
+    required this.accentColor,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final String label;
   final bool selected;
   final IconData icon;
+  final Color accentColor;
   final VoidCallback onTap;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? SojuColors.brandNavy : SojuColors.surface,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: selected ? SojuColors.brandNavy : SojuColors.cardBorder,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              icon,
-              size: 14,
-              color: selected ? Colors.white : SojuColors.inkMuted,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTypography.family,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : SojuColors.ink,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: selected ? accentColor : SojuColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: selected ? accentColor : SojuColors.cardBorder,
+                  ),
+                  boxShadow: selected
+                      ? <BoxShadow>[
+                          BoxShadow(
+                            color: accentColor.withOpacity(0.28),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: selected ? Colors.white : accentColor,
+                ),
               ),
+              if (badgeCount > 0)
+                Positioned(
+                  right: -4,
+                  top: -4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: Colors.white, width: 1.2),
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: const TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppTypography.family,
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? SojuColors.brandNavy : SojuColors.inkMuted,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
