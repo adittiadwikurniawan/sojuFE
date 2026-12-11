@@ -37,16 +37,29 @@ class AppConfig {
     return normalized;
   }
 
+  /// Origin produksi default (proxy Vercel -> Render Backend + Aiven MySQL + R2).
+  static const String defaultProductionOrigin =
+      'https://1-web-f-kakdea-fn-b.vercel.app';
+
   /// Origin API tanpa prefix `/api/v1`.
   ///
-  /// Tanpa `--dart-define`, nilai default menunjuk backend lokal:
-  /// - Android emulator: `http://10.0.2.2:4000`
-  /// - iOS simulator / desktop / web: `http://localhost:4000`
-  ///
-  /// Perangkat fisik wajib memakai `--dart-define` dengan IP LAN komputer.
+  /// Prioritas resolusi:
+  /// 1. `--dart-define=API_BASE_URL=...` bila diberikan saat run/build.
+  /// 2. Build rilis/profile & aplikasi mobile native (Android/iOS): otomatis
+  ///    terhubung ke backend produksi (`defaultProductionOrigin`).
+  /// 3. Web lokal (`flutter run -d chrome`): turunkan host web + `:4000` agar
+  ///    bebas CORS lintas-origin saat debugging lokal.
+  /// 4. Desktop debug (macOS/Linux/Windows): `http://localhost:4000`.
   static String get apiOrigin {
     if (_configuredApiBaseUrl.isNotEmpty) {
       return normalizeApiOrigin(_configuredApiBaseUrl);
+    }
+    if (kReleaseMode ||
+        kProfileMode ||
+        (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS))) {
+      return defaultProductionOrigin;
     }
     if (kIsWeb) {
       // Saat web dibuka dari HP lewat IP LAN, `localhost` akan menunjuk ke HP.
@@ -56,9 +69,6 @@ class AppConfig {
         final String scheme = webBase.scheme == 'https' ? 'https' : 'http';
         return '$scheme://${webBase.host}:4000';
       }
-    }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:4000';
     }
     return 'http://localhost:4000';
   }
@@ -75,9 +85,14 @@ class AppConfig {
   /// Apakah base URL API sudah tersedia.
   static bool get hasApiBaseUrl => apiBaseUrl.isNotEmpty;
 
-  /// Apakah aplikasi berjalan dalam mode rilis namun masih memakai fallback localhost/10.0.2.2.
-  static bool get isUsingLocalDefaultInRelease =>
-      kReleaseMode && _configuredApiBaseUrl.trim().isEmpty;
+  /// Apakah aplikasi berjalan dalam mode rilis namun masih mengarah ke localhost/10.0.2.2.
+  static bool get isUsingLocalDefaultInRelease {
+    if (!kReleaseMode) return false;
+    final String lower = apiOrigin.toLowerCase();
+    return lower.contains('localhost') ||
+        lower.contains('127.0.0.1') ||
+        lower.contains('10.0.2.2');
+  }
 
   /// Apakah origin API menggunakan protokol HTTPS produksi.
   static bool get isHttpsApi => apiOrigin.toLowerCase().startsWith('https://');

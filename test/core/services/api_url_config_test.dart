@@ -36,5 +36,16 @@ void main() {
       expect(AppConfig.apiBaseUrl, '${AppConfig.apiOrigin}/api/v1');
       expect(AppConfig.hasApiBaseUrl, isTrue);
     });
+
+    test('defaultProductionOrigin valid HTTPS dan bebas trailing slash', () {
+      expect(AppConfig.defaultProductionOrigin, startsWith('https://'));
+      expect(AppConfig.defaultProductionOrigin.endsWith('/'), isFalse);
+      expect(AppConfig.defaultProductionOrigin.endsWith('/api/v1'), isFalse);
+      expect(
+        AppConfig.normalizeApiOrigin('${AppConfig.defaultProductionOrigin}/api/v1'),
+        AppConfig.defaultProductionOrigin,
+      );
+      expect(AppConfig.isUsingLocalDefaultInRelease, isFalse);
+    });
   });
 }

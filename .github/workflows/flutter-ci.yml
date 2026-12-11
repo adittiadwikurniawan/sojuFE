@@ -88,7 +88,7 @@ jobs:
 
       - name: Build Android Release APK & AAB
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL || 'http://10.0.2.2:4000/api/v1' }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://1-web-f-kakdea-fn-b.vercel.app/api/v1' }}
         run: |
           flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
           flutter build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL"
@@ -130,7 +130,7 @@ jobs:
 
       - name: Build iOS Release (unsigned verification or signed IPA)
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://soju-fnb-backend.onrender.com/api/v1' }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://1-web-f-kakdea-fn-b.vercel.app/api/v1' }}
           IOS_EXPORT_OPTIONS_PLIST: ${{ secrets.IOS_EXPORT_OPTIONS_PLIST }}
         run: |
           if [ -n "$IOS_EXPORT_OPTIONS_PLIST" ]; then
