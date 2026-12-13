@@ -74,23 +74,24 @@ Dea. Backend tetap repo terpisah.
 2. Jalankan Flutter:
 
    ```bash
-   # Android emulator (default 10.0.2.2:4000/api/v1)
+   # Android memakai backend Render sebagai default
    flutter run
 
-   # iOS simulator / desktop / web (default localhost:4000/api/v1)
+   # iOS simulator / desktop lokal
    flutter run -d "iPhone 15"
 
    # Web (disarankan port 3000)
    flutter run -d chrome --web-port=3000
 
-   # Perangkat fisik: ganti dengan IP LAN komputer, bukan localhost
-   flutter run -d <device-id> \
+   # Opsional: arahkan ke backend lokal saat pengembangan di jaringan LAN
+   flutter run -d <device-id> \\
      --dart-define=API_BASE_URL=http://192.168.1.10:4000/api/v1
    ```
 
-   `flutter devices` menampilkan ID perangkat. Di perangkat fisik, `localhost`
-   menunjuk ke perangkat itu sendiri sehingga login/daftar akan gagal jika
-   `API_BASE_URL` tidak diarahkan ke komputer yang menjalankan backend.
+   Aplikasi mobile menggunakan URL backend saja; secret database, JWT,
+   Midtrans, email, AI, dan object storage tetap berada di server. Untuk
+   Android emulator, backend lokal dapat diakses melalui `10.0.2.2:4000`;
+   untuk perangkat fisik gunakan alamat IP LAN komputer, bukan `localhost`.
 
    Untuk macOS, sandbox aplikasi sudah diberi izin
    `com.apple.security.network.client` dan `keychain-access-groups`. Tanpa

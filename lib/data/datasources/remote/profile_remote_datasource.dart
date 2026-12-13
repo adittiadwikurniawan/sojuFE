@@ -16,24 +16,6 @@ class ProfileRemoteDataSource implements ProfileDataSource {
 
   final ApiClient _apiClient;
 
-  String _cachedPhone = '0812 3456 7890';
-  String? _cachedAvatarAsset = 'assets/images/avatar_profil.png';
-  String? _cachedAvatarUrl;
-  Map<String, Object?> _cachedProfile = <String, Object?>{
-    'id': 'admin',
-    'nama': 'Pengelola SOJU',
-    'email': 'admin@bukudapur.com',
-    'no_telepon': '0812 3456 7890',
-    'role': 'Admin',
-    'foto_profil_asset': 'assets/images/avatar_profil.png',
-  };
-
-  final Map<String, Object?> _notificationPreferences = <String, Object?>{
-    'stok_menipis': true,
-    'selisih_kas': false,
-    'transaksi_harian': false,
-  };
-
   static String _roleLabel(Object? rawRole) {
     return switch (rawRole?.toString().toUpperCase()) {
       'SUPER_ADMIN' => 'Super Admin',
@@ -43,21 +25,17 @@ class ProfileRemoteDataSource implements ProfileDataSource {
   }
 
   Map<String, Object?> _normalizeUserMap(Map<Object?, Object?> data) {
-    final Map<String, Object?> normalized = <String, Object?>{
-      'id': data['id']?.toString() ?? _cachedProfile['id'],
-      'nama': data['nama']?.toString() ??
-          data['name']?.toString() ??
-          _cachedProfile['nama'],
-      'email': data['email']?.toString() ?? _cachedProfile['email'],
-      'no_telepon': data['noTelepon']?.toString() ??
-          data['no_telepon']?.toString() ??
-          _cachedPhone,
+    return <String, Object?>{
+      'id': data['id']?.toString(),
+      'nama': data['nama']?.toString() ?? data['name']?.toString(),
+      'email': data['email']?.toString(),
+      'no_telepon':
+          data['noTelepon']?.toString() ?? data['no_telepon']?.toString() ?? '',
       'role': _roleLabel(data['peran'] ?? data['role']),
-      if (_cachedAvatarAsset != null) 'foto_profil_asset': _cachedAvatarAsset,
-      if (_cachedAvatarUrl != null) 'foto_profil': _cachedAvatarUrl,
+      if (data['foto_profil_asset'] != null)
+        'foto_profil_asset': data['foto_profil_asset'],
+      if (data['fotoProfilUrl'] != null) 'foto_profil': data['fotoProfilUrl'],
     };
-    _cachedProfile = normalized;
-    return normalized;
   }
 
   @override
@@ -65,20 +43,17 @@ class ProfileRemoteDataSource implements ProfileDataSource {
     final Map<String, Object?> body =
         await _send(_apiClient.get('/api/v1/auth/me'));
     final Object? data = body['data'];
-    if (data is Map) {
-      return <String, Object?>{
-        'success': true,
-        'data': _normalizeUserMap(data),
-      };
-    }
-    return <String, Object?>{'success': true, 'data': _cachedProfile};
+    if (data is! Map) throw const ParsingFailure();
+    return <String, Object?>{
+      ...body,
+      'data': _normalizeUserMap(data),
+    };
   }
 
   @override
   Future<Map<String, Object?>> updateProfileRaw({
     required ProfileUpdateDraft draft,
   }) async {
-    _cachedPhone = draft.phone;
     final Map<String, Object?> body = await _send(
       _apiClient.patch(
         '/api/v1/auth/me',
@@ -89,38 +64,21 @@ class ProfileRemoteDataSource implements ProfileDataSource {
       ),
     );
     final Object? data = body['data'];
-    if (data is Map) {
-      return <String, Object?>{
-        'success': true,
-        'data': _normalizeUserMap(data),
-      };
-    }
-    return <String, Object?>{'success': true, 'data': _cachedProfile};
+    if (data is! Map) throw const ParsingFailure();
+    return <String, Object?>{
+      ...body,
+      'data': _normalizeUserMap(data),
+    };
   }
 
   @override
   Future<Map<String, Object?>> updatePhotoRaw({
     required ProfilePhotoDraft draft,
   }) async {
-    if (draft.remove) {
-      _cachedAvatarAsset = null;
-      _cachedAvatarUrl = null;
-      _cachedProfile.remove('foto_profil');
-      _cachedProfile.remove('foto_profil_asset');
-    } else {
-      if (draft.imageUrl != null) {
-        _cachedAvatarUrl = draft.imageUrl;
-        _cachedProfile['foto_profil'] = draft.imageUrl;
-      }
-      if (draft.assetPath != null) {
-        _cachedAvatarAsset = draft.assetPath;
-        _cachedProfile['foto_profil_asset'] = draft.assetPath;
-      }
-    }
-    return <String, Object?>{
-      'success': true,
-      'data': Map<String, Object?>.of(_cachedProfile),
-    };
+    throw const ServerFailure(
+      statusCode: 501,
+      message: 'Backend belum menyediakan sinkronisasi foto profil.',
+    );
   }
 
   @override
@@ -139,31 +97,28 @@ class ProfileRemoteDataSource implements ProfileDataSource {
     return <String, Object?>{
       'success': true,
       'data': <String, Object?>{
-        'message': body['message']?.toString() ?? 'Password berhasil diperbarui.',
+        'message':
+            body['message']?.toString() ?? 'Password berhasil diperbarui.',
       },
     };
   }
 
   @override
   Future<Map<String, Object?>> fetchNotificationPreferencesRaw() async {
-    return <String, Object?>{
-      'success': true,
-      'data': Map<String, Object?>.of(_notificationPreferences),
-    };
+    throw const ServerFailure(
+      statusCode: 501,
+      message: 'Backend belum menyediakan preferensi notifikasi tersimpan.',
+    );
   }
 
   @override
   Future<Map<String, Object?>> updateNotificationPreferencesRaw({
     required NotificationPreferencesDraft draft,
   }) async {
-    _notificationPreferences
-      ..['stok_menipis'] = draft.stockLow
-      ..['selisih_kas'] = draft.cashDifference
-      ..['transaksi_harian'] = draft.dailyTransaction;
-    return <String, Object?>{
-      'success': true,
-      'data': Map<String, Object?>.of(_notificationPreferences),
-    };
+    throw const ServerFailure(
+      statusCode: 501,
+      message: 'Backend belum menyediakan penyimpanan preferensi notifikasi.',
+    );
   }
 
   Future<Map<String, Object?>> _send(Future<ApiResponse> request) async {

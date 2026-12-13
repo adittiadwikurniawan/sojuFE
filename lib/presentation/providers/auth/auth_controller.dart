@@ -385,9 +385,10 @@ class AuthController extends ChangeNotifier {
   String _friendlyMessage(AppFailure failure) {
     final String raw = failure.message.toLowerCase();
     if (failure is NetworkFailure) {
-      return 'Tidak dapat terhubung ke server. Pastikan backend berjalan. '
-          'Di perangkat fisik gunakan API_BASE_URL berisi IP LAN komputer, '
-          'bukan localhost.';
+      const String hint = kDebugMode
+          ? ' Periksa API_BASE_URL dan pastikan alamat backend dapat dijangkau.'
+          : ' Periksa koneksi internet atau ketersediaan server.';
+      return 'Tidak dapat terhubung ke server.$hint';
     }
     if (raw.contains('invalid credentials') ||
         raw.contains('email atau password tidak valid') ||

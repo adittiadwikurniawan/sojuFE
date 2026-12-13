@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
@@ -495,7 +494,8 @@ abstract final class AppRouter {
                   syncOrderPayment: DataProviders.syncCustomerOrderPayment(),
                 ),
                 onBrowseMenu: () => context.go(AppRoutes.customerHome),
-                onOpenNotifications: () => context.push(AppRoutes.notifications),
+                onOpenNotifications: () =>
+                    context.push(AppRoutes.notifications),
                 onReorder: (CustomerOrder order) async {
                   final bool ok =
                       await effectiveCartController.reorderFromOrder(order);
@@ -764,7 +764,9 @@ abstract final class AppRouter {
                     context.pop();
                   } else {
                     context.go(
-                      isCustomer ? AppRoutes.customerOrders : AppRoutes.dashboard,
+                      isCustomer
+                          ? AppRoutes.customerOrders
+                          : AppRoutes.dashboard,
                     );
                   }
                 },
@@ -840,21 +842,6 @@ abstract final class AppRouter {
                 updateProfile: DataProviders.updateProfile(),
                 updateProfilePhoto: DataProviders.updateProfilePhoto(),
               ),
-              onPickPhoto: () async {
-                try {
-                  final ImagePicker picker = ImagePicker();
-                  final XFile? file = await picker.pickImage(
-                    source: ImageSource.gallery,
-                    maxWidth: 1024,
-                    maxHeight: 1024,
-                    imageQuality: 85,
-                  );
-                  if (file == null) return null;
-                  return ProfilePhotoDraft(imageUrl: file.path);
-                } catch (_) {
-                  return null;
-                }
-              },
             );
           },
         ),
@@ -878,7 +865,9 @@ abstract final class AppRouter {
                         final int pid = (p['id'] as num?)?.toInt() ?? 0;
                         final String nama = '${p['namaBarang'] ?? 'Menu'}';
                         final int basePrice =
-                            num.tryParse('${p['hargaDefault'] ?? 0}')?.round() ?? 0;
+                            num.tryParse('${p['hargaDefault'] ?? 0}')
+                                    ?.round() ??
+                                0;
                         final Object? vList = p['varianList'];
                         if (vList is List && vList.isNotEmpty) {
                           for (final Object? rawV in vList) {
@@ -888,7 +877,8 @@ abstract final class AppRouter {
                                   produkId: pid,
                                   produkVarianId: (rawV['id'] as num?)?.toInt(),
                                   nama: '$nama (${rawV['namaVarian'] ?? ''})',
-                                  harga: num.tryParse('${rawV['harga'] ?? basePrice}')
+                                  harga: num.tryParse(
+                                              '${rawV['harga'] ?? basePrice}')
                                           ?.round() ??
                                       basePrice,
                                   stok: (rawV['stok'] as num?)?.toInt(),
@@ -1244,7 +1234,9 @@ abstract final class AppRouter {
     // Tahan perpindahan saat bootstrap sedang memvalidasi token tersimpan,
     // namun jangan biarkan rute terlindung dirender sebelum sesi selesai dicek.
     if (status == AuthStatus.checking) {
-      return (isPublicAuth || isGuestStorefront) ? null : AppRoutes.customerHome;
+      return (isPublicAuth || isGuestStorefront)
+          ? null
+          : AppRoutes.customerHome;
     }
 
     final AuthUser? user = controller.state.user;
@@ -1462,62 +1454,62 @@ class _AdminShellState extends State<_AdminShell> {
         isCustomer: false,
         enabled: authUser != null && !authUser.role.isCustomer,
         child: Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: SojuColors.homeBackground,
-      extendBody: false,
-      drawer: _AuthUserBuilder(
-        controller: widget.authController,
-        builder: (BuildContext context, AuthUser? user) {
-          final UserRole effectiveRole = user?.role ?? UserRole.admin;
-          return AdminDrawer(
-            role: effectiveRole,
-            userName: user?.name ?? ProfileViewData.sample.name,
-            userEmail: user?.email ?? ProfileViewData.sample.email,
-            selectedItem: AppRouter.adminDrawerItemFor(widget.currentPath),
-            onSelectItem: (AdminDrawerItem item) {
-              Navigator.of(context).pop();
-              final String target = AppRouter.pathForAdminDrawer(item);
-              if (item == AdminDrawerItem.audit) {
-                context.go(target);
-              } else {
-                context.push(target);
-              }
+          key: _scaffoldKey,
+          backgroundColor: SojuColors.homeBackground,
+          extendBody: false,
+          drawer: _AuthUserBuilder(
+            controller: widget.authController,
+            builder: (BuildContext context, AuthUser? user) {
+              final UserRole effectiveRole = user?.role ?? UserRole.admin;
+              return AdminDrawer(
+                role: effectiveRole,
+                userName: user?.name ?? ProfileViewData.sample.name,
+                userEmail: user?.email ?? ProfileViewData.sample.email,
+                selectedItem: AppRouter.adminDrawerItemFor(widget.currentPath),
+                onSelectItem: (AdminDrawerItem item) {
+                  Navigator.of(context).pop();
+                  final String target = AppRouter.pathForAdminDrawer(item);
+                  if (item == AdminDrawerItem.audit) {
+                    context.go(target);
+                  } else {
+                    context.push(target);
+                  }
+                },
+                onLogout: () async {
+                  Navigator.of(context).pop();
+                  await widget.authController?.logout();
+                  if (context.mounted) {
+                    context.go(AppRoutes.login);
+                  }
+                },
+              );
             },
-            onLogout: () async {
-              Navigator.of(context).pop();
-              await widget.authController?.logout();
-              if (context.mounted) {
-                context.go(AppRoutes.login);
-              }
-            },
-          );
-        },
-      ),
-      body: _AdminShellScope(
-        openDrawer: _openDrawer,
-        child: Stack(
-          key: const Key('admin_shell_body'),
-          children: <Widget>[
-            Positioned.fill(child: widget.child),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: BukuDapurBottomNavBar(
-            activeTab: widget.activeTab,
-            glassEnabled: glassEnabled,
-            onTabSelected: (BottomNavTab tab) {
-              context.go(AppRouter.pathForBottomNavTab(tab));
-            },
-            onAddTap: () => _showCategoryCreatePopup(context),
+          ),
+          body: _AdminShellScope(
+            openDrawer: _openDrawer,
+            child: Stack(
+              key: const Key('admin_shell_body'),
+              children: <Widget>[
+                Positioned.fill(child: widget.child),
+              ],
+            ),
+          ),
+          bottomNavigationBar: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: BukuDapurBottomNavBar(
+                activeTab: widget.activeTab,
+                glassEnabled: glassEnabled,
+                onTabSelected: (BottomNavTab tab) {
+                  context.go(AppRouter.pathForBottomNavTab(tab));
+                },
+                onAddTap: () => _showCategoryCreatePopup(context),
+              ),
+            ),
           ),
         ),
       ),
-    ),
-    ),
     );
   }
 }

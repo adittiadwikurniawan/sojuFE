@@ -2,8 +2,8 @@
 //
 // Layar Akun Saya (frame Figma `546:5592`).
 //
-// Data profil dan foto masih memakai datasource mock, tetapi seluruh aksi
-// melewati usecase/repository yang siap diganti endpoint API.
+// Profil memakai endpoint backend yang tersedia; foto hanya dapat diubah
+// apabila backend menyediakan endpoint penyimpanan.
 
 import 'dart:math' as math;
 
@@ -18,7 +18,6 @@ import '../../widgets/profile/profile_buttons.dart';
 import '../../widgets/profile/profile_field_card.dart';
 import '../../widgets/profile/profile_message_banner.dart';
 import '../../widgets/profile/profile_top_bar.dart';
-import 'models/profile_view_data.dart';
 
 /// Layar edit data akun dan foto profil.
 class ProfileAccountScreen extends StatefulWidget {
@@ -34,8 +33,8 @@ class ProfileAccountScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final ValueChanged<ProfileEntity>? onSaved;
 
-  /// Callback opsional untuk pemilih foto asli. Bila null, layar memakai
-  /// pilihan foto contoh (mode mock).
+  /// Callback opsional untuk alur pemilihan dan penyimpanan foto profil.
+  /// Bila null, aksi ubah foto dinonaktifkan.
   final Future<ProfilePhotoDraft?> Function()? onPickPhoto;
 
   @override
@@ -56,11 +55,9 @@ class _ProfileAccountScreenState extends State<ProfileAccountScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: ProfileViewData.sample.name);
-    _emailController =
-        TextEditingController(text: ProfileViewData.sample.email);
-    _phoneController =
-        TextEditingController(text: ProfileViewData.sample.phone);
+    _nameController = TextEditingController();
+    _emailController = TextEditingController();
+    _phoneController = TextEditingController();
     _controller = widget.controllerFactory();
     _controller.addListener(_onControllerChanged);
     _controller.load();
@@ -281,18 +278,6 @@ class _ProfileAccountScreenState extends State<ProfileAccountScreen> {
     return null;
   }
 
-  String? _validatePhone(String? value) {
-    final String phone = value?.trim() ?? '';
-    if (phone.isEmpty) {
-      return 'No telepon wajib diisi.';
-    }
-    final String digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length < 9 || digits.length > 15) {
-      return 'Nomor telepon harus 9-15 digit.';
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -368,18 +353,17 @@ class _ProfileAccountScreenState extends State<ProfileAccountScreen> {
                     size: 127 * scale,
                     scale: scale,
                     initials: initials,
-                    assetPath: profile?.avatarAsset ??
-                        (profile == null
-                            ? ProfileViewData.sample.avatarAsset
-                            : null),
+                    assetPath: profile?.avatarAsset,
                     imageUrl: profile?.avatarUrl,
-                    onTap: _openPhotoSheet,
-                    showEditBadge: true,
+                    onTap: widget.onPickPhoto == null ? null : _openPhotoSheet,
+                    showEditBadge: widget.onPickPhoto != null,
                     isLoading: state.isUploadingPhoto,
                   ),
                   SizedBox(height: 10 * scale),
                   Text(
-                    'Ketuk foto untuk mengganti',
+                    widget.onPickPhoto == null
+                        ? 'Foto profil belum tersedia dari backend.'
+                        : 'Ketuk foto untuk mengganti',
                     style: TextStyle(
                       fontFamily: AppTypography.family,
                       fontSize: 12 * scale,
@@ -420,10 +404,10 @@ class _ProfileAccountScreenState extends State<ProfileAccountScreen> {
                     label: 'No Telepon',
                     fieldKey: const Key('profile_phone_field'),
                     controller: _phoneController,
-                    hint: 'Masukkan nomor telepon',
+                    hint: 'Belum tersedia dari backend',
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.done,
-                    validator: _validatePhone,
+                    enabled: false,
                   ),
                   SizedBox(height: 30 * scale),
                   ProfilePrimaryButton(

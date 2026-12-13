@@ -15,6 +15,7 @@ if (hasReleaseKeystore) {
 android {
     namespace = "com.soju.soju_fe"
     compileSdk = flutter.compileSdkVersion
+    buildToolsVersion = "36.0.0"
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -37,12 +37,17 @@ void main() {
       expect(AppConfig.hasApiBaseUrl, isTrue);
     });
 
-    test('defaultProductionOrigin valid HTTPS dan bebas trailing slash', () {
+    test('defaultProductionOrigin menunjuk backend Render via HTTPS', () {
+      expect(
+        AppConfig.defaultProductionOrigin,
+        'https://1backend-kakdea-fnb.onrender.com',
+      );
       expect(AppConfig.defaultProductionOrigin, startsWith('https://'));
       expect(AppConfig.defaultProductionOrigin.endsWith('/'), isFalse);
       expect(AppConfig.defaultProductionOrigin.endsWith('/api/v1'), isFalse);
       expect(
-        AppConfig.normalizeApiOrigin('${AppConfig.defaultProductionOrigin}/api/v1'),
+        AppConfig.normalizeApiOrigin(
+            '${AppConfig.defaultProductionOrigin}/api/v1'),
         AppConfig.defaultProductionOrigin,
       );
       expect(AppConfig.isUsingLocalDefaultInRelease, isFalse);

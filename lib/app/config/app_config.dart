@@ -37,9 +37,9 @@ class AppConfig {
     return normalized;
   }
 
-  /// Origin produksi default (proxy Vercel -> Render Backend + Aiven MySQL + R2).
+  /// Backend produksi yang dipakai langsung oleh aplikasi mobile.
   static const String defaultProductionOrigin =
-      'https://1-web-f-kakdea-fn-b.vercel.app';
+      'https://1backend-kakdea-fnb.onrender.com';
 
   /// Origin API tanpa prefix `/api/v1`.
   ///

@@ -129,7 +129,7 @@ void main() {
     expect(find.text('Profil berhasil disimpan.'), findsOneWidget);
   });
 
-  testWidgets('Akun Saya membuka sheet foto dan memakai foto contoh', (
+  testWidgets('Akun Saya tidak mengizinkan ubah foto tanpa endpoint backend', (
     WidgetTester tester,
   ) async {
     final ProfileMockDataSource dataSource = ProfileMockDataSource();
@@ -141,20 +141,10 @@ void main() {
       ),
     );
 
-    final Finder avatar = find.byKey(const Key('profile_avatar_edit'));
-    final Rect avatarRect = tester.getRect(avatar);
-    await tester.tapAt(
-      Offset(avatarRect.right - 12, avatarRect.bottom - 12),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('profile_photo_sheet')), findsOneWidget);
-    expect(find.text('Gunakan Foto Contoh'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('profile_photo_use_sample')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Foto profil diperbarui.'), findsOneWidget);
+    expect(
+        find.text('Foto profil belum tersedia dari backend.'), findsOneWidget);
+    expect(find.byKey(const Key('profile_photo_sheet')), findsNothing);
+    expect(find.byKey(const Key('profile_avatar_edit')), findsOneWidget);
   });
 
   testWidgets('Pengaturan membuka aksi dan konfirmasi keluar', (

@@ -17,7 +17,6 @@ import '../../widgets/profile/profile_avatar.dart';
 import '../../widgets/profile/profile_message_banner.dart';
 import '../../widgets/profile/profile_tiles.dart';
 import '../../widgets/profile/profile_top_bar.dart';
-import 'models/profile_view_data.dart';
 
 /// Layar menu profil.
 class ProfileScreen extends StatefulWidget {
@@ -112,10 +111,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required ProfileState state,
   }) {
     final ProfileEntity? profile = state.profile;
-    final String name = profile?.name ?? ProfileViewData.sample.name;
-    final String email = profile?.email ?? ProfileViewData.sample.email;
-    final String? asset = profile?.avatarAsset ??
-        (profile == null ? ProfileViewData.sample.avatarAsset : null);
+    final String name = profile?.name ??
+        (state.isLoading ? 'Memuat profil...' : 'Profil tidak tersedia');
+    final String email = profile?.email ?? '';
+    final String? asset = profile?.avatarAsset;
     final String initials = profile?.initials ?? _initialsOf(name);
 
     return Column(

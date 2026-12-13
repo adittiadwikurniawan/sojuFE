@@ -49,11 +49,16 @@ class ProfileModel {
       throw const FormatException('Field `email` profil tidak valid.');
     }
     return ProfileModel(
-      id: _asString(json['id']),
+      id: json['id']?.toString(),
       name: name,
       email: email,
       phone: _asString(json['no_telepon'] ?? json['phone']) ?? '',
-      role: _asString(json['role']) ?? 'Owner',
+      role: switch ((json['peran'] ?? json['role'])?.toString().toUpperCase()) {
+        'SUPER_ADMIN' => 'Super Admin',
+        'ADMIN' => 'Admin',
+        final String? role when role != null && role.isNotEmpty => role,
+        _ => 'Admin',
+      },
       avatarAsset: _asString(
         json['foto_profil_asset'] ?? json['avatar_asset'],
       ),

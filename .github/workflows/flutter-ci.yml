@@ -87,11 +87,9 @@ jobs:
           fi
 
       - name: Build Android Release APK & AAB
-        env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://1-web-f-kakdea-fn-b.vercel.app/api/v1' }}
         run: |
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
-          flutter build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          flutter build apk --release
+          flutter build appbundle --release
 
       - name: Upload Android Release APK
         uses: actions/upload-artifact@v4
@@ -130,17 +128,14 @@ jobs:
 
       - name: Build iOS Release (unsigned verification or signed IPA)
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://1-web-f-kakdea-fn-b.vercel.app/api/v1' }}
           IOS_EXPORT_OPTIONS_PLIST: ${{ secrets.IOS_EXPORT_OPTIONS_PLIST }}
         run: |
           if [ -n "$IOS_EXPORT_OPTIONS_PLIST" ]; then
             echo "$IOS_EXPORT_OPTIONS_PLIST" | base64 --decode > ios/ExportOptions.plist
             flutter build ipa --release \
-              --export-options-plist=ios/ExportOptions.plist \
-              --dart-define=API_BASE_URL="$API_BASE_URL"
+              --export-options-plist=ios/ExportOptions.plist
           else
-            flutter build ios --release --no-codesign \
-              --dart-define=API_BASE_URL="$API_BASE_URL"
+            flutter build ios --release --no-codesign
           fi
 
       - name: Upload iOS Build Artifact

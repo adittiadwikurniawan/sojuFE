@@ -82,6 +82,7 @@ import 'datasources/remote/customer_order_remote_datasource.dart';
 import 'datasources/remote/customer_profile_remote_datasource.dart';
 import 'datasources/remote/dashboard_remote_datasource.dart';
 import 'datasources/remote/free_table_remote_datasource.dart';
+import 'datasources/remote/help_remote_datasource.dart';
 import 'datasources/remote/notification_remote_datasource.dart';
 import 'datasources/remote/profile_remote_datasource.dart';
 import 'datasources/remote/report_export_service.dart';
@@ -285,7 +286,8 @@ abstract final class DataProviders {
       String? description;
 
       if (headlineRes.isSuccess && headlineRes.body is Map) {
-        final Object? data = (headlineRes.body as Map<Object?, Object?>)['data'];
+        final Object? data =
+            (headlineRes.body as Map<Object?, Object?>)['data'];
         if (data is Map) {
           final String rawTitle = (data['judul'] ?? '').toString().trim();
           final String rawSub =
@@ -299,7 +301,8 @@ abstract final class DataProviders {
 
       final List<int> featuredIds = <int>[];
       if (featuredRes.isSuccess && featuredRes.body is Map) {
-        final Object? data = (featuredRes.body as Map<Object?, Object?>)['data'];
+        final Object? data =
+            (featuredRes.body as Map<Object?, Object?>)['data'];
         if (data is Map) {
           final String raw = (data['konten'] ?? '').toString().trim();
           if (raw.isNotEmpty) {
@@ -321,7 +324,8 @@ abstract final class DataProviders {
         }
       }
 
-      final List<StorefrontBannerPhoto> customBanners = <StorefrontBannerPhoto>[];
+      final List<StorefrontBannerPhoto> customBanners =
+          <StorefrontBannerPhoto>[];
       if (bannersRes.isSuccess && bannersRes.body is Map) {
         final Object? data = (bannersRes.body as Map<Object?, Object?>)['data'];
         if (data is Map) {
@@ -333,13 +337,20 @@ abstract final class DataProviders {
                 for (final Object? item in decoded) {
                   if (item is! Map) continue;
                   if (item['aktif'] == false) continue;
-                  final String rawUrl = (item['imageUrl'] ?? '').toString().trim();
+                  final String rawUrl =
+                      (item['imageUrl'] ?? '').toString().trim();
                   if (rawUrl.isEmpty) continue;
                   final String resolvedUrl = _resolvePublicMediaUrl(rawUrl);
-                  final String id = (item['id'] ?? 'banner_${customBanners.length}').toString();
+                  final String id =
+                      (item['id'] ?? 'banner_${customBanners.length}')
+                          .toString();
                   final String bTitle = (item['judul'] ?? '').toString().trim();
-                  final String bSub = (item['subJudul'] ?? item['sub_judul'] ?? '').toString().trim();
-                  final String bCta = (item['ctaLabel'] ?? '').toString().trim();
+                  final String bSub =
+                      (item['subJudul'] ?? item['sub_judul'] ?? '')
+                          .toString()
+                          .trim();
+                  final String bCta =
+                      (item['ctaLabel'] ?? '').toString().trim();
                   customBanners.add(
                     StorefrontBannerPhoto(
                       id: id,
@@ -443,8 +454,7 @@ abstract final class DataProviders {
 
   // --- Admin Operational Live Data Providers (TASK-026) ---
 
-  static final AuditMockDataSource _auditMockDataSource =
-      AuditMockDataSource();
+  static final AuditMockDataSource _auditMockDataSource = AuditMockDataSource();
 
   static AuditLogRepository get _auditLog {
     return _auditLogRepository ?? AuditRepositoryImpl(_auditMockDataSource);
@@ -459,7 +469,8 @@ abstract final class DataProviders {
   static DashboardRepository get _dashboard {
     final DashboardRepository? repo = _dashboardRepository;
     if (repo == null) {
-      throw StateError('DataProviders.configure belum dipanggil untuk dashboard.');
+      throw StateError(
+          'DataProviders.configure belum dipanggil untuk dashboard.');
     }
     return repo;
   }
@@ -474,7 +485,8 @@ abstract final class DataProviders {
   static TransactionRepository get _transaction {
     final TransactionRepository? repo = _transactionRepository;
     if (repo == null) {
-      throw StateError('DataProviders.configure belum dipanggil untuk transaksi.');
+      throw StateError(
+          'DataProviders.configure belum dipanggil untuk transaksi.');
     }
     return repo;
   }
@@ -486,7 +498,8 @@ abstract final class DataProviders {
       AdminOrderMockDataSource();
 
   static AdminOrderRepository get _adminOrder {
-    return _adminOrderRepository ?? AdminOrderRepositoryImpl(_adminOrderMockDataSource);
+    return _adminOrderRepository ??
+        AdminOrderRepositoryImpl(_adminOrderMockDataSource);
   }
 
   /// Usecase pesanan admin `GET /api/v1/customer-orders`.
@@ -579,8 +592,7 @@ abstract final class DataProviders {
   }
 
   /// Usecase daftar riwayat percakapan AI `GET /api/v1/ai/conversations`.
-  static GetAiConversations getAiConversations() =>
-      GetAiConversations(_aiChat);
+  static GetAiConversations getAiConversations() => GetAiConversations(_aiChat);
 
   /// Usecase detail percakapan AI `GET /api/v1/ai/conversations/:id`.
   static GetAiConversationDetail getAiConversationDetail() =>
@@ -786,13 +798,25 @@ abstract final class DataProviders {
   static UpdateNotificationPreferences updateNotificationPreferences() =>
       UpdateNotificationPreferences(_profile);
 
-  /// Usecase daftar topik bantuan (Phase A: mock).
+  /// Use public CMS for production; use the mock only in unconfigured tests.
   static GetHelpTopics getHelpTopics() {
+    final ApiClient? client = _apiClient;
+    if (client != null) {
+      return GetHelpTopics(
+        HelpRepositoryImpl(HelpRemoteDataSource(client)),
+      );
+    }
     return const GetHelpTopics(HelpRepositoryImpl(_helpDataSource));
   }
 
-  /// Usecase detail artikel bantuan (Phase A: mock).
+  /// Detail article from the same public CMS document as the topic list.
   static GetHelpArticle getHelpArticle() {
+    final ApiClient? client = _apiClient;
+    if (client != null) {
+      return GetHelpArticle(
+        HelpRepositoryImpl(HelpRemoteDataSource(client)),
+      );
+    }
     return const GetHelpArticle(HelpRepositoryImpl(_helpDataSource));
   }
 
@@ -819,9 +843,11 @@ abstract final class DataProviders {
 
     try {
       // 1. Cari JenisTransaksi yang cocok dengan kategori & arah
-      final ApiResponse typesRes = await client.get('/api/v1/transaction-types');
+      final ApiResponse typesRes =
+          await client.get('/api/v1/transaction-types');
       if (typesRes.isSuccess && typesRes.body is Map) {
-        final Object? rawData = (typesRes.body as Map<Object?, Object?>)['data'];
+        final Object? rawData =
+            (typesRes.body as Map<Object?, Object?>)['data'];
         final List<Object?> items = rawData is List
             ? rawData
             : (rawData is Map && rawData['items'] is List
@@ -832,8 +858,7 @@ abstract final class DataProviders {
           if (item is! Map) continue;
           final int? id = int.tryParse(item['id']?.toString() ?? '');
           if (id == null) continue;
-          final String itemArah =
-              (item['arah'] ?? '').toString().toUpperCase();
+          final String itemArah = (item['arah'] ?? '').toString().toUpperCase();
           final String itemName =
               (item['namaTransaksi'] ?? item['nama_transaksi'] ?? '')
                   .toString()
@@ -850,9 +875,8 @@ abstract final class DataProviders {
 
         // 2. Jika kategori belum ada di database, buat kategori baru otomatis
         if (jenisTransaksiId == null) {
-          final String cleanCode = category
-              .toUpperCase()
-              .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+          final String cleanCode =
+              category.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
           final String prefix = cleanCode.length >= 3
               ? cleanCode.substring(0, 3)
               : (isExpense ? 'OUT' : 'IN');
@@ -933,10 +957,9 @@ abstract final class DataProviders {
       },
     );
     final Object? rawBody = response.body;
-    final String? serverMsg =
-        rawBody is Map && rawBody['message'] is String
-            ? (rawBody['message'] as String).trim()
-            : null;
+    final String? serverMsg = rawBody is Map && rawBody['message'] is String
+        ? (rawBody['message'] as String).trim()
+        : null;
     if (!response.isSuccess) {
       throw Exception(
         (serverMsg != null && serverMsg.isNotEmpty)
@@ -953,7 +976,8 @@ abstract final class DataProviders {
   static Future<List<Map<String, Object?>>> fetchPosProductsRaw() async {
     final ApiClient? client = _apiClient;
     if (client == null) return const <Map<String, Object?>>[];
-    final ApiResponse response = await client.get('/api/v1/products?aktif=true');
+    final ApiResponse response =
+        await client.get('/api/v1/products?aktif=true');
     final Object? body = response.body;
     if (!response.isSuccess || body is! Map || body['data'] is! List) {
       return const <Map<String, Object?>>[];
@@ -990,15 +1014,18 @@ abstract final class DataProviders {
     );
     final Object? body = response.body;
     if (!response.isSuccess) {
-      final String? errMsg =
-          body is Map && body['message'] is String ? body['message'] as String : null;
-      throw Exception(errMsg ?? 'Gagal menyimpan transaksi kasir (${response.statusCode}).');
+      final String? errMsg = body is Map && body['message'] is String
+          ? body['message'] as String
+          : null;
+      throw Exception(errMsg ??
+          'Gagal menyimpan transaksi kasir (${response.statusCode}).');
     }
     notifyDataChanged();
     if (body is Map && body['data'] is Map) {
       final Map<Object?, Object?> data = body['data'] as Map<Object?, Object?>;
       final Object? trx = data['transaksi'];
-      final String kode = trx is Map && trx['kode'] is String ? trx['kode'] as String : 'INV';
+      final String kode =
+          trx is Map && trx['kode'] is String ? trx['kode'] as String : 'INV';
       return 'Transaksi $kode berhasil dicatat & stok diperbarui.';
     }
     return 'Transaksi kasir berhasil dicatat.';
@@ -1060,8 +1087,9 @@ abstract final class DataProviders {
         },
       );
       if (!res.isSuccess) {
-        final Object? msg =
-            res.body is Map ? (res.body as Map<Object?, Object?>)['message'] : null;
+        final Object? msg = res.body is Map
+            ? (res.body as Map<Object?, Object?>)['message']
+            : null;
         return msg is String && msg.isNotEmpty
             ? msg
             : 'Gagal menyimpan catatan CRM (${res.statusCode}).';
@@ -1102,16 +1130,20 @@ abstract final class DataProviders {
     final List<Object?> queue = data is Map && data['queue'] is List
         ? data['queue'] as List<Object?>
         : const <Object?>[];
-    return queue.whereType<Map<Object?, Object?>>().map((Map<Object?, Object?> m) {
-      return CrmWhatsappQueueItem(
-        pelangganId: int.tryParse('${m['pelangganId'] ?? 0}') ?? 0,
-        nama: m['nama']?.toString() ?? 'Pelanggan',
-        noTelepon: m['noTelepon']?.toString() ?? '',
-        menuFavorit: m['menuFavorit']?.toString(),
-        message: m['message']?.toString() ?? '',
-        waUrl: m['waUrl']?.toString() ?? '',
-      );
-    }).where((CrmWhatsappQueueItem item) => item.waUrl.isNotEmpty).toList(growable: false);
+    return queue
+        .whereType<Map<Object?, Object?>>()
+        .map((Map<Object?, Object?> m) {
+          return CrmWhatsappQueueItem(
+            pelangganId: int.tryParse('${m['pelangganId'] ?? 0}') ?? 0,
+            nama: m['nama']?.toString() ?? 'Pelanggan',
+            noTelepon: m['noTelepon']?.toString() ?? '',
+            menuFavorit: m['menuFavorit']?.toString(),
+            message: m['message']?.toString() ?? '',
+            waUrl: m['waUrl']?.toString() ?? '',
+          );
+        })
+        .where((CrmWhatsappQueueItem item) => item.waUrl.isNotEmpty)
+        .toList(growable: false);
   }
 
   /// Mengirim email uji coba kampanye ke akun Super Admin (`POST /api/v1/customer-campaigns/:id/test-send`).
@@ -1125,10 +1157,12 @@ abstract final class DataProviders {
       body: const <String, Object?>{},
     );
     final Object? body = res.body;
-    final String? msg =
-        body is Map && body['message'] is String ? body['message'] as String : null;
+    final String? msg = body is Map && body['message'] is String
+        ? body['message'] as String
+        : null;
     if (!res.isSuccess) {
-      throw Exception(msg ?? 'Gagal mengirim email uji coba (${res.statusCode}).');
+      throw Exception(
+          msg ?? 'Gagal mengirim email uji coba (${res.statusCode}).');
     }
     return msg ?? 'Email uji coba berhasil dikirim.';
   }
@@ -1144,8 +1178,9 @@ abstract final class DataProviders {
       body: const <String, Object?>{},
     );
     final Object? body = res.body;
-    final String? msg =
-        body is Map && body['message'] is String ? body['message'] as String : null;
+    final String? msg = body is Map && body['message'] is String
+        ? body['message'] as String
+        : null;
     if (!res.isSuccess) {
       throw Exception(msg ?? 'Gagal mengirim broadcast (${res.statusCode}).');
     }
@@ -1153,7 +1188,8 @@ abstract final class DataProviders {
   }
 
   /// Memuat log pengiriman kampanye (`GET /api/v1/customer-campaigns/:id/logs`).
-  static Future<List<CrmCampaignLogItem>> fetchCampaignLogs(int campaignId) async {
+  static Future<List<CrmCampaignLogItem>> fetchCampaignLogs(
+      int campaignId) async {
     final ApiClient? client = _apiClient;
     if (client == null) {
       return const <CrmCampaignLogItem>[
@@ -1172,9 +1208,12 @@ abstract final class DataProviders {
     final Object? body = res.body;
     if (!res.isSuccess || body is! Map) return const <CrmCampaignLogItem>[];
     final Object? data = body['data'];
-    final List<Object?> logs =
-        data is Map && data['logs'] is List ? data['logs'] as List<Object?> : const <Object?>[];
-    return logs.whereType<Map<Object?, Object?>>().map((Map<Object?, Object?> m) {
+    final List<Object?> logs = data is Map && data['logs'] is List
+        ? data['logs'] as List<Object?>
+        : const <Object?>[];
+    return logs
+        .whereType<Map<Object?, Object?>>()
+        .map((Map<Object?, Object?> m) {
       final Object? pelObj = m['pelanggan'];
       final Map<Object?, Object?> pel =
           pelObj is Map<Object?, Object?> ? pelObj : const <Object?, Object?>{};
@@ -1245,8 +1284,10 @@ abstract final class DataProviders {
     );
     if (!res.isSuccess) {
       final Object? b = res.body;
-      final String? msg = b is Map && b['message'] is String ? b['message'] as String : null;
-      throw Exception(msg ?? 'Gagal menambahkan dokumen AI (${res.statusCode}).');
+      final String? msg =
+          b is Map && b['message'] is String ? b['message'] as String : null;
+      throw Exception(
+          msg ?? 'Gagal menambahkan dokumen AI (${res.statusCode}).');
     }
   }
 
@@ -1256,7 +1297,8 @@ abstract final class DataProviders {
     final ApiResponse res = await client.delete('/api/v1/ai/documents/$id');
     if (!res.isSuccess) {
       final Object? b = res.body;
-      final String? msg = b is Map && b['message'] is String ? b['message'] as String : null;
+      final String? msg =
+          b is Map && b['message'] is String ? b['message'] as String : null;
       throw Exception(msg ?? 'Gagal menghapus dokumen AI (${res.statusCode}).');
     }
   }
@@ -1299,7 +1341,8 @@ abstract final class DataProviders {
     );
     if (!res.isSuccess) {
       final Object? b = res.body;
-      final String? msg = b is Map && b['message'] is String ? b['message'] as String : null;
+      final String? msg =
+          b is Map && b['message'] is String ? b['message'] as String : null;
       throw Exception(msg ?? 'Gagal menyimpan persona AI (${res.statusCode}).');
     }
   }
