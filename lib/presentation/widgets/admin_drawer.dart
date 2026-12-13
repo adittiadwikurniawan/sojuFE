@@ -127,6 +127,7 @@ class AdminDrawer extends StatelessWidget {
             userName: userName,
             userEmail: userEmail,
             role: role,
+            onProfileTap: () => onSelectItem(AdminDrawerItem.profile),
           ),
           Expanded(
             child: ListView(
@@ -230,11 +231,13 @@ class _DrawerHeader extends StatelessWidget {
     required this.userName,
     required this.userEmail,
     required this.role,
+    this.onProfileTap,
   });
 
   final String userName;
   final String userEmail;
   final UserRole role;
+  final VoidCallback? onProfileTap;
 
   String _initials(String raw) {
     final List<String> parts = raw
@@ -243,7 +246,10 @@ class _DrawerHeader extends StatelessWidget {
         .where((String s) => s.isNotEmpty)
         .toList(growable: false);
     if (parts.isEmpty) return 'SJ';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    if (parts.length == 1) {
+      final String word = parts.first;
+      return (word.length >= 2 ? word.substring(0, 2) : word).toUpperCase();
+    }
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
@@ -262,52 +268,78 @@ class _DrawerHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              CircleAvatar(
-                radius: 23,
-                backgroundColor: const Color(0xFFEEF4FF),
-                child: Text(
-                  _initials(userName),
-                  style: const TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E3A8A),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          InkWell(
+            onTap: onProfileTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: <Color>[Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border.all(
+                        color: const Color(0xFFDBEAFE),
+                        width: 2,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _initials(userName),
                       style: const TextStyle(
                         fontFamily: AppTypography.family,
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF111827),
+                        color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      userEmail,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 12.5,
-                        color: Color(0xFF64748B),
-                      ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF111827),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          userEmail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    CupertinoIcons.chevron_right,
+                    size: 16,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(

@@ -114,6 +114,9 @@ class ProfileAvatar extends StatelessWidget {
     return content;
   }
 
+  static const String _legacyPlaceholderAsset =
+      'assets/images/avatar_profil.png';
+
   Widget _image() {
     final String? url = imageUrl?.trim();
     if (url != null && url.isNotEmpty) {
@@ -130,7 +133,9 @@ class ProfileAvatar extends StatelessWidget {
     }
 
     final String? asset = assetPath?.trim();
-    if (asset != null && asset.isNotEmpty) {
+    if (asset != null &&
+        asset.isNotEmpty &&
+        asset != _legacyPlaceholderAsset) {
       return Image.asset(
         asset,
         fit: BoxFit.cover,
@@ -148,15 +153,22 @@ class ProfileAvatar extends StatelessWidget {
 
   Widget _fallback() {
     return Container(
-      color: SojuColors.profileIconBackground,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: <Color>[Color(0xFF1E3A8A), Color(0xFF2563EB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
       alignment: Alignment.center,
       child: Text(
         initials,
         style: TextStyle(
           fontFamily: AppTypography.family,
-          fontSize: size * 0.32,
+          fontSize: size * 0.34,
           fontWeight: FontWeight.w700,
-          color: SojuColors.primary,
+          letterSpacing: 0.5,
+          color: Colors.white,
         ),
       ),
     );

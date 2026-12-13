@@ -587,7 +587,7 @@ void main() {
     expect(find.text('Pratinjau'), findsNothing);
   });
 
-  testWidgets('avatar Beranda membuka menu profil, lalu detail Profil', (
+  testWidgets('avatar Beranda membuka drawer hamburger, lalu detail Profil', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
@@ -608,12 +608,11 @@ void main() {
     await tester.tap(find.byKey(const Key('dashboard_avatar')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('profile_menu_card')), findsOneWidget);
-    expect(find.text('Lihat Profil'), findsOneWidget);
-    expect(find.text('Keluar'), findsOneWidget);
+    expect(find.byType(AdminDrawer), findsOneWidget);
+    expect(find.byKey(const Key('admin_drawer_profile')), findsOneWidget);
     expect(router.state.uri.path, AppRoutes.dashboard);
 
-    await tester.tap(find.byKey(const Key('profile_view_profile')));
+    await tester.tap(find.byKey(const Key('admin_drawer_profile')));
     await tester.pumpAndSettle();
 
     expect(find.byType(ProfileScreen), findsOneWidget);

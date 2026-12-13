@@ -7,8 +7,8 @@ import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
 import '../../../providers/notifications/notifications_controller.dart';
 
-/// Bar putih di atas layar beranda: avatar, medan pencarian, dan tombol
-/// notifikasi (frame `546:1616`, node `546:1737`).
+/// Bar putih di atas layar beranda: tombol profil terpadu (membuka drawer
+/// hamburger), medan pencarian, dan tombol notifikasi.
 class DashboardTopBar extends StatelessWidget {
   const DashboardTopBar({
     super.key,
@@ -16,6 +16,8 @@ class DashboardTopBar extends StatelessWidget {
     required this.topInset,
     required this.searchHint,
     required this.avatarAsset,
+    this.userName = 'SOJU',
+    this.avatarUrl,
     this.onMenuTap,
     this.onAvatarTap,
     this.onSearchTap,
@@ -30,13 +32,103 @@ class DashboardTopBar extends StatelessWidget {
 
   final String searchHint;
   final String avatarAsset;
+  final String userName;
+  final String? avatarUrl;
   final VoidCallback? onMenuTap;
   final VoidCallback? onAvatarTap;
   final VoidCallback? onSearchTap;
   final VoidCallback? onNotificationTap;
 
+  static const String _legacyPlaceholderAsset =
+      'assets/images/avatar_profil.png';
+
+  String _initials(String raw) {
+    final List<String> parts = raw
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String s) => s.isNotEmpty)
+        .toList(growable: false);
+    if (parts.isEmpty) return 'SJ';
+    if (parts.length == 1) {
+      final String word = parts.first;
+      return (word.length >= 2 ? word.substring(0, 2) : word).toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Widget _buildAvatarVisual(double avatarSize) {
+    final String? cleanUrl = avatarUrl?.trim();
+    if (cleanUrl != null && cleanUrl.isNotEmpty) {
+      return ClipOval(
+        child: Image.network(
+          cleanUrl,
+          width: avatarSize,
+          height: avatarSize,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _buildInitialsCircle(avatarSize),
+        ),
+      );
+    }
+
+    final String cleanAsset = avatarAsset.trim();
+    if (cleanAsset.isNotEmpty && cleanAsset != _legacyPlaceholderAsset) {
+      return ClipOval(
+        child: Image.asset(
+          cleanAsset,
+          width: avatarSize,
+          height: avatarSize,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _buildInitialsCircle(avatarSize),
+        ),
+      );
+    }
+
+    return _buildInitialsCircle(avatarSize);
+  }
+
+  Widget _buildInitialsCircle(double avatarSize) {
+    return Container(
+      width: avatarSize,
+      height: avatarSize,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          colors: <Color>[Color(0xFF1E3A8A), Color(0xFF2563EB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(
+          color: const Color(0xFFDBEAFE),
+          width: 2 * scale,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: const Color(0xFF1E3A8A).withOpacity(0.18),
+            blurRadius: 8 * scale,
+            offset: Offset(0, 2 * scale),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        _initials(userName),
+        style: TextStyle(
+          fontFamily: AppTypography.family,
+          fontSize: 17 * scale,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bool opensDrawer = onMenuTap != null;
+    final VoidCallback? primaryAvatarAction = onMenuTap ?? onAvatarTap;
+    final double avatarSize = 50 * scale;
+
     return Container(
       decoration: BoxDecoration(
         color: SojuColors.surface,
@@ -59,50 +151,63 @@ class DashboardTopBar extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          if (onMenuTap != null) ...<Widget>[
-            Semantics(
-              button: true,
-              label: 'Menu Admin',
-              child: GestureDetector(
-                key: const Key('admin_drawer_button'),
-                onTap: onMenuTap,
-                child: Container(
-                  width: 46 * scale,
-                  height: 46 * scale,
-                  decoration: const BoxDecoration(
-                    color: SojuColors.field,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    CupertinoIcons.line_horizontal_3,
-                    size: 23 * scale,
-                    color: SojuColors.ink,
-                  ),
+          Semantics(
+            button: true,
+            label: opensDrawer ? 'Menu Admin & Profil' : 'Menu Profil',
+            child: GestureDetector(
+              key: const Key('admin_drawer_button'),
+              onTap: primaryAvatarAction,
+              child: SizedBox(
+                key: const Key('dashboard_avatar'),
+                width: avatarSize,
+                height: avatarSize,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    _buildAvatarVisual(avatarSize),
+                    if (opensDrawer)
+                      Positioned(
+                        right: -2 * scale,
+                        bottom: -2 * scale,
+                        child: Container(
+                          width: 20 * scale,
+                          height: 20 * scale,
+                          decoration: BoxDecoration(
+                            color: SojuColors.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFE2E8F0),
+                              width: 1.5 * scale,
+                            ),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.12),
+                                blurRadius: 4 * scale,
+                                offset: Offset(0, 1 * scale),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            CupertinoIcons.line_horizontal_3,
+                            size: 11 * scale,
+                            color: const Color(0xFF1E3A8A),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-            SizedBox(width: 12 * scale),
-          ],
-          GestureDetector(
-            key: const Key('dashboard_avatar'),
-            onTap: onAvatarTap,
-            child: ClipOval(
-              child: Image.asset(
-                avatarAsset,
-                width: 50 * scale,
-                height: 50 * scale,
-                fit: BoxFit.cover,
-              ),
-            ),
           ),
-          SizedBox(width: 19 * scale),
+          SizedBox(width: 15 * scale),
           Expanded(
             child: GestureDetector(
               onTap: onSearchTap,
               child: _SearchField(scale: scale, hint: searchHint),
             ),
           ),
-          SizedBox(width: 18 * scale),
+          SizedBox(width: 16 * scale),
           _NotificationButton(scale: scale, onTap: onNotificationTap),
         ],
       ),

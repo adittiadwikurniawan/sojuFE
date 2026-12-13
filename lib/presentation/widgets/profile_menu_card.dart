@@ -25,6 +25,20 @@ class ProfileMenuCard extends StatelessWidget {
   /// Skala dari lebar desain 284 px.
   final double scale;
 
+  String _initialsOf(String raw) {
+    final List<String> parts = raw
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String s) => s.isNotEmpty)
+        .toList(growable: false);
+    if (parts.isEmpty) return 'SJ';
+    if (parts.length == 1) {
+      final String word = parts.first;
+      return (word.length >= 2 ? word.substring(0, 2) : word).toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final double s = scale;
@@ -48,12 +62,30 @@ class ProfileMenuCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                ClipOval(
-                  child: Image.asset(
-                    data.avatarAsset,
-                    width: 35 * s,
-                    height: 35 * s,
-                    fit: BoxFit.cover,
+                Container(
+                  width: 36 * s,
+                  height: 36 * s,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: <Color>[Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    border: Border.all(
+                      color: const Color(0xFFDBEAFE),
+                      width: 1.5 * s,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _initialsOf(data.name),
+                    style: TextStyle(
+                      fontFamily: AppTypography.family,
+                      fontSize: 12.5 * s,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 SizedBox(width: 12 * s),
