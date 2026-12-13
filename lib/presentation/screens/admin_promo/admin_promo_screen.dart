@@ -37,6 +37,7 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
   String? _error;
   List<AdminPromoRule> _rules = const <AdminPromoRule>[];
   List<AdminVoucherItem> _vouchers = const <AdminVoucherItem>[];
+  List<AdminPromoProductOption> _products = const <AdminPromoProductOption>[];
 
   @override
   void initState() {
@@ -51,11 +52,16 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
       _error = null;
     });
     try {
-      final AdminPromoBundle bundle = await _ds.fetchAll();
+      final Future<AdminPromoBundle> bundleFuture = _ds.fetchAll();
+      final Future<List<AdminPromoProductOption>> productsFuture =
+          _ds.fetchActiveProducts();
+      final AdminPromoBundle bundle = await bundleFuture;
+      final List<AdminPromoProductOption> products = await productsFuture;
       if (!mounted) return;
       setState(() {
         _rules = bundle.rules;
         _vouchers = bundle.vouchers;
+        _products = products;
         _loading = false;
       });
     } catch (e) {
@@ -87,6 +93,8 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
     final TextEditingController daysCtrl = TextEditingController(text: '14');
     String tipe = defaultTipe;
     String tipePotongan = 'PERSEN';
+    int? selectedProdukId;
+    bool bolehDigabung = false;
     bool saving = false;
 
     await showModalBottomSheet<void>(
@@ -223,7 +231,47 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int?>(
+                      key: const Key('promo_rule_product_dropdown'),
+                      value: selectedProdukId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Target Menu',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: <DropdownMenuItem<int?>>[
+                        const DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text('Semua Menu SOJU'),
+                        ),
+                        ..._products.map(
+                          (AdminPromoProductOption p) => DropdownMenuItem<int?>(
+                            value: p.id,
+                            child: Text(
+                              '${p.namaBarang} (${formatRupiah(p.hargaDefault)})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (int? v) {
+                        setSheetState(() => selectedProdukId = v);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: SojuColors.primary,
+                      title: const Text(
+                        'Boleh digabung promo/voucher lain',
+                        style: TextStyle(fontSize: 13.5),
+                      ),
+                      value: bolehDigabung,
+                      onChanged: (bool val) =>
+                          setSheetState(() => bolehDigabung = val),
+                    ),
+                    const SizedBox(height: 12),
                     FilledButton(
                       key: const Key('promo_rule_save_btn'),
                       onPressed: saving
@@ -247,6 +295,8 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                                   tipePotongan: tipePotongan,
                                   nilai: nilai,
                                   minQty: int.tryParse(minQtyCtrl.text.trim()) ?? 1,
+                                  produkId: selectedProdukId,
+                                  bolehDigabung: bolehDigabung,
                                   durationDays:
                                       int.tryParse(daysCtrl.text.trim()) ?? 14,
                                 );
@@ -290,6 +340,7 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
     final TextEditingController maksPotonganCtrl = TextEditingController();
     final TextEditingController kuotaCtrl = TextEditingController(text: '50');
     String tipePotongan = 'NOMINAL';
+    bool bolehDigabung = true;
     bool saving = false;
 
     await showModalBottomSheet<void>(
@@ -420,7 +471,19 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: SojuColors.primary,
+                      title: const Text(
+                        'Boleh digabung dengan promo menu',
+                        style: TextStyle(fontSize: 13.5),
+                      ),
+                      value: bolehDigabung,
+                      onChanged: (bool val) =>
+                          setSheetState(() => bolehDigabung = val),
+                    ),
+                    const SizedBox(height: 12),
                     FilledButton(
                       key: const Key('promo_voucher_save_btn'),
                       onPressed: saving
@@ -457,6 +520,7 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                                         )
                                       : null,
                                   kuotaTotal: int.tryParse(kuotaCtrl.text.trim()),
+                                  bolehDigabung: bolehDigabung,
                                 );
                                 if (sheetCtx.mounted) {
                                   Navigator.of(sheetCtx).pop();

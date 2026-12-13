@@ -249,7 +249,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           key: const Key('live_notifications_screen'),
           backgroundColor: SojuColors.homeBackground,
           body: SafeArea(
-            bottom: false,
+            bottom: true,
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
                 final double width = math.min(constraints.maxWidth, 480);
@@ -378,8 +378,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     child: SojuUnderlineTabBar(
                                       tabs: const <String>[
                                         'Semua',
-                                        'Belum Dibaca',
-                                        'Sudah Dibaca',
+                                        'Belum',
+                                        'Dibaca',
                                       ],
                                       selectedIndex: _selectedFilterTab,
                                       badges: <int?>[

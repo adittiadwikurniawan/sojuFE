@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../providers/notifications/notifications_controller.dart';
 
 /// Bar putih di atas layar beranda: avatar, medan pencarian, dan tombol
 /// notifikasi (frame `546:1616`, node `546:1737`).
@@ -173,17 +174,23 @@ class _NotificationButton extends StatelessWidget {
               size: 23 * scale,
               color: Colors.black,
             ),
-            Positioned(
-              top: 11 * scale,
-              right: 13 * scale,
-              child: Container(
-                width: 5.8 * scale,
-                height: 5.8 * scale,
-                decoration: const BoxDecoration(
-                  color: SojuColors.alert,
-                  shape: BoxShape.circle,
-                ),
-              ),
+            ValueListenableBuilder<int>(
+              valueListenable: NotificationsController.adminUnreadCount,
+              builder: (BuildContext context, int unread, Widget? _) {
+                if (unread <= 0) return const SizedBox.shrink();
+                return Positioned(
+                  top: 11 * scale,
+                  right: 13 * scale,
+                  child: Container(
+                    width: 7 * scale,
+                    height: 7 * scale,
+                    decoration: const BoxDecoration(
+                      color: SojuColors.alert,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         ),

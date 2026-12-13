@@ -21,7 +21,6 @@ import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
 import '../../domain/entities/customer_order_entity.dart';
 import '../providers/notifications/notifications_controller.dart';
-import 'push_permission_dialog.dart';
 
 class GlobalNotificationWatcher extends StatefulWidget {
   const GlobalNotificationWatcher({
@@ -44,8 +43,6 @@ class GlobalNotificationWatcher extends StatefulWidget {
 
 class _GlobalNotificationWatcherState extends State<GlobalNotificationWatcher>
     with WidgetsBindingObserver {
-  static bool _promptedThisSession = false;
-
   Timer? _timer;
   Timer? _bannerTimer;
   NotificationsController? _controller;
@@ -185,18 +182,6 @@ class _GlobalNotificationWatcherState extends State<GlobalNotificationWatcher>
       isCustomer: widget.isCustomer,
     );
     _startTimer();
-    _maybeAskPermission();
-  }
-
-  void _maybeAskPermission() {
-    if (_promptedThisSession || NotificationService.instance.isPermissionGranted) {
-      return;
-    }
-    _promptedThisSession = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.enabled || !DataProviders.hasApiClient) return;
-      PushPermissionDialog.show(context, isCustomer: widget.isCustomer);
-    });
   }
 
   void _startTimer() {

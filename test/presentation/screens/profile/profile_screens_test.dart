@@ -169,7 +169,7 @@ void main() {
     expect(find.text('Ganti Password'), findsOneWidget);
     expect(find.text('Pemberitahuan'), findsOneWidget);
     expect(find.text('Syarat & Ketentuan'), findsOneWidget);
-    expect(find.text('SOJU FnB v3.1'), findsOneWidget);
+    expect(find.text('SOJU FnB v3.4'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('profile_change_password')));
     await tester.pump();

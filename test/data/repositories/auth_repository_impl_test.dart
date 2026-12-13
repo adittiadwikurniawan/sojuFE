@@ -102,7 +102,7 @@ void main() {
           'noTelepon': '08123456789',
           'alamat': 'Jl. Merdeka 1',
           'password': 'password123',
-          'promosiDiizinkan': false,
+          'promosiDiizinkan': true,
           'clientSource': 'mobile',
         }),
       );

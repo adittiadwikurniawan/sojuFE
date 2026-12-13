@@ -97,6 +97,7 @@ class AdminCrmController extends ChangeNotifier {
   final DeleteCrmCampaign _deleteCampaign;
 
   AdminCrmState _state = const AdminCrmState(isLoading: true);
+  bool _includeCampaigns = true;
   AdminCrmState get state => _state;
 
   void selectTab(AdminCrmTab tab) {
@@ -115,11 +116,16 @@ class AdminCrmController extends ChangeNotifier {
     required int customerId,
     required String catatanCrm,
     required List<String> tags,
+    bool? promoOptIn,
   }) {
     final List<AdminCustomerItem> next = _state.customers
         .map(
           (AdminCustomerItem c) => c.id == customerId
-              ? c.copyWith(catatanCrm: catatanCrm, tags: tags)
+              ? c.copyWith(
+                  catatanCrm: catatanCrm,
+                  tags: tags,
+                  promoOptIn: promoOptIn ?? c.promoOptIn,
+                )
               : c,
         )
         .toList(growable: false);
@@ -132,7 +138,15 @@ class AdminCrmController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadAll({String? query, String? status}) async {
+  Future<void> loadAll({
+    String? query,
+    String? status,
+    bool? includeCampaigns,
+  }) async {
+    if (includeCampaigns != null) {
+      _includeCampaigns = includeCampaigns;
+    }
+    final bool shouldLoadCampaigns = _includeCampaigns;
     final String q = query ?? _state.searchQuery;
     final String st = status ?? _state.statusFilter;
     _state = _state.copyWith(
@@ -149,11 +163,13 @@ class AdminCrmController extends ChangeNotifier {
       query: q.isEmpty ? null : q,
       status: st,
     );
-    final Future<Result<List<CrmCampaignItem>>> campFuture = _getCampaigns();
+    final Future<Result<List<CrmCampaignItem>>>? campFuture =
+        shouldLoadCampaigns ? _getCampaigns() : null;
 
     final Result<AdminCustomerSummary> sumRes = await sumFuture;
     final Result<List<AdminCustomerItem>> custRes = await custFuture;
-    final Result<List<CrmCampaignItem>> campRes = await campFuture;
+    final Result<List<CrmCampaignItem>>? campRes =
+        campFuture != null ? await campFuture : null;
 
     String? err;
     AdminCustomerSummary nextSummary = _state.summary;
@@ -168,7 +184,7 @@ class AdminCrmController extends ChangeNotifier {
       onFailure: (AppFailure f) => err ??= f.message,
       onSuccess: (List<AdminCustomerItem> c) => nextCustomers = c,
     );
-    campRes.fold(
+    campRes?.fold(
       onFailure: (AppFailure f) => err ??= f.message,
       onSuccess: (List<CrmCampaignItem> c) => nextCampaigns = c,
     );

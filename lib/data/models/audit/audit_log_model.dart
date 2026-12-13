@@ -196,13 +196,13 @@ DateTime _parseDateTime(Object? raw) {
   if (raw is String) {
     final DateTime? parsed = DateTime.tryParse(raw);
     if (parsed != null) {
-      return parsed;
+      return parsed.toLocal();
     }
   }
   if (raw is int) {
     return raw > 100000000000
-        ? DateTime.fromMillisecondsSinceEpoch(raw)
-        : DateTime.fromMillisecondsSinceEpoch(raw * 1000);
+        ? DateTime.fromMillisecondsSinceEpoch(raw, isUtc: true).toLocal()
+        : DateTime.fromMillisecondsSinceEpoch(raw * 1000, isUtc: true).toLocal();
   }
   throw FormatException('Field `waktu` tidak valid: $raw');
 }

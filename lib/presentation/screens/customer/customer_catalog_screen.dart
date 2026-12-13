@@ -18,6 +18,7 @@ import '../../../core/themes/soju_colors.dart';
 import '../../../core/utils/error_humanizer.dart';
 import '../../../domain/entities/auth_session_entity.dart';
 import '../../../domain/entities/storefront_entity.dart';
+import '../../providers/notifications/notifications_controller.dart';
 import '../../providers/storefront/customer_cart_controller.dart';
 import '../../providers/storefront/customer_catalog_controller.dart';
 import '../../utils/format.dart';
@@ -65,8 +66,12 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
   Timer? _countdownTimer;
+  static const int _pageSize = 12;
+
   DateTime _now = DateTime.now();
   _MenuFilter _selectedFilter = _MenuFilter.semua;
+  String _selectedCategory = 'Semua';
+  int _visibleLimit = _pageSize;
 
   @override
   void initState() {
@@ -97,27 +102,64 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
   }
 
   void _onSearchChanged(String value) {
-    setState(() {});
+    setState(() => _visibleLimit = _pageSize);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       _catalog.load(search: value);
     });
   }
 
+  static String _inferMenuCategory(CatalogProduct product) {
+    final String lower = product.name.toLowerCase();
+    if (lower.contains('dimsum')) return 'Dimsum';
+    if (lower.contains('sosis')) return 'Sosis';
+    if (lower.contains('bakso')) return 'Bakso';
+    if (lower.contains('siomay')) return 'Siomay';
+    if (lower.contains('nugget')) return 'Nugget';
+    if (lower.contains('gyoza')) return 'Gyoza';
+    return 'Lainnya';
+  }
+
+  List<String> _extractCategories(List<CatalogProduct> all) {
+    final Set<String> found = <String>{};
+    for (final CatalogProduct p in all) {
+      found.add(_inferMenuCategory(p));
+    }
+    if (found.length <= 1) return const <String>[];
+    final List<String> ordered = found.toList()
+      ..sort((String a, String b) {
+        if (a == 'Lainnya') return 1;
+        if (b == 'Lainnya') return -1;
+        return a.compareTo(b);
+      });
+    return <String>['Semua', ...ordered];
+  }
+
   List<CatalogProduct> _applyFilter(List<CatalogProduct> all) {
+    List<CatalogProduct> base;
     switch (_selectedFilter) {
       case _MenuFilter.semua:
-        return all;
+        base = all;
       case _MenuFilter.promo:
-        return all.where((CatalogProduct p) => p.hasPromoDiscount).toList();
+        base = all.where((CatalogProduct p) => p.hasPromoDiscount).toList();
       case _MenuFilter.unggulan:
-        // Prioritaskan produk promo atau teratas bila belum ada penanda khusus
-        final List<CatalogProduct> withPhoto = all
-            .where((CatalogProduct p) =>
-                p.hasPromoDiscount || (p.imageUrl?.isNotEmpty ?? false))
-            .toList();
-        return withPhoto.isNotEmpty ? withPhoto : all;
+        final List<int> featuredIds =
+            _catalog.heroBanner?.featuredProductIds ?? const <int>[];
+        if (featuredIds.isNotEmpty) {
+          final Set<int> idSet = featuredIds.toSet();
+          base = all.where((CatalogProduct p) => idSet.contains(p.id)).toList();
+        } else {
+          // Pisahkan dari tab Promo: ambil maksimal 4 menu pilihan teratas bila
+          // CMS produk_unggulan belum diatur.
+          base = all.take(4).toList();
+        }
     }
+    if (_selectedCategory != 'Semua') {
+      base = base
+          .where((CatalogProduct p) => _inferMenuCategory(p) == _selectedCategory)
+          .toList();
+    }
+    return base;
   }
 
   /// Mengembalikan daftar produk dengan promo `FLASH_SALE` yang masih aktif
@@ -323,18 +365,27 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
-                ),
-                child: const Icon(
-                  CupertinoIcons.bag_fill,
-                  size: 18,
-                  color: SojuColors.brandNavy,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                  ),
+                  child: Image.asset(
+                    'assets/images/soju_logo.png',
+                    width: 38,
+                    height: 38,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      CupertinoIcons.bag_fill,
+                      size: 18,
+                      color: SojuColors.brandNavy,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -370,15 +421,38 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                 ),
               ),
               if (widget.onNotificationTap != null)
-                IconButton(
-                  key: const Key('customer_menu_notifications_btn'),
-                  onPressed: widget.onNotificationTap,
-                  tooltip: 'Notifikasi',
-                  icon: const Icon(
-                    CupertinoIcons.bell,
-                    size: 21,
-                    color: SojuColors.ink,
-                  ),
+                ValueListenableBuilder<int>(
+                  valueListenable: NotificationsController.customerUnreadCount,
+                  builder: (BuildContext context, int unread, Widget? _) {
+                    return IconButton(
+                      key: const Key('customer_menu_notifications_btn'),
+                      onPressed: widget.onNotificationTap,
+                      tooltip: 'Notifikasi',
+                      icon: Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          const Icon(
+                            CupertinoIcons.bell,
+                            size: 21,
+                            color: SojuColors.ink,
+                          ),
+                          if (unread > 0)
+                            Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: SojuColors.alert,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               if (isGuest && widget.onRequireLogin != null)
                 FilledButton(
@@ -514,6 +588,15 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
             _pickFeaturedProduct(all, _catalog.heroBanner);
         final int promoCount =
             all.where((CatalogProduct p) => p.hasPromoDiscount).length;
+        final List<String> categories = _extractCategories(all);
+        if (_selectedCategory != 'Semua' &&
+            !categories.contains(_selectedCategory)) {
+          _selectedCategory = 'Semua';
+        }
+        final int shownCount = filtered.length > _visibleLimit
+            ? _visibleLimit
+            : filtered.length;
+        final bool hasMoreMenus = filtered.length > shownCount;
 
         return RefreshIndicator(
           color: SojuColors.primary,
@@ -551,9 +634,10 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                           selected: _selectedFilter == _MenuFilter.semua,
                           icon: CupertinoIcons.square_grid_2x2_fill,
                           accentColor: SojuColors.primary,
-                          onTap: () => setState(
-                            () => _selectedFilter = _MenuFilter.semua,
-                          ),
+                          onTap: () => setState(() {
+                            _selectedFilter = _MenuFilter.semua;
+                            _visibleLimit = _pageSize;
+                          }),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -567,9 +651,10 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                           icon: CupertinoIcons.flame_fill,
                           accentColor: const Color(0xFFDC2626),
                           badgeCount: promoCount,
-                          onTap: () => setState(
-                            () => _selectedFilter = _MenuFilter.promo,
-                          ),
+                          onTap: () => setState(() {
+                            _selectedFilter = _MenuFilter.promo;
+                            _visibleLimit = _pageSize;
+                          }),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -580,15 +665,61 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                           selected: _selectedFilter == _MenuFilter.unggulan,
                           icon: CupertinoIcons.star_fill,
                           accentColor: const Color(0xFF0F766E),
-                          onTap: () => setState(
-                            () => _selectedFilter = _MenuFilter.unggulan,
-                          ),
+                          onTap: () => setState(() {
+                            _selectedFilter = _MenuFilter.unggulan;
+                            _visibleLimit = _pageSize;
+                          }),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+
+              // 2b. Chip Kategori Menu (memudahkan navigasi saat menu banyak / 100+ item)
+              if (categories.length > 2)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      itemCount: categories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (BuildContext context, int i) {
+                        final String cat = categories[i];
+                        final bool active = _selectedCategory == cat;
+                        return ChoiceChip(
+                          label: Text(
+                            cat,
+                            style: TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 12,
+                              fontWeight:
+                                  active ? FontWeight.w700 : FontWeight.w600,
+                              color:
+                                  active ? Colors.white : SojuColors.brandNavy,
+                            ),
+                          ),
+                          selected: active,
+                          selectedColor: SojuColors.brandNavy,
+                          backgroundColor: SojuColors.surface,
+                          side: BorderSide(
+                            color: active
+                                ? SojuColors.brandNavy
+                                : SojuColors.cardBorder,
+                          ),
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) => setState(() {
+                            _selectedCategory = cat;
+                            _visibleLimit = _pageSize;
+                          }),
+                        );
+                      },
+                    ),
+                  ),
+                ),
 
               // 3. Header Section Menu Pilihan SOJU
               if (filtered.isNotEmpty)
@@ -612,11 +743,14 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                             ),
                           ),
                         ),
-                        if (_selectedFilter != _MenuFilter.semua)
+                        if (_selectedFilter != _MenuFilter.semua ||
+                            _selectedCategory != 'Semua')
                           GestureDetector(
-                            onTap: () => setState(
-                              () => _selectedFilter = _MenuFilter.semua,
-                            ),
+                            onTap: () => setState(() {
+                              _selectedFilter = _MenuFilter.semua;
+                              _selectedCategory = 'Semua';
+                              _visibleLimit = _pageSize;
+                            }),
                             child: const Text(
                               'Lihat Semua',
                               style: TextStyle(
@@ -683,9 +817,14 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                     ),
                   ),
                 )
-              else
+              else ...<Widget>[
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    hasMoreMenus ? 16 : 100,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
@@ -703,10 +842,38 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                           onQuickAdd: () => _quickAdd(product),
                         );
                       },
-                      childCount: filtered.length,
+                      childCount: shownCount,
                     ),
                   ),
                 ),
+                if (hasMoreMenus)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                      child: OutlinedButton(
+                        key: const Key('catalog_load_more_btn'),
+                        onPressed: () =>
+                            setState(() => _visibleLimit += _pageSize),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SojuColors.brandNavy,
+                          side: const BorderSide(color: SojuColors.brandNavy),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          'Muat Lebih Banyak (${filtered.length - shownCount} menu lagi)',
+                          style: const TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         );
@@ -861,7 +1028,7 @@ class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
 
     return SizedBox(
       key: const Key('hero_banner_carousel'),
-      height: 192,
+      height: 218,
       child: Stack(
         children: <Widget>[
           NotificationListener<ScrollNotification>(
@@ -1098,7 +1265,7 @@ class _HeroFlashSaleCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             gradient: const LinearGradient(
@@ -1124,6 +1291,7 @@ class _HeroFlashSaleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Wrap(
                       spacing: 6,
@@ -1194,20 +1362,20 @@ class _HeroFlashSaleCard extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 5),
                     Text(
                       product.name,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: AppTypography.family,
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -1332,6 +1500,7 @@ class _HeroCmsBannerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Container(
                       padding: const EdgeInsets.symmetric(

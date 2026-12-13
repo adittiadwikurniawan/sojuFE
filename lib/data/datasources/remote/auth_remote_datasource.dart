@@ -72,7 +72,7 @@ class AuthRemoteDataSource implements AuthDataSource {
     required String phone,
     required String address,
     required String password,
-    bool promotionAllowed = false,
+    bool promotionAllowed = true,
   }) {
     return _mapResponse(
       _apiClient.post(

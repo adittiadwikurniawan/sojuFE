@@ -5,7 +5,6 @@ import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
 import '../../domain/entities/auth_session_entity.dart';
 import '../../domain/entities/customer_order_entity.dart';
-import '../../domain/entities/profile_entity.dart';
 import '../../presentation/providers/auth/auth_controller.dart';
 import '../../presentation/providers/free_tables/free_table_category_controller.dart';
 import '../../presentation/providers/profile/change_password_controller.dart';
@@ -803,6 +802,9 @@ abstract final class AppRouter {
           path: AppRoutes.activities,
           builder: (BuildContext context, GoRouterState state) =>
               ActivitiesScreen(
+            loader: DataProviders.hasApiClient
+                ? DataProviders.fetchLiveActivities
+                : null,
             onBack: () => _popOrDashboard(context),
           ),
         ),

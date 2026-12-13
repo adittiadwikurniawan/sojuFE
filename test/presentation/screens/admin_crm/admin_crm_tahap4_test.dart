@@ -77,7 +77,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Tag & catatan pelanggan berhasil disimpan.'),
+        find.text('Pengaturan CRM pelanggan berhasil disimpan.'),
         findsOneWidget,
       );
 

@@ -17,7 +17,9 @@ class AdminPromoRule {
     required this.nilai,
     required this.minQty,
     required this.aktif,
+    this.produkId,
     this.produkNama,
+    this.bolehDigabung = false,
     this.berlakuMulai,
     this.berlakuSampai,
   });
@@ -29,7 +31,9 @@ class AdminPromoRule {
   final double nilai;
   final int minQty;
   final bool aktif;
+  final int? produkId;
   final String? produkNama;
+  final bool bolehDigabung;
   final DateTime? berlakuMulai;
   final DateTime? berlakuSampai;
 
@@ -44,15 +48,30 @@ class AdminPromoRule {
       nilai: double.tryParse('${m['nilai'] ?? 0}') ?? 0,
       minQty: int.tryParse('${m['minQty'] ?? 1}') ?? 1,
       aktif: m['aktif'] != false,
+      produkId: m['produkId'] != null ? int.tryParse('${m['produkId']}') : null,
       produkNama: pName,
+      bolehDigabung: m['bolehDigabung'] == true,
       berlakuMulai: m['berlakuMulai'] != null
-          ? DateTime.tryParse(m['berlakuMulai'].toString())
+          ? DateTime.tryParse(m['berlakuMulai'].toString())?.toLocal()
           : null,
       berlakuSampai: m['berlakuSampai'] != null
-          ? DateTime.tryParse(m['berlakuSampai'].toString())
+          ? DateTime.tryParse(m['berlakuSampai'].toString())?.toLocal()
           : null,
     );
   }
+}
+
+@immutable
+class AdminPromoProductOption {
+  const AdminPromoProductOption({
+    required this.id,
+    required this.namaBarang,
+    required this.hargaDefault,
+  });
+
+  final int id;
+  final String namaBarang;
+  final int hargaDefault;
 }
 
 @immutable
@@ -201,6 +220,31 @@ class AdminPromoRemoteDataSource {
     return AdminPromoBundle(rules: rules, vouchers: vouchers);
   }
 
+  Future<List<AdminPromoProductOption>> fetchActiveProducts() async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return const <AdminPromoProductOption>[];
+    final ApiResponse res = await client.get(
+      '/api/v1/products',
+      queryParameters: const <String, String>{'aktif': 'true'},
+    );
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map || body['data'] is! List) {
+      return const <AdminPromoProductOption>[];
+    }
+    return (body['data'] as List<Object?>)
+        .whereType<Map<Object?, Object?>>()
+        .where((Map<Object?, Object?> m) => m['aktif'] != false)
+        .map((Map<Object?, Object?> m) {
+          return AdminPromoProductOption(
+            id: int.tryParse('${m['id'] ?? 0}') ?? 0,
+            namaBarang: m['namaBarang']?.toString() ?? 'Menu SOJU',
+            hargaDefault: num.tryParse('${m['hargaDefault'] ?? 0}')?.round() ?? 0,
+          );
+        })
+        .where((AdminPromoProductOption p) => p.id > 0)
+        .toList(growable: false);
+  }
+
   Future<void> saveRule({
     int? existingId,
     required String nama,
@@ -208,12 +252,14 @@ class AdminPromoRemoteDataSource {
     required String tipePotongan,
     required double nilai,
     int minQty = 1,
+    int? produkId,
+    bool bolehDigabung = false,
     bool aktif = true,
     int durationDays = 14,
   }) async {
     final ApiClient? client = _apiClient;
-    final DateTime now = DateTime.now();
-    final DateTime end = now.add(Duration(days: durationDays));
+    final DateTime nowUtc = DateTime.now().toUtc();
+    final DateTime endUtc = nowUtc.add(Duration(days: durationDays));
     if (client == null) {
       final AdminPromoRule item = AdminPromoRule(
         id: existingId ?? _mockNextRuleId++,
@@ -223,8 +269,10 @@ class AdminPromoRemoteDataSource {
         nilai: nilai,
         minQty: minQty,
         aktif: aktif,
-        berlakuMulai: now,
-        berlakuSampai: end,
+        produkId: produkId,
+        bolehDigabung: bolehDigabung,
+        berlakuMulai: nowUtc.toLocal(),
+        berlakuSampai: endUtc.toLocal(),
       );
       if (existingId != null) {
         final int idx = _mockRules.indexWhere((AdminPromoRule r) => r.id == existingId);
@@ -241,9 +289,11 @@ class AdminPromoRemoteDataSource {
       'tipePotongan': tipePotongan,
       'nilai': nilai,
       'minQty': minQty,
+      'produkId': produkId,
+      'bolehDigabung': bolehDigabung,
       'aktif': aktif,
-      'berlakuMulai': now.toIso8601String(),
-      'berlakuSampai': end.toIso8601String(),
+      'berlakuMulai': nowUtc.toIso8601String(),
+      'berlakuSampai': endUtc.toIso8601String(),
     };
     final ApiResponse res = existingId == null
         ? await client.post('/api/v1/promos/rules', body: payload)
@@ -303,12 +353,13 @@ class AdminPromoRemoteDataSource {
     double minBelanja = 0,
     double? maksPotongan,
     int? kuotaTotal,
+    bool bolehDigabung = true,
     bool aktif = true,
     int durationDays = 30,
   }) async {
     final ApiClient? client = _apiClient;
-    final DateTime now = DateTime.now();
-    final DateTime end = now.add(Duration(days: durationDays));
+    final DateTime nowUtc = DateTime.now().toUtc();
+    final DateTime endUtc = nowUtc.add(Duration(days: durationDays));
     final String normalizedCode = kode.trim().toUpperCase().replaceAll(' ', '');
     if (client == null) {
       final AdminVoucherItem item = AdminVoucherItem(
@@ -324,7 +375,7 @@ class AdminPromoRemoteDataSource {
                 : null,
         kuotaTotal: kuotaTotal,
         aktif: aktif,
-        berlakuSampai: end,
+        berlakuSampai: endUtc.toLocal(),
       );
       if (existingId != null) {
         final int idx = _mockVouchers.indexWhere((AdminVoucherItem v) => v.id == existingId);
@@ -344,9 +395,10 @@ class AdminPromoRemoteDataSource {
       if (tipePotongan == 'PERSEN' && maksPotongan != null && maksPotongan > 0)
         'maksPotongan': maksPotongan,
       if (kuotaTotal != null && kuotaTotal > 0) 'kuotaTotal': kuotaTotal,
+      'bolehDigabung': bolehDigabung,
       'aktif': aktif,
-      'berlakuMulai': now.toIso8601String(),
-      'berlakuSampai': end.toIso8601String(),
+      'berlakuMulai': nowUtc.toIso8601String(),
+      'berlakuSampai': endUtc.toIso8601String(),
     };
     final ApiResponse res = existingId == null
         ? await client.post('/api/v1/promos/vouchers', body: payload)

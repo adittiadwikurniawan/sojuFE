@@ -15,15 +15,17 @@ import '../../widgets/activity_tile.dart';
 import 'widgets/activities_top_bar.dart';
 
 /// Daftar lengkap aktivitas yang dibuka dari tautan "Lihat Semua".
-class ActivitiesScreen extends StatelessWidget {
+class ActivitiesScreen extends StatefulWidget {
   const ActivitiesScreen({
     super.key,
     this.activities = ActivityViewData.sample,
+    this.loader,
     this.onBack,
     this.onActivityTap,
   });
 
   final List<ActivityData> activities;
+  final Future<List<ActivityData>> Function()? loader;
   final VoidCallback? onBack;
 
   /// Aksi opsional saat satu baris dibuka. Bila `null`, tombol Detail
@@ -31,11 +33,56 @@ class ActivitiesScreen extends StatelessWidget {
   final ValueChanged<ActivityData>? onActivityTap;
 
   @override
+  State<ActivitiesScreen> createState() => _ActivitiesScreenState();
+}
+
+class _ActivitiesScreenState extends State<ActivitiesScreen> {
+  List<ActivityData>? _loadedActivities;
+  bool _loading = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loader != null) {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final Future<List<ActivityData>> Function()? loader = widget.loader;
+    if (loader == null) return;
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    try {
+      final List<ActivityData> result = await loader();
+      if (!mounted) return;
+      setState(() {
+        _loadedActivities = result;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Gagal memuat riwayat aktivitas. Tarik ke bawah untuk coba lagi.';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final List<ActivityData> effectiveList =
+        widget.loader != null
+            ? (_loadedActivities ?? const <ActivityData>[])
+            : widget.activities;
+
     return Scaffold(
       backgroundColor: SojuColors.homeBackground,
       body: SafeArea(
-        bottom: false,
+        bottom: true,
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final double width = math.min(constraints.maxWidth, 480);
@@ -52,33 +99,80 @@ class ActivitiesScreen extends StatelessWidget {
                     ActivitiesTopBar(
                       scale: scale,
                       topInset: topInset,
-                      onBack: onBack,
+                      onBack: widget.onBack,
                     ),
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(
-                          16 * scale,
-                          20 * scale,
-                          16 * scale,
-                          24 * scale + bottomInset,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            _ListHeader(
-                              scale: scale,
-                              count: activities.length,
-                            ),
-                            SizedBox(height: 12 * scale),
-                            if (activities.isEmpty)
-                              _EmptyState(scale: scale)
-                            else
-                              _ActivityList(
+                      child: RefreshIndicator(
+                        color: SojuColors.primary,
+                        onRefresh: widget.loader != null
+                            ? _load
+                            : () async {},
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            16 * scale,
+                            20 * scale,
+                            16 * scale,
+                            24 * scale + bottomInset,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              _ListHeader(
                                 scale: scale,
-                                activities: activities,
-                                onActivityTap: onActivityTap,
+                                count: effectiveList.length,
                               ),
-                          ],
+                              SizedBox(height: 12 * scale),
+                              if (_loading && _loadedActivities == null)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 48),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: SojuColors.primary,
+                                    ),
+                                  ),
+                                )
+                              else if (_errorMessage != null &&
+                                  effectiveList.isEmpty)
+                                Container(
+                                  padding: EdgeInsets.all(20 * scale),
+                                  decoration: BoxDecoration(
+                                    color: SojuColors.surface,
+                                    borderRadius:
+                                        BorderRadius.circular(18 * scale),
+                                  ),
+                                  child: Column(
+                                    children: <Widget>[
+                                      Text(
+                                        _errorMessage!,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.family,
+                                          fontSize: 13 * scale,
+                                          color: SojuColors.inkMuted,
+                                        ),
+                                      ),
+                                      SizedBox(height: 12 * scale),
+                                      FilledButton(
+                                        onPressed: _load,
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: SojuColors.primary,
+                                        ),
+                                        child: const Text('Coba Lagi'),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (effectiveList.isEmpty)
+                                _EmptyState(scale: scale)
+                              else
+                                _ActivityList(
+                                  scale: scale,
+                                  activities: effectiveList,
+                                  onActivityTap: widget.onActivityTap,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

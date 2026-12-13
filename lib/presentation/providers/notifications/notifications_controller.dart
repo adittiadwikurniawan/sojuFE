@@ -69,7 +69,7 @@ class AppInboxNotification {
 
     DateTime parseDate(Object? v, {required DateTime fallback}) {
       if (v is String && v.trim().isNotEmpty) {
-        return DateTime.tryParse(v.trim()) ?? fallback;
+        return DateTime.tryParse(v.trim())?.toLocal() ?? fallback;
       }
       return fallback;
     }
@@ -77,7 +77,7 @@ class AppInboxNotification {
     final Object? dibacaRaw = raw['dibacaPada'];
     final DateTime? dibacaPada =
         dibacaRaw is String && dibacaRaw.trim().isNotEmpty
-            ? DateTime.tryParse(dibacaRaw.trim())
+            ? DateTime.tryParse(dibacaRaw.trim())?.toLocal()
             : null;
 
     final String? actionUrl = raw['actionUrl'] is String &&
@@ -123,6 +123,30 @@ class NotificationsController extends ChangeNotifier {
     bool enableOsPushAlerts = true,
   })  : _dataSource = dataSource,
         _enableOsPushAlerts = enableOsPushAlerts;
+
+  /// Counter unread reaktif bersama agar badge lonceng di Dashboard & layar
+  /// Notifikasi selalu sinkron setelah notifikasi dibaca.
+  static final ValueNotifier<int> adminUnreadCount = ValueNotifier<int>(0);
+  static final ValueNotifier<int> customerUnreadCount = ValueNotifier<int>(0);
+
+  static final Set<int> _locallyReadAdminIds = <int>{};
+  static final Set<int> _locallyReadCustomerIds = <int>{};
+
+  static void resetSharedState() {
+    adminUnreadCount.value = 0;
+    customerUnreadCount.value = 0;
+    _locallyReadAdminIds.clear();
+    _locallyReadCustomerIds.clear();
+  }
+
+  Set<int> get _locallyReadIds =>
+      isCustomer ? _locallyReadCustomerIds : _locallyReadAdminIds;
+
+  void _syncSharedUnread() {
+    final ValueNotifier<int> target =
+        isCustomer ? customerUnreadCount : adminUnreadCount;
+    target.value = unreadCount;
+  }
 
   final NotificationRemoteDataSource? _dataSource;
   final bool isCustomer;
@@ -175,9 +199,20 @@ class NotificationsController extends ChangeNotifier {
           ? data['notifications'] as List<Object?>
           : (data is List ? data : const <Object?>[]);
 
+      final DateTime localNow = DateTime.now();
       final List<AppInboxNotification> parsed = rawList
           .map(AppInboxNotification.tryFromJson)
           .whereType<AppInboxNotification>()
+          .map((AppInboxNotification n) {
+            if (!n.isUnread) {
+              _locallyReadIds.remove(n.id);
+              return n;
+            }
+            if (_locallyReadIds.contains(n.id)) {
+              return n.copyWith(dibacaPada: localNow);
+            }
+            return n;
+          })
           .toList(growable: false);
 
       if (_hasLoadedOnce && _enableOsPushAlerts) {
@@ -210,6 +245,7 @@ class NotificationsController extends ChangeNotifier {
       _hasLoadedOnce = true;
       _items = parsed;
       _errorMessage = null;
+      _syncSharedUnread();
     } on AppFailure catch (failure) {
       _errorMessage = failure.message;
     } catch (_) {
@@ -224,12 +260,14 @@ class NotificationsController extends ChangeNotifier {
 
   Future<void> markRead(int id) async {
     final DateTime now = DateTime.now();
+    _locallyReadIds.add(id);
     _items = _items
         .map(
           (AppInboxNotification n) =>
               n.id == id && n.isUnread ? n.copyWith(dibacaPada: now) : n,
         )
         .toList(growable: false);
+    _syncSharedUnread();
     _safeNotify();
 
     final NotificationRemoteDataSource? ds = _dataSource;
@@ -245,12 +283,16 @@ class NotificationsController extends ChangeNotifier {
   Future<void> markAllRead() async {
     if (unreadCount == 0) return;
     final DateTime now = DateTime.now();
+    for (final AppInboxNotification n in _items) {
+      if (n.isUnread) _locallyReadIds.add(n.id);
+    }
     _items = _items
         .map(
           (AppInboxNotification n) =>
               n.isUnread ? n.copyWith(dibacaPada: now) : n,
         )
         .toList(growable: false);
+    _syncSharedUnread();
     _safeNotify();
 
     final NotificationRemoteDataSource? ds = _dataSource;

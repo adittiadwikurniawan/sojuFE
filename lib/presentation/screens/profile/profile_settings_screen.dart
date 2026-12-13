@@ -43,7 +43,7 @@ class ProfileSettingsScreen extends StatelessWidget {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Berhasil keluar dari akun (mock).')),
+      const SnackBar(content: Text('Berhasil keluar dari akun.')),
     );
   }
 
@@ -149,7 +149,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                           SizedBox(height: 24 * scale),
                           Center(
                             child: Text(
-                              'SOJU FnB v3.1',
+                              'SOJU FnB v3.4',
                               style: TextStyle(
                                 fontFamily: AppTypography.family,
                                 fontSize: 12 * scale,

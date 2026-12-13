@@ -58,7 +58,7 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     _controller = widget.controllerFactory();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _controller.loadAll();
+        _controller.loadAll(includeCampaigns: widget.isSuperAdmin);
       }
     });
   }
@@ -94,6 +94,7 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
     final TextEditingController notesCtrl = TextEditingController(
       text: customer.catatanCrm,
     );
+    bool promoOptIn = customer.promoOptIn;
     bool saving = false;
 
     final String favMenu = customer.menuFavorit.isNotEmpty
@@ -404,7 +405,23 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                       maxLines: 3,
                       decoration: _inputDecoration('Catatan Internal Tim'),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: SojuColors.primary,
+                      title: const Text(
+                        'Izinkan Broadcast Promo & Voucher',
+                        style: TextStyle(
+                          fontFamily: AppTypography.family,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      value: promoOptIn,
+                      onChanged: (bool val) =>
+                          setSheetState(() => promoOptIn = val),
+                    ),
+                    const SizedBox(height: 10),
                     FilledButton(
                       key: const Key('crm_detail_save_btn'),
                       style: FilledButton.styleFrom(
@@ -429,6 +446,7 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                                 customerId: customer.id,
                                 catatanCrm: notesCtrl.text.trim(),
                                 tags: parsedTags,
+                                promosiDiizinkan: promoOptIn,
                               );
                               if (!ctx.mounted) return;
                               setSheetState(() => saving = false);
@@ -440,10 +458,14 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                                 customerId: customer.id,
                                 catatanCrm: notesCtrl.text.trim(),
                                 tags: parsedTags,
+                                promoOptIn: promoOptIn,
                               );
                               Navigator.of(sheetCtx).pop();
                               _showSnack(
-                                'Tag & catatan pelanggan berhasil disimpan.',
+                                'Pengaturan CRM pelanggan berhasil disimpan.',
+                              );
+                              await _controller.loadAll(
+                                includeCampaigns: widget.isSuperAdmin,
                               );
                             },
                       child: Text(

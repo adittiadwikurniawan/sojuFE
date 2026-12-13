@@ -29,9 +29,23 @@ String? _asOptString(Object? v) {
 }
 
 class AdminCmsRepositoryImpl implements AdminCmsRepository {
-  const AdminCmsRepositoryImpl(this._dataSource);
+  const AdminCmsRepositoryImpl(this._dataSource, {this.apiOrigin = ''});
 
   final AdminCmsDataSource _dataSource;
+  final String apiOrigin;
+
+  String? _resolveImageUrl(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    if (raw.startsWith('http://') ||
+        raw.startsWith('https://') ||
+        raw.startsWith('data:image/')) {
+      return raw;
+    }
+    final String base = apiOrigin.trim().replaceAll(RegExp(r'/+$'), '');
+    if (base.isEmpty) return raw;
+    final String path = raw.startsWith('/') ? raw : '/$raw';
+    return '$base$path';
+  }
 
   CmsContentItem _parseCmsItem(Map<Object?, Object?> m) {
     return CmsContentItem(
@@ -53,7 +67,7 @@ class AdminCmsRepositoryImpl implements AdminCmsRepository {
       unit: _asOptString(m['satuan']) ?? 'pcs',
       price: _asInt(m['hargaDefault'] ?? m['harga_default']),
       description: _asOptString(m['deskripsi']),
-      imageUrl: _asOptString(m['gambarUrl'] ?? m['gambar']),
+      imageUrl: _resolveImageUrl(_asOptString(m['gambarUrl'] ?? m['gambar'])),
       isActive: _asBool(m['aktif']),
     );
   }

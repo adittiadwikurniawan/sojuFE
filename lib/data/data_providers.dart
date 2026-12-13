@@ -47,6 +47,7 @@ import '../domain/usecases/profile_usecases.dart';
 import '../domain/usecases/sales_chat_usecases.dart';
 import '../domain/usecases/storefront_usecases.dart';
 import '../domain/usecases/transaction_usecases.dart';
+import '../presentation/models/activity_view_data.dart';
 import '../presentation/providers/admin_cms/admin_cms_controller.dart';
 import '../presentation/providers/admin_crm/admin_crm_controller.dart';
 import '../presentation/providers/admin_orders/admin_orders_controller.dart';
@@ -180,6 +181,7 @@ abstract final class DataProviders {
     );
     _adminCmsRepository = AdminCmsRepositoryImpl(
       AdminCmsRemoteDataSource(apiClient),
+      apiOrigin: apiOrigin,
     );
     _adminCrmRepository = AdminCrmRepositoryImpl(
       AdminCrmRemoteDataSource(apiClient),
@@ -1068,11 +1070,79 @@ abstract final class DataProviders {
   // CRM v3.1: CATATAN/TAG, BROADCAST KAMPANYE, & ANTREAN WHATSAPP 1-KLIK
   // =========================================================================
 
-  /// Menyimpan catatan internal & tag CRM pelanggan (`PATCH /api/v1/customers/:id/crm`).
+  /// Memuat daftar aktivitas kas live untuk halaman "Lihat Semua" dari Beranda
+  /// (`GET /api/v1/transactions?limit=50`) sehingga tidak memakai data sample statis.
+  static Future<List<ActivityData>> fetchLiveActivities() async {
+    final ApiClient? client = _apiClient;
+    if (client == null) return const <ActivityData>[];
+    final ApiResponse res = await client.get(
+      '/api/v1/transactions',
+      queryParameters: const <String, String>{'limit': '50'},
+    );
+    final Object? body = res.body;
+    if (!res.isSuccess || body is! Map) {
+      throw Exception('Gagal memuat riwayat aktivitas');
+    }
+    final Object? data = body['data'];
+    final List<Object?> rawList = data is List
+        ? data
+        : (data is Map && data['transactions'] is List
+            ? data['transactions'] as List<Object?>
+            : const <Object?>[]);
+    final List<ActivityData> items = <ActivityData>[];
+    for (final Object? entry in rawList) {
+      if (entry is! Map) continue;
+      final Object? jt = entry['jenisTransaksi'];
+      final String arah = (jt is Map ? jt['arah'] : entry['arah'])
+              ?.toString()
+              .toUpperCase() ??
+          'PEMASUKAN';
+      final bool isExpense = arah == 'PENGELUARAN';
+      final String nama =
+          (entry['detail']?.toString().trim().isNotEmpty == true
+                  ? entry['detail'].toString().trim()
+                  : entry['namaTransaksi']?.toString().trim()) ??
+              'Transaksi SOJU';
+      final String jenisLabel =
+          entry['namaTransaksi']?.toString().trim() ?? 'Transaksi';
+      final String kas = entry['jenisKas']?.toString().trim() ?? 'Kas';
+      final int nominal =
+          num.tryParse('${entry['nominal'] ?? 0}')?.round() ?? 0;
+      final String formattedNominal = nominal.toString().replaceAllMapped(
+            RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+            (Match m) => '${m[1]}.',
+          );
+      final DateTime? tgl = entry['tanggal'] != null
+          ? DateTime.tryParse(entry['tanggal'].toString())?.toLocal()
+          : (entry['dibuatPada'] != null
+              ? DateTime.tryParse(entry['dibuatPada'].toString())?.toLocal()
+              : null);
+      final String waktuText = tgl != null
+          ? '${tgl.day.toString().padLeft(2, '0')}/${tgl.month.toString().padLeft(2, '0')}/${tgl.year} ${tgl.hour.toString().padLeft(2, '0')}.${tgl.minute.toString().padLeft(2, '0')} WIB'
+          : (entry['kode']?.toString() ?? '-');
+      items.add(
+        ActivityData(
+          name: nama,
+          variant: '$jenisLabel • $kas',
+          sku: waktuText,
+          pack: '${isExpense ? '-' : '+'}Rp $formattedNominal',
+          badge: isExpense ? 'Pengeluaran' : 'Pemasukan',
+          imageAsset: '',
+        ),
+      );
+    }
+    return items;
+  }
+
+  /// Client HTTP aktif untuk fitur pendataan & utilitas live (null saat mode isolated test).
+  static ApiClient? get apiClient => _apiClient;
+
+  /// Menyimpan catatan internal, tag CRM, & izin promo pelanggan (`PATCH /api/v1/customers/:id/crm`).
   static Future<String?> updateCustomerCrm({
     required int customerId,
     required String catatanCrm,
     required List<String> tags,
+    bool? promosiDiizinkan,
   }) async {
     final ApiClient? client = _apiClient;
     if (client == null) {
@@ -1084,6 +1154,7 @@ abstract final class DataProviders {
         body: <String, Object?>{
           'catatanCrm': catatanCrm.trim(),
           'tags': tags,
+          if (promosiDiizinkan != null) 'promosiDiizinkan': promosiDiizinkan,
         },
       );
       if (!res.isSuccess) {

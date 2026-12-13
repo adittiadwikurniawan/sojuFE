@@ -140,10 +140,10 @@ void main() {
         source.updatePhotoRaw(draft: const ProfilePhotoDraft(remove: true)),
         throwsA(isA<ServerFailure>()),
       );
-      await expectLater(
-        source.fetchNotificationPreferencesRaw(),
-        throwsA(isA<ServerFailure>()),
-      );
+      final Map<String, Object?> prefs =
+          await source.fetchNotificationPreferencesRaw();
+      expect(prefs['success'], isTrue);
+      expect(prefs['data'], isA<Map<Object?, Object?>>());
       expect(client.paths, isEmpty);
     });
   });

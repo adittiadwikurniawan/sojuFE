@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/services/api_client/api_client.dart';
+import '../../../../core/services/api_client/api_response.dart';
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
 import '../../../../core/utils/rupiah_input_formatter.dart';
+import '../../../../data/data_providers.dart';
 
 enum PendataanColumnType {
   teks('TEKS', 'Teks'),
@@ -14,15 +17,26 @@ enum PendataanColumnType {
   const PendataanColumnType(this.code, this.label);
   final String code;
   final String label;
+
+  static PendataanColumnType fromCode(String raw) {
+    return switch (raw.toUpperCase()) {
+      'ANGKA' => PendataanColumnType.angka,
+      'TANGGAL' => PendataanColumnType.tanggal,
+      'DROPDOWN' => PendataanColumnType.dropdown,
+      _ => PendataanColumnType.teks,
+    };
+  }
 }
 
 class PendataanColumnDef {
   const PendataanColumnDef({
+    this.remoteId,
     required this.name,
     required this.type,
     this.options = const <String>[],
   });
 
+  final int? remoteId;
   final String name;
   final PendataanColumnType type;
   final List<String> options;
@@ -31,17 +45,26 @@ class PendataanColumnDef {
 class PendataanTableDef {
   PendataanTableDef({
     required this.id,
+    this.remoteId,
     required this.name,
     required this.description,
     required this.columns,
     List<Map<String, String>>? rows,
-  }) : rows = rows ?? <Map<String, String>>[];
+    List<int?>? rowIds,
+    this.rowsLoaded = true,
+    this.remoteRowCount = 0,
+  })  : rows = rows ?? <Map<String, String>>[],
+        rowIds = rowIds ?? <int?>[];
 
   final String id;
+  final int? remoteId;
   final String name;
   final String description;
   final List<PendataanColumnDef> columns;
   final List<Map<String, String>> rows;
+  final List<int?> rowIds;
+  bool rowsLoaded;
+  int remoteRowCount;
 }
 
 /// Tab **Pendataan** — seluruh form (Buat Tabel & Tambah/Edit Baris) tampil
@@ -61,6 +84,150 @@ class PendataanTabView extends StatefulWidget {
 class _PendataanTabViewState extends State<PendataanTabView> {
   final List<PendataanTableDef> _tables = <PendataanTableDef>[];
   String? _activeTableId;
+  bool _loadingRemote = false;
+  bool _savingRemote = false;
+  String? _remoteError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (DataProviders.apiClient != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadRemoteTables();
+      });
+    }
+  }
+
+  List<String> _parseOptions(Object? raw) {
+    if (raw is List) {
+      return raw
+          .map((Object? e) => e?.toString().trim() ?? '')
+          .where((String s) => s.isNotEmpty)
+          .toList(growable: false);
+    }
+    return const <String>[];
+  }
+
+  PendataanTableDef _parseRemoteTable(Map<Object?, Object?> raw) {
+    final int? remoteId = int.tryParse('${raw['id'] ?? ''}');
+    final List<Object?> rawCols =
+        raw['kolom'] is List ? raw['kolom'] as List<Object?> : const <Object?>[];
+    final List<PendataanColumnDef> cols = rawCols
+        .whereType<Map<Object?, Object?>>()
+        .map((Map<Object?, Object?> c) => PendataanColumnDef(
+              remoteId: int.tryParse('${c['id'] ?? ''}'),
+              name: c['namaKolom']?.toString() ?? 'Kolom',
+              type: PendataanColumnType.fromCode(c['tipeData']?.toString() ?? 'TEKS'),
+              options: _parseOptions(c['opsiDropdown']),
+            ))
+        .toList(growable: false);
+    final Object? countObj = raw['_count'];
+    final int rowCount = countObj is Map
+        ? int.tryParse('${countObj['baris'] ?? 0}') ?? 0
+        : 0;
+    final List<Map<String, String>> parsedRows = <Map<String, String>>[];
+    final List<int?> parsedRowIds = <int?>[];
+    final bool hasRows = raw['baris'] is List;
+    if (hasRows) {
+      for (final Object? entry in raw['baris'] as List<Object?>) {
+        if (entry is! Map) continue;
+        final int? rId = int.tryParse('${entry['id'] ?? ''}');
+        final Object? dataRaw = entry['data'];
+        final Map<String, String> rowMap = <String, String>{};
+        if (dataRaw is Map) {
+          for (final PendataanColumnDef col in cols) {
+            final Object? byId =
+                col.remoteId != null ? dataRaw['${col.remoteId}'] : null;
+            final Object? byName = dataRaw[col.name];
+            rowMap[col.name] = (byId ?? byName ?? '').toString();
+          }
+        }
+        parsedRows.add(rowMap);
+        parsedRowIds.add(rId);
+      }
+    }
+    return PendataanTableDef(
+      id: remoteId != null ? 'remote-$remoteId' : 'tbl-${DateTime.now().millisecondsSinceEpoch}',
+      remoteId: remoteId,
+      name: raw['namaTabel']?.toString() ?? 'Tabel Pendataan',
+      description: raw['deskripsi']?.toString() ?? '',
+      columns: cols,
+      rows: parsedRows,
+      rowIds: parsedRowIds,
+      rowsLoaded: hasRows,
+      remoteRowCount: hasRows ? parsedRows.length : rowCount,
+    );
+  }
+
+  Future<void> _loadRemoteTables({int? selectRemoteId}) async {
+    final ApiClient? client = DataProviders.apiClient;
+    if (client == null) return;
+    setState(() {
+      _loadingRemote = true;
+      _remoteError = null;
+    });
+    try {
+      final ApiResponse res = await client.get('/api/v1/free-tables');
+      final Object? body = res.body;
+      if (!res.isSuccess || body is! Map || body['data'] is! List) {
+        throw Exception(
+          body is Map && body['message'] is String
+              ? body['message'] as String
+              : 'Gagal memuat tabel pendataan.',
+        );
+      }
+      final List<PendataanTableDef> parsed = (body['data'] as List<Object?>)
+          .whereType<Map<Object?, Object?>>()
+          .map(_parseRemoteTable)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _tables
+          ..clear()
+          ..addAll(parsed);
+        if (selectRemoteId != null) {
+          _activeTableId = 'remote-$selectRemoteId';
+        } else if (_activeTableId == null ||
+            !_tables.any((PendataanTableDef t) => t.id == _activeTableId)) {
+          _activeTableId = _tables.isNotEmpty ? _tables.first.id : null;
+        }
+        _loadingRemote = false;
+      });
+      final PendataanTableDef? active = _activeTable;
+      if (active != null && active.remoteId != null && !active.rowsLoaded) {
+        await _loadRemoteTableRows(active);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _remoteError = e.toString().replaceFirst('Exception: ', '');
+        _loadingRemote = false;
+      });
+    }
+  }
+
+  Future<void> _loadRemoteTableRows(PendataanTableDef table) async {
+    final ApiClient? client = DataProviders.apiClient;
+    final int? remoteId = table.remoteId;
+    if (client == null || remoteId == null) return;
+    try {
+      final ApiResponse res = await client.get('/api/v1/free-tables/$remoteId');
+      final Object? body = res.body;
+      if (!res.isSuccess || body is! Map || body['data'] is! Map) return;
+      final PendataanTableDef full =
+          _parseRemoteTable(body['data'] as Map<Object?, Object?>);
+      if (!mounted) return;
+      final int idx =
+          _tables.indexWhere((PendataanTableDef t) => t.remoteId == remoteId);
+      if (idx >= 0) {
+        setState(() {
+          _tables[idx] = full;
+        });
+      }
+    } catch (_) {
+      // Tetap tampilkan header tabel yang sudah termuat.
+    }
+  }
 
   // State form inline: Buat Tabel Baru
   bool _isCreatingTable = false;
@@ -193,7 +360,7 @@ class _PendataanTabViewState extends State<PendataanTabView> {
     });
   }
 
-  void _saveTable() {
+  Future<void> _saveTable() async {
     final String tName = _tableNameCtrl.text.trim();
     if (tName.isEmpty) {
       setState(() {
@@ -232,6 +399,63 @@ class _PendataanTabViewState extends State<PendataanTabView> {
             'Klik "+ Tambah Kolom" dulu untuk memasukkan "${_colNameCtrl.text.trim()}", atau kosongkan.';
         _tableFormError = 'Ada kolom baru yang belum ditambahkan.';
       });
+      return;
+    }
+
+    final ApiClient? client = DataProviders.apiClient;
+    if (client != null) {
+      setState(() {
+        _savingRemote = true;
+        _tableFormError = null;
+      });
+      try {
+        final ApiResponse res = await client.post(
+          '/api/v1/free-tables',
+          body: <String, Object?>{
+            'namaTabel': tName,
+            if (_tableDescCtrl.text.trim().isNotEmpty)
+              'deskripsi': _tableDescCtrl.text.trim(),
+            'kolom': <Map<String, Object?>>[
+              for (int i = 0; i < _draftColumns.length; i++)
+                <String, Object?>{
+                  'namaKolom': _draftColumns[i].name,
+                  'tipeData': _draftColumns[i].type.code,
+                  if (_draftColumns[i].options.isNotEmpty)
+                    'opsiDropdown': _draftColumns[i].options,
+                  'urutan': i,
+                },
+            ],
+          },
+        );
+        final Object? body = res.body;
+        if (!res.isSuccess || body is! Map || body['data'] is! Map) {
+          throw Exception(
+            body is Map && body['message'] is String
+                ? body['message'] as String
+                : 'Gagal menyimpan tabel ke server.',
+          );
+        }
+        final PendataanTableDef created =
+            _parseRemoteTable(body['data'] as Map<Object?, Object?>)
+              ..rowsLoaded = true;
+        if (!mounted) return;
+        setState(() {
+          _tables.insert(0, created);
+          _activeTableId = created.id;
+          _isCreatingTable = false;
+          _savingRemote = false;
+          _tableFormError = null;
+          _tableNameError = null;
+          _colNameError = null;
+          _dropdownOptsError = null;
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _savingRemote = false;
+          _tableFormError = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
       return;
     }
 
@@ -277,7 +501,7 @@ class _PendataanTabViewState extends State<PendataanTabView> {
     });
   }
 
-  void _saveRow(PendataanTableDef table) {
+  Future<void> _saveRow(PendataanTableDef table) async {
     final Map<String, String> errors = <String, String>{};
     final Map<String, String> rowData = <String, String>{};
     bool hasAnyValue = false;
@@ -319,9 +543,74 @@ class _PendataanTabViewState extends State<PendataanTabView> {
       return;
     }
 
+    final ApiClient? client = DataProviders.apiClient;
+    if (client != null && table.remoteId != null) {
+      setState(() {
+        _savingRemote = true;
+        _rowFormError = null;
+      });
+      try {
+        final Map<String, Object?> payloadData = <String, Object?>{};
+        for (final PendataanColumnDef c in table.columns) {
+          final String key = c.remoteId != null ? '${c.remoteId}' : c.name;
+          payloadData[key] = rowData[c.name] ?? '';
+        }
+        final int? existingRowId =
+            _editingRowIndex != null && _editingRowIndex! < table.rowIds.length
+                ? table.rowIds[_editingRowIndex!]
+                : null;
+        final ApiResponse res = existingRowId != null
+            ? await client.put(
+                '/api/v1/free-tables/${table.remoteId}/rows/$existingRowId',
+                body: <String, Object?>{'data': payloadData},
+              )
+            : await client.post(
+                '/api/v1/free-tables/${table.remoteId}/rows',
+                body: <String, Object?>{'data': payloadData},
+              );
+        final Object? body = res.body;
+        if (!res.isSuccess || body is! Map) {
+          throw Exception(
+            body is Map && body['message'] is String
+                ? body['message'] as String
+                : 'Gagal menyimpan baris ke server.',
+          );
+        }
+        final int? savedRowId = body['data'] is Map
+            ? int.tryParse('${(body['data'] as Map<Object?, Object?>)['id'] ?? ''}')
+            : existingRowId;
+        if (!mounted) return;
+        setState(() {
+          if (_editingRowIndex == null) {
+            table.rows.insert(0, rowData);
+            table.rowIds.insert(0, savedRowId);
+          } else {
+            table.rows[_editingRowIndex!] = rowData;
+            if (_editingRowIndex! < table.rowIds.length) {
+              table.rowIds[_editingRowIndex!] = savedRowId;
+            }
+          }
+          table.remoteRowCount = table.rows.length;
+          _savingRemote = false;
+          _isEditingRow = false;
+          _editingRowIndex = null;
+          _rowFormError = null;
+          _rowFieldErrors.clear();
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _savingRemote = false;
+          _rowFormError = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+      return;
+    }
+
     setState(() {
       if (_editingRowIndex == null) {
         table.rows.insert(0, rowData);
+        table.rowIds.insert(0, null);
       } else {
         table.rows[_editingRowIndex!] = rowData;
       }
@@ -332,12 +621,77 @@ class _PendataanTabViewState extends State<PendataanTabView> {
     });
   }
 
+  Future<void> _deleteRow(PendataanTableDef table, int idx) async {
+    final ApiClient? client = DataProviders.apiClient;
+    final int? rowId = idx < table.rowIds.length ? table.rowIds[idx] : null;
+    if (client != null && table.remoteId != null && rowId != null) {
+      try {
+        final ApiResponse res = await client.delete(
+          '/api/v1/free-tables/${table.remoteId}/rows/$rowId',
+        );
+        if (!res.isSuccess) return;
+      } catch (_) {
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      table.rows.removeAt(idx);
+      if (idx < table.rowIds.length) {
+        table.rowIds.removeAt(idx);
+      }
+      table.remoteRowCount = table.rows.length;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final double scale = widget.scale;
 
     if (_isCreatingTable) {
       return _buildCreateTableCard(scale);
+    }
+
+    if (_loadingRemote && _tables.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(
+          child: CircularProgressIndicator(color: SojuColors.primary),
+        ),
+      );
+    }
+
+    if (_remoteError != null && _tables.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(20 * scale),
+        decoration: BoxDecoration(
+          color: SojuColors.surface,
+          borderRadius: BorderRadius.circular(20 * scale),
+          border: Border.all(color: SojuColors.cardBorder),
+        ),
+        child: Column(
+          children: <Widget>[
+            Text(
+              _remoteError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppTypography.family,
+                fontSize: 13,
+                color: SojuColors.inkMuted,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _loadRemoteTables,
+              style: FilledButton.styleFrom(
+                backgroundColor: SojuColors.brandNavy,
+              ),
+              child: const Text('Coba Muat Ulang'),
+            ),
+          ],
+        ),
+      );
     }
 
     if (_tables.isEmpty) {
@@ -421,13 +775,20 @@ class _PendataanTabViewState extends State<PendataanTabView> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text('${t.name} (${t.rows.length})'),
+                        label: Text(
+                          '${t.name} (${t.rowsLoaded ? t.rows.length : t.remoteRowCount})',
+                        ),
                         selected: selected,
                         selectedColor: SojuColors.blueSoft,
-                        onSelected: (_) => setState(() {
-                          _activeTableId = t.id;
-                          _isEditingRow = false;
-                        }),
+                        onSelected: (_) {
+                          setState(() {
+                            _activeTableId = t.id;
+                            _isEditingRow = false;
+                          });
+                          if (!t.rowsLoaded && t.remoteId != null) {
+                            _loadRemoteTableRows(t);
+                          }
+                        },
                       ),
                     );
                   }).toList(),
@@ -581,9 +942,9 @@ class _PendataanTabViewState extends State<PendataanTabView> {
                         IconButton(
                           tooltip: 'Hapus baris',
                           visualDensity: VisualDensity.compact,
-                          onPressed: () {
-                            setState(() => active.rows.removeAt(idx));
-                          },
+                          onPressed: _savingRemote
+                              ? null
+                              : () => _deleteRow(active, idx),
                           icon: const Icon(
                             Icons.delete_outline_rounded,
                             size: 18,

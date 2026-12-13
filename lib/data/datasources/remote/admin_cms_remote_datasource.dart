@@ -47,10 +47,10 @@ class AdminCmsRemoteDataSource implements AdminCmsDataSource {
 
   @override
   Future<Map<String, Object?>> fetchProductsRaw({String? search}) {
-    final Map<String, String>? query =
-        search != null && search.trim().isNotEmpty
-            ? <String, String>{'search': search.trim()}
-            : null;
+    final Map<String, String> query = <String, String>{'aktif': 'true'};
+    if (search != null && search.trim().isNotEmpty) {
+      query['search'] = search.trim();
+    }
     return _map(_apiClient.get('/api/v1/products', queryParameters: query));
   }
 

@@ -28,7 +28,8 @@ void main() {
       expect(model.pengguna, 'Rina');
 
       final AuditLogEntryEntity entity = model.toEntity();
-      expect(entity.waktu, DateTime.utc(2026, 11, 17, 9, 24));
+      expect(entity.waktu, DateTime.utc(2026, 11, 17, 9, 24).toLocal());
+      expect(entity.waktu.isUtc, isFalse);
       expect(entity.actionKind, AuditActionKind.created);
     });
 

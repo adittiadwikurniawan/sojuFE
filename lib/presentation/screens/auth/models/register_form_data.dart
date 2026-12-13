@@ -15,7 +15,7 @@ class RegisterFormData {
     required this.password,
     required this.passwordConfirmation,
     required this.acceptedTerms,
-    this.promotionAllowed = false,
+    this.promotionAllowed = true,
   });
 
   final String name;
