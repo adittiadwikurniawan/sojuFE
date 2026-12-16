@@ -77,17 +77,6 @@ class AnalyticsTopBar extends StatelessWidget {
                     );
                   },
                 ),
-                SizedBox(width: 8 * scale),
-                Tooltip(
-                  message: 'Unduh Spreadsheet',
-                  child: _CircleButton(
-                    key: const Key('analytics_top_export'),
-                    scale: scale,
-                    icon: Icons.file_download_outlined,
-                    isLoading: isExporting,
-                    onTap: isExporting ? null : onExportTap,
-                  ),
-                ),
               ],
             ),
             Text(
@@ -112,14 +101,12 @@ class _CircleButton extends StatelessWidget {
     required this.scale,
     required this.icon,
     this.showDot = false,
-    this.isLoading = false,
     this.onTap,
   });
 
   final double scale;
   final IconData icon;
   final bool showDot;
-  final bool isLoading;
   final VoidCallback? onTap;
 
   @override
@@ -136,17 +123,7 @@ class _CircleButton extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: <Widget>[
-            if (isLoading)
-              SizedBox(
-                width: 20 * scale,
-                height: 20 * scale,
-                child: const CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: SojuColors.primary,
-                ),
-              )
-            else
-              Icon(icon, size: 24 * scale, color: Colors.black),
+            Icon(icon, size: 24 * scale, color: Colors.black),
             if (showDot)
               Positioned(
                 top: 12 * scale,

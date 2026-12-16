@@ -1098,9 +1098,6 @@ abstract final class AppRouter {
       onNotificationTap: () => context.push(AppRoutes.notifications),
       onAddTap: () => _showCategoryCreatePopup(context),
       onSeeAllActivities: () => context.push(AppRoutes.activities),
-      onExportExcel: DataProviders.hasReportExport
-          ? DataProviders.exportTransactionsExcel
-          : null,
     );
   }
 

@@ -1075,128 +1075,86 @@ abstract final class DataProviders {
   static Future<List<ActivityData>> fetchLiveActivities() async {
     final ApiClient? client = _apiClient;
     if (client == null) return const <ActivityData>[];
-    final ApiResponse res = await client.get(
-      '/api/v1/transactions',
+    final ApiResponse auditRes = await client.get(
+      '/api/v1/dashboard/aktivitas-terbaru',
       queryParameters: const <String, String>{'limit': '50'},
     );
-    final Object? body = res.body;
-    if (!res.isSuccess || body is! Map) {
-      throw Exception('Gagal memuat riwayat aktivitas');
+    final Object? auditBody = auditRes.body;
+    if (!auditRes.isSuccess || auditBody is! Map) {
+      throw Exception('Gagal memuat riwayat aktivitas Audit & Stok');
     }
-    final Object? data = body['data'];
-    final List<Object?> rawList = data is List
-        ? data
-        : (data is Map && data['data'] is List
-            ? data['data'] as List<Object?>
-            : (data is Map && data['transactions'] is List
-                ? data['transactions'] as List<Object?>
-                : const <Object?>[]));
+    final Object? auditData = auditBody['data'];
     final List<ActivityData> items = <ActivityData>[];
-    for (final Object? entry in rawList) {
-      if (entry is! Map) continue;
-      final Object? jt = entry['jenisTransaksi'];
-      final String arah = (jt is Map ? jt['arah'] : entry['arah'])
-              ?.toString()
-              .toUpperCase() ??
-          'PEMASUKAN';
-      final bool isExpense = arah == 'PENGELUARAN';
-      final String nama =
-          (entry['detail']?.toString().trim().isNotEmpty == true
-                  ? entry['detail'].toString().trim()
-                  : entry['namaTransaksi']?.toString().trim()) ??
-              'Transaksi SOJU';
-      final String jenisLabel =
-          entry['namaTransaksi']?.toString().trim() ?? 'Transaksi';
-      final String kas = entry['jenisKas']?.toString().trim() ?? 'Kas';
-      final int nominal =
-          num.tryParse('${entry['nominal'] ?? 0}')?.round() ?? 0;
-      final String formattedNominal = nominal.toString().replaceAllMapped(
-            RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-            (Match m) => '${m[1]}.',
-          );
-      final DateTime? tgl = entry['tanggal'] != null
-          ? DateTime.tryParse(entry['tanggal'].toString())?.toLocal()
-          : (entry['dibuatPada'] != null
-              ? DateTime.tryParse(entry['dibuatPada'].toString())?.toLocal()
-              : null);
-      final String waktuText = tgl != null
-          ? '${tgl.day.toString().padLeft(2, '0')}/${tgl.month.toString().padLeft(2, '0')}/${tgl.year} ${tgl.hour.toString().padLeft(2, '0')}.${tgl.minute.toString().padLeft(2, '0')} WIB'
-          : (entry['kode']?.toString() ?? '-');
-      items.add(
-        ActivityData(
-          name: nama,
-          variant: '$jenisLabel • $kas',
-          sku: waktuText,
-          pack: '${isExpense ? '-' : '+'}Rp $formattedNominal',
-          badge: isExpense ? 'Pengeluaran' : 'Pemasukan',
-          imageAsset: '',
-          description: nama,
-          timestamp: tgl,
-        ),
-      );
-    }
+    if (auditData is List) {
+      for (final Object? rawEntry in auditData) {
+        if (rawEntry is! Map) continue;
+        final String aksi =
+            (rawEntry['aksi'] ?? rawEntry['action'] ?? 'AUDIT')
+                .toString()
+                .trim()
+                .toUpperCase();
+        final String modul = (rawEntry['tabelTarget'] ??
+                rawEntry['sheet'] ??
+                rawEntry['modul'] ??
+                'SISTEM')
+            .toString()
+            .trim()
+            .toUpperCase();
+        final String labelRecord =
+            (rawEntry['labelRecord'] ?? rawEntry['recordLabel'] ?? '')
+                .toString()
+                .trim();
+        final String detail = (rawEntry['detail'] ?? '').toString().trim();
+        final Object? rawWaktu =
+            rawEntry['dibuatPada'] ?? rawEntry['createdAt'] ?? rawEntry['waktu'];
+        final DateTime? waktu = rawWaktu != null
+            ? DateTime.tryParse(rawWaktu.toString())?.toLocal()
+            : null;
+        final Object? pengguna = rawEntry['pengguna'] ?? rawEntry['user'];
+        final String? actorName =
+            pengguna is Map ? pengguna['nama']?.toString().trim() : null;
+        final String rawRole = pengguna is Map
+            ? (pengguna['peran'] ?? '').toString().trim().toUpperCase()
+            : '';
+        final String? actorRole = rawRole == 'SUPER_ADMIN'
+            ? 'Super Admin'
+            : (rawRole == 'ADMIN' ? 'Admin' : null);
 
-    try {
-      final ApiResponse auditRes = await client.get(
-        '/api/v1/dashboard/aktivitas-terbaru',
-        queryParameters: const <String, String>{'limit': '30'},
-      );
-      final Object? auditBody = auditRes.body;
-      final Object? auditData = auditBody is Map ? auditBody['data'] : null;
-      if (auditRes.isSuccess && auditData is List) {
-        for (final Object? rawEntry in auditData) {
-          if (rawEntry is! Map) continue;
-          final String aksi =
-              (rawEntry['aksi'] ?? 'AUDIT').toString().trim().toUpperCase();
-          final String modul =
-              (rawEntry['modul'] ?? 'SISTEM').toString().trim().toUpperCase();
-          final String detail =
-              (rawEntry['detail'] ?? '').toString().trim();
-          final DateTime? waktu = rawEntry['waktu'] != null
-              ? DateTime.tryParse(rawEntry['waktu'].toString())?.toLocal()
-              : null;
-          final Object? pengguna = rawEntry['pengguna'];
-          final String? actorName = pengguna is Map
-              ? pengguna['nama']?.toString().trim()
-              : null;
-          final String rawRole = pengguna is Map
-              ? (pengguna['peran'] ?? '').toString().trim().toUpperCase()
-              : '';
-          final String? actorRole = rawRole == 'SUPER_ADMIN'
-              ? 'Super Admin'
-              : (rawRole == 'ADMIN' ? 'Admin' : null);
-
-          final String badge = switch (aksi) {
-            'TAMBAH' || 'CREATE' => 'Tambah',
-            'UBAH' || 'UPDATE' || 'EDIT' => 'Ubah',
-            'HAPUS' || 'DELETE' => 'Hapus',
-            _ => 'Audit',
-          };
-          final String waktuText = waktu != null
-              ? '${waktu.day.toString().padLeft(2, '0')}/${waktu.month.toString().padLeft(2, '0')}/${waktu.year} ${waktu.hour.toString().padLeft(2, '0')}.${waktu.minute.toString().padLeft(2, '0')} WIB'
-              : '-';
-          final String title =
-              detail.isNotEmpty ? detail : '$badge $modul';
-          items.add(
-            ActivityData(
-              name: title,
-              variant: 'Audit & Stok • $modul',
-              sku: waktuText,
-              pack: badge,
-              badge: badge,
-              imageAsset: '',
-              isAudit: true,
-              actorName: actorName,
-              actorRole: actorRole,
-              module: modul,
-              description: detail.isNotEmpty ? detail : title,
-              timestamp: waktu,
-            ),
-          );
-        }
+        final String badge = switch (aksi) {
+          'TAMBAH' || 'CREATE' => 'Tambah',
+          'UBAH' || 'UPDATE' || 'EDIT' => 'Ubah',
+          'HAPUS' || 'DELETE' => 'Hapus',
+          _ => 'Audit',
+        };
+        final String waktuText = waktu != null
+            ? '${waktu.day.toString().padLeft(2, '0')}/${waktu.month.toString().padLeft(2, '0')}/${waktu.year} ${waktu.hour.toString().padLeft(2, '0')}.${waktu.minute.toString().padLeft(2, '0')} WIB'
+            : '-';
+        final String title = detail.isNotEmpty
+            ? detail
+            : (labelRecord.isNotEmpty
+                ? '$badge $modul • $labelRecord'
+                : '$badge $modul');
+        final String fullDesc = <String>[
+          if (labelRecord.isNotEmpty && labelRecord != detail) labelRecord,
+          if (detail.isNotEmpty) detail,
+        ].join(' — ');
+        items.add(
+          ActivityData(
+            name: title,
+            variant: 'Audit & Stok • $modul',
+            sku: waktuText,
+            pack: badge,
+            badge: badge,
+            imageAsset: '',
+            isAudit: true,
+            actorName: actorName,
+            actorRole: actorRole,
+            module: modul,
+            description: fullDesc.isNotEmpty ? fullDesc : title,
+            timestamp: waktu,
+          ),
+        );
       }
-    } catch (_) {
-      // Tetap kembalikan data transaksi kas bila endpoint audit gagal.
     }
 
     items.sort((ActivityData a, ActivityData b) {

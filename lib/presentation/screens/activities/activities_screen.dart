@@ -36,7 +36,7 @@ class ActivitiesScreen extends StatefulWidget {
   State<ActivitiesScreen> createState() => _ActivitiesScreenState();
 }
 
-enum _ActivityFilter { all, cashflow, audit }
+enum _ActivityFilter { all, create, update, delete }
 
 class _ActivitiesScreenState extends State<ActivitiesScreen> {
   List<ActivityData>? _loadedActivities;
@@ -83,10 +83,15 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
             : widget.activities;
     final List<ActivityData> effectiveList = switch (_filter) {
       _ActivityFilter.all => allActivities,
-      _ActivityFilter.cashflow =>
-        allActivities.where((ActivityData e) => !e.isAudit).toList(growable: false),
-      _ActivityFilter.audit =>
-        allActivities.where((ActivityData e) => e.isAudit).toList(growable: false),
+      _ActivityFilter.create => allActivities
+          .where((ActivityData e) => e.badge.toLowerCase().contains('tambah'))
+          .toList(growable: false),
+      _ActivityFilter.update => allActivities
+          .where((ActivityData e) => e.badge.toLowerCase().contains('ubah'))
+          .toList(growable: false),
+      _ActivityFilter.delete => allActivities
+          .where((ActivityData e) => e.badge.toLowerCase().contains('hapus'))
+          .toList(growable: false),
     };
 
     return Scaffold(
@@ -137,11 +142,17 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                                 scale: scale,
                                 selected: _filter,
                                 totalCount: allActivities.length,
-                                cashflowCount: allActivities
-                                    .where((ActivityData e) => !e.isAudit)
+                                createCount: allActivities
+                                    .where((ActivityData e) =>
+                                        e.badge.toLowerCase().contains('tambah'))
                                     .length,
-                                auditCount: allActivities
-                                    .where((ActivityData e) => e.isAudit)
+                                updateCount: allActivities
+                                    .where((ActivityData e) =>
+                                        e.badge.toLowerCase().contains('ubah'))
+                                    .length,
+                                deleteCount: allActivities
+                                    .where((ActivityData e) =>
+                                        e.badge.toLowerCase().contains('hapus'))
                                     .length,
                                 onChanged: (_ActivityFilter next) {
                                   setState(() => _filter = next);
@@ -262,16 +273,18 @@ class _FilterChipsBar extends StatelessWidget {
     required this.scale,
     required this.selected,
     required this.totalCount,
-    required this.cashflowCount,
-    required this.auditCount,
+    required this.createCount,
+    required this.updateCount,
+    required this.deleteCount,
     required this.onChanged,
   });
 
   final double scale;
   final _ActivityFilter selected;
   final int totalCount;
-  final int cashflowCount;
-  final int auditCount;
+  final int createCount;
+  final int updateCount;
+  final int deleteCount;
   final ValueChanged<_ActivityFilter> onChanged;
 
   @override
@@ -282,9 +295,11 @@ class _FilterChipsBar extends StatelessWidget {
         children: <Widget>[
           _chip('Semua ($totalCount)', _ActivityFilter.all),
           SizedBox(width: 8 * scale),
-          _chip('Transaksi Kas ($cashflowCount)', _ActivityFilter.cashflow),
+          _chip('Tambah ($createCount)', _ActivityFilter.create),
           SizedBox(width: 8 * scale),
-          _chip('Audit & Stok ($auditCount)', _ActivityFilter.audit),
+          _chip('Ubah ($updateCount)', _ActivityFilter.update),
+          SizedBox(width: 8 * scale),
+          _chip('Hapus ($deleteCount)', _ActivityFilter.delete),
         ],
       ),
     );

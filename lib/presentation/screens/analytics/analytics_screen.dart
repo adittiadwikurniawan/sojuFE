@@ -100,8 +100,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   int _currentPage = 1;
   String? _paymentMethodFilter; // null = Semua, QRIS / Transfer / Tunai / E-Wallet
 
-  bool _isExporting = false;
-
   @override
   void initState() {
     super.initState();
@@ -223,8 +221,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     onBack: widget.onBack,
                     onNotificationTap: widget.onNotificationTap,
                     onAddTap: widget.onAddTap,
-                    onExportTap: () => _export(range, visible, summary),
-                    isExporting: _isExporting,
                   ),
                   Expanded(
                     child: ifContent(
@@ -301,9 +297,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               showClear: _filter.query.isNotEmpty,
               onChanged: _onQueryChanged,
               onClear: _clearQuery,
-              isExporting: _isExporting,
               showExportButton: false,
-              onExport: () => _export(range, visible, summary),
+              onExport: () {},
             ),
             SizedBox(height: 14 * scale),
             AnalyticsFilterChips(
@@ -979,44 +974,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     setState(() {
       _filter = _filter.withCategory(result.category);
     });
-  }
-
-  Future<void> _export(
-    DateTimeRange range,
-    List<AnalyticsTransaction> visible,
-    AnalyticsSummary summary,
-  ) async {
-    final AnalyticsExportRequest request = AnalyticsExportRequest(
-      range: range,
-      transactions: List<AnalyticsTransaction>.unmodifiable(visible),
-      summary: summary,
-      type: _filter.type,
-      category: _filter.category,
-      query: _filter.query,
-    );
-    final Future<void> Function(AnalyticsExportRequest)? handler =
-        widget.onExportExcel;
-    if (handler == null) {
-      _showSnack('Ekspor Excel belum tersambung ke API.');
-      return;
-    }
-    setState(() => _isExporting = true);
-    try {
-      await handler(request);
-      _showSnack('Ekspor Excel siap diunduh.');
-    } catch (error) {
-      _showSnack('Gagal mengekspor Excel: $error');
-    } finally {
-      if (mounted) {
-        setState(() => _isExporting = false);
-      }
-    }
-  }
-
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

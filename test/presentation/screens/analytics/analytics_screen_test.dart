@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:soju_fe/presentation/screens/analytics/analytics_screen.dart';
 import 'package:soju_fe/presentation/screens/analytics/models/analytics_export_request.dart';
-import 'package:soju_fe/presentation/screens/analytics/models/analytics_view_data.dart';
 import 'package:soju_fe/presentation/screens/analytics/widgets/analytics_filter_chips.dart';
 
 void main() {
@@ -191,52 +190,12 @@ void main() {
     expect(find.text('Semua (12)'), findsOneWidget);
   });
 
-  testWidgets('ekspor meneruskan transaksi terfilter ke callback', (
-    WidgetTester tester,
-  ) async {
-    AnalyticsExportRequest? captured;
-    await pumpScreen(
-      tester,
-      onExport: (AnalyticsExportRequest request) async {
-        captured = request;
-      },
-    );
-
-    await tester.tap(find.byTooltip('Unduh Spreadsheet'));
-    await tester.pumpAndSettle();
-
-    expect(captured, isNotNull);
-    expect(captured!.transactions.length, 12);
-    expect(captured!.summary.income, 15000000);
-    expect(captured!.range, monthRangeOf(DateTime(2026, 10)));
-    expect(captured!.fileName, contains('2026-10-01'));
-    expect(find.text('Ekspor Excel siap diunduh.'), findsOneWidget);
-  });
-
-  testWidgets('ekspor memberi tahu saat belum tersambung ke API', (
+  testWidgets('tombol ekspor Excel tidak ditampilkan di versi mobile', (
     WidgetTester tester,
   ) async {
     await pumpScreen(tester);
 
-    await tester.tap(find.byTooltip('Unduh Spreadsheet'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Ekspor Excel belum tersambung ke API.'), findsOneWidget);
-  });
-
-  testWidgets('kegagalan ekspor ditampilkan sebagai pesan galat', (
-    WidgetTester tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      onExport: (AnalyticsExportRequest request) async {
-        throw StateError('offline');
-      },
-    );
-
-    await tester.tap(find.byTooltip('Unduh Spreadsheet'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Gagal mengekspor Excel'), findsOneWidget);
+    expect(find.byKey(const Key('analytics_top_export')), findsNothing);
+    expect(find.byTooltip('Unduh Spreadsheet'), findsNothing);
   });
 }

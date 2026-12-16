@@ -354,7 +354,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('analytics_top_export')), findsOneWidget);
+    expect(find.byKey(const Key('analytics_top_export')), findsNothing);
     expect(router.state.uri.path, AppRoutes.analytics);
   });
 

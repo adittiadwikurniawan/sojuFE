@@ -27,13 +27,13 @@ int _asInt(Object? value, [int fallback = 0]) {
 String _friendlyModuleLabel(String modul) {
   return switch (modul.toUpperCase()) {
     'PRODUK' => 'Menu & Produk',
-    'STOK' => 'Stok Barang',
+    'STOK' || 'STOK_BARANG' => 'Stok Barang',
     'TRANSAKSI' => 'Transaksi Kas',
-    'PESANAN' => 'Pesanan Pelanggan',
-    'PROMO' || 'VOUCHER' => 'Promo & Voucher',
-    'CMS' => 'Konten CMS',
+    'PESANAN' || 'PESANAN_PELANGGAN' => 'Pesanan Pelanggan',
+    'PROMO' || 'VOUCHER' || 'ATURAN_HARGA' => 'Promo & Voucher',
+    'CMS' || 'CMS_CONTENT' => 'Konten CMS',
     'PENGGUNA' || 'AUTH' => 'Pengguna & Akun',
-    'PELANGGAN' || 'CRM' => 'Pelanggan & CRM',
+    'PELANGGAN' || 'CRM' || 'KAMPANYE_CRM' => 'Pelanggan & CRM',
     _ => modul.isEmpty ? 'Sistem' : modul,
   };
 }
@@ -203,14 +203,26 @@ class DashboardRepositoryImpl implements DashboardRepository {
             await _dataSource.fetchRecentActivities(limit: 8);
         for (final Map<String, Object?> entry in rawAudits) {
           final String aksi =
-              (entry['aksi'] ?? 'AUDIT').toString().trim().toUpperCase();
+              (entry['aksi'] ?? entry['action'] ?? 'AUDIT')
+                  .toString()
+                  .trim()
+                  .toUpperCase();
           final String modul =
-              (entry['modul'] ?? 'SISTEM').toString().trim().toUpperCase();
+              (entry['tabelTarget'] ?? entry['sheet'] ?? entry['modul'] ?? 'SISTEM')
+                  .toString()
+                  .trim()
+                  .toUpperCase();
+          final String labelRecord =
+              (entry['labelRecord'] ?? entry['recordLabel'] ?? '')
+                  .toString()
+                  .trim();
           final String detail = (entry['detail'] ?? '').toString().trim();
-          final DateTime? waktu = entry['waktu'] != null
-              ? DateTime.tryParse(entry['waktu'].toString())?.toLocal()
+          final Object? rawWaktu =
+              entry['dibuatPada'] ?? entry['createdAt'] ?? entry['waktu'];
+          final DateTime? waktu = rawWaktu != null
+              ? DateTime.tryParse(rawWaktu.toString())?.toLocal()
               : null;
-          final Object? pengguna = entry['pengguna'];
+          final Object? pengguna = entry['pengguna'] ?? entry['user'];
           final String? actorName = pengguna is Map
               ? pengguna['nama']?.toString().trim()
               : null;
@@ -230,7 +242,13 @@ class DashboardRepositoryImpl implements DashboardRepository {
           final String moduleLabel = _friendlyModuleLabel(modul);
           final String title = detail.isNotEmpty
               ? detail
-              : '$badge $moduleLabel';
+              : (labelRecord.isNotEmpty
+                  ? '$badge $moduleLabel • $labelRecord'
+                  : '$badge $moduleLabel');
+          final String fullDesc = [
+            if (labelRecord.isNotEmpty && labelRecord != detail) labelRecord,
+            if (detail.isNotEmpty) detail,
+          ].join(' — ');
           final String timeLabel = waktu != null
               ? '${waktu.day.toString().padLeft(2, '0')}/${waktu.month.toString().padLeft(2, '0')} ${waktu.hour.toString().padLeft(2, '0')}.${waktu.minute.toString().padLeft(2, '0')} WIB'
               : 'Baru saja';
@@ -247,29 +265,26 @@ class DashboardRepositoryImpl implements DashboardRepository {
               actorName: actorName,
               actorRole: actorRole,
               module: modul,
-              description: detail.isNotEmpty ? detail : title,
+              description: fullDesc.isNotEmpty ? fullDesc : title,
               timestamp: waktu,
             ),
           );
         }
       } catch (_) {
-        // Tetap tampilkan mutasi kas bila log audit belum tersedia.
+        // Abaikan jika log audit belum tersedia.
       }
 
-      final List<DashboardActivityData> merged = <DashboardActivityData>[
-        ...cashflowActivities.reversed,
-        ...auditActivities,
-      ]..sort((DashboardActivityData a, DashboardActivityData b) {
-          final DateTime? ta = a.timestamp;
-          final DateTime? tb = b.timestamp;
-          if (ta == null && tb == null) return 0;
-          if (ta == null) return 1;
-          if (tb == null) return -1;
-          return tb.compareTo(ta);
-        });
+      auditActivities.sort((DashboardActivityData a, DashboardActivityData b) {
+        final DateTime? ta = a.timestamp;
+        final DateTime? tb = b.timestamp;
+        if (ta == null && tb == null) return 0;
+        if (ta == null) return 1;
+        if (tb == null) return -1;
+        return tb.compareTo(ta);
+      });
 
       final List<DashboardActivityData> activities =
-          merged.take(6).toList(growable: false);
+          auditActivities.take(6).toList(growable: false);
 
       return Result.success(
         DashboardSummaryEntity(
