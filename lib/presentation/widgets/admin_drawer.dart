@@ -94,6 +94,7 @@ class AdminDrawer extends StatelessWidget {
     required this.onSelectItem,
     this.userName = 'Pengelola SOJU',
     this.userEmail = 'admin@sojucorp.com',
+    this.avatarUrl,
     this.selectedItem,
     this.onLogout,
   });
@@ -101,6 +102,7 @@ class AdminDrawer extends StatelessWidget {
   final UserRole role;
   final String userName;
   final String userEmail;
+  final String? avatarUrl;
   final AdminDrawerItem? selectedItem;
   final ValueChanged<AdminDrawerItem> onSelectItem;
   final VoidCallback? onLogout;
@@ -126,6 +128,7 @@ class AdminDrawer extends StatelessWidget {
           _DrawerHeader(
             userName: userName,
             userEmail: userEmail,
+            avatarUrl: avatarUrl,
             role: role,
             onProfileTap: () => onSelectItem(AdminDrawerItem.profile),
           ),
@@ -231,11 +234,13 @@ class _DrawerHeader extends StatelessWidget {
     required this.userName,
     required this.userEmail,
     required this.role,
+    this.avatarUrl,
     this.onProfileTap,
   });
 
   final String userName;
   final String userEmail;
+  final String? avatarUrl;
   final UserRole role;
   final VoidCallback? onProfileTap;
 
@@ -291,15 +296,33 @@ class _DrawerHeader extends StatelessWidget {
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      _initials(userName),
-                      style: const TextStyle(
-                        fontFamily: AppTypography.family,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
+                    child: (avatarUrl != null && avatarUrl!.trim().isNotEmpty)
+                        ? ClipOval(
+                            child: Image.network(
+                              avatarUrl!.trim(),
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Text(
+                                _initials(userName),
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Text(
+                            _initials(userName),
+                            style: const TextStyle(
+                              fontFamily: AppTypography.family,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

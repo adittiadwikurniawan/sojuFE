@@ -15,6 +15,7 @@ class AuthUserModel {
     required this.role,
     this.phone,
     this.address,
+    this.avatarUrl,
     this.isActive = true,
     this.emailVerifiedAt,
     this.promotionAllowed = false,
@@ -26,6 +27,7 @@ class AuthUserModel {
   final UserRole role;
   final String? phone;
   final String? address;
+  final String? avatarUrl;
   final bool isActive;
   final DateTime? emailVerifiedAt;
   final bool promotionAllowed;
@@ -52,6 +54,9 @@ class AuthUserModel {
     final String? rawRole = _asString(json['peran'] ?? json['role']);
     final String? phone = _asString(json['noTelepon'] ?? json['no_telepon']);
     final String? address = _asString(json['alamat']);
+    final String? avatarUrl = _asString(
+      json['fotoProfilUrl'] ?? json['foto_profil_url'] ?? json['foto_profil'],
+    );
     final bool hasCustomerFields = json.containsKey('noTelepon') ||
         json.containsKey('no_telepon') ||
         json.containsKey('alamat') ||
@@ -88,6 +93,7 @@ class AuthUserModel {
       role: resolvedRole,
       phone: phone,
       address: address,
+      avatarUrl: avatarUrl,
       isActive: isActive,
       emailVerifiedAt: emailVerifiedAt,
       promotionAllowed: promotionAllowed,
@@ -102,6 +108,7 @@ class AuthUserModel {
       role: role,
       phone: phone,
       address: address,
+      avatarUrl: avatarUrl,
       isActive: isActive,
       emailVerifiedAt: emailVerifiedAt,
       promotionAllowed: promotionAllowed,

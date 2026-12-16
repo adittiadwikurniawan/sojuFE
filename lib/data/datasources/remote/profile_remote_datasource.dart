@@ -75,6 +75,7 @@ class ProfileRemoteDataSource implements ProfileDataSource {
         body: <String, Object?>{
           'nama': draft.name,
           'email': draft.email,
+          'noTelepon': draft.phone,
         },
       ),
     );
@@ -90,10 +91,27 @@ class ProfileRemoteDataSource implements ProfileDataSource {
   Future<Map<String, Object?>> updatePhotoRaw({
     required ProfilePhotoDraft draft,
   }) async {
-    throw const ServerFailure(
-      statusCode: 501,
-      message: 'Backend belum menyediakan sinkronisasi foto profil.',
-    );
+    final Map<String, Object?> body;
+    if (draft.remove) {
+      body = await _send(_apiClient.delete('/api/v1/auth/me/avatar'));
+    } else {
+      final String? imageData = draft.imageUrl?.trim();
+      if (imageData == null || imageData.isEmpty) {
+        throw const ValidationFailure('Pilih foto terlebih dahulu.');
+      }
+      body = await _send(
+        _apiClient.post(
+          '/api/v1/auth/me/avatar',
+          body: <String, Object?>{'gambar': imageData},
+        ),
+      );
+    }
+    final Object? data = body['data'];
+    if (data is! Map) throw const ParsingFailure();
+    return <String, Object?>{
+      ...body,
+      'data': _normalizeUserMap(data),
+    };
   }
 
   @override

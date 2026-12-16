@@ -404,10 +404,10 @@ class _ProfileAccountScreenState extends State<ProfileAccountScreen> {
                     label: 'No Telepon',
                     fieldKey: const Key('profile_phone_field'),
                     controller: _phoneController,
-                    hint: 'Belum tersedia dari backend',
+                    hint: 'Masukkan no telepon (opsional)',
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.done,
-                    enabled: false,
+                    enabled: true,
                   ),
                   SizedBox(height: 30 * scale),
                   ProfilePrimaryButton(

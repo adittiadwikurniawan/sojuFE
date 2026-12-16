@@ -11,6 +11,7 @@ class ProfileViewData {
     required this.email,
     required this.role,
     required this.avatarAsset,
+    this.avatarUrl,
     this.phone = '0812 3456 7890',
   });
 
@@ -18,6 +19,7 @@ class ProfileViewData {
   final String email;
   final String role;
   final String avatarAsset;
+  final String? avatarUrl;
   final String phone;
 
   /// Data contoh untuk menu Profil / Menu Akun.

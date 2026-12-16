@@ -132,19 +132,56 @@ void main() {
       expect(client.bodies.single, <String, Object?>{
         'nama': 'Admin Baru',
         'email': 'admin@example.test',
+        'noTelepon': '08123456789',
       });
     });
 
-    test('does not call endpoints absent from the existing backend', () async {
-      await expectLater(
-        source.updatePhotoRaw(draft: const ProfilePhotoDraft(remove: true)),
-        throwsA(isA<ServerFailure>()),
+    test('calls /api/v1/auth/me/avatar for upload and delete', () async {
+      client.responses['POST /api/v1/auth/me/avatar'] = ApiResponse(
+        statusCode: 200,
+        body: <String, Object?>{
+          'success': true,
+          'data': <String, Object?>{
+            'id': 1,
+            'nama': 'Admin',
+            'email': 'admin@example.test',
+            'peran': 'SUPER_ADMIN',
+            'fotoProfilUrl': 'https://cdn.example.test/avatar.png',
+          },
+        },
       );
+      client.responses['DELETE /api/v1/auth/me/avatar'] = ApiResponse(
+        statusCode: 200,
+        body: <String, Object?>{
+          'success': true,
+          'data': <String, Object?>{
+            'id': 1,
+            'nama': 'Admin',
+            'email': 'admin@example.test',
+            'peran': 'SUPER_ADMIN',
+            'fotoProfilUrl': null,
+          },
+        },
+      );
+
+      final Map<String, Object?> uploaded = await source.updatePhotoRaw(
+        draft: const ProfilePhotoDraft(
+          imageUrl: 'data:image/png;base64,AAAA',
+        ),
+      );
+      expect(client.paths.first, '/api/v1/auth/me/avatar');
+      expect(client.methods.first, 'POST');
+      expect((uploaded['data'] as Map)['foto_profil'],
+          'https://cdn.example.test/avatar.png');
+
+      await source.updatePhotoRaw(draft: const ProfilePhotoDraft(remove: true));
+      expect(client.paths.last, '/api/v1/auth/me/avatar');
+      expect(client.methods.last, 'DELETE');
+
       final Map<String, Object?> prefs =
           await source.fetchNotificationPreferencesRaw();
       expect(prefs['success'], isTrue);
       expect(prefs['data'], isA<Map<Object?, Object?>>());
-      expect(client.paths, isEmpty);
     });
   });
 

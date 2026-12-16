@@ -192,6 +192,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 searchHint: effectiveData.searchHint,
                 avatarAsset: effectiveData.avatarAsset,
                 userName: widget.profile.name,
+                avatarUrl: widget.profile.avatarUrl,
                 onMenuTap: widget.onMenuTap,
                 onAvatarTap: widget.onAvatarTap ??
                     () => showProfileMenu(

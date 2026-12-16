@@ -126,6 +126,25 @@ class AuthController extends ChangeNotifier {
     );
   }
 
+  /// Menyegarkan data user aktif secara senyap (misal setelah edit profil/foto).
+  Future<void> refreshSession() async {
+    final Result<AuthUser> result = await _restoreSession();
+    if (_disposed) {
+      return;
+    }
+    result.fold(
+      onFailure: (_) {},
+      onSuccess: (AuthUser user) {
+        _setState(
+          AuthState(
+            status: AuthStatus.authenticated,
+            user: user,
+          ),
+        );
+      },
+    );
+  }
+
   /// Login email/password sesuai [portal] (Admin atau Pelanggan).
   /// Mengembalikan `true` bila berhasil.
   Future<bool> login({

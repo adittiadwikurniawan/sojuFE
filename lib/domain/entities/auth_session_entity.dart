@@ -85,6 +85,7 @@ class AuthUser {
     this.role = UserRole.admin,
     this.phone,
     this.address,
+    this.avatarUrl,
     this.isActive = true,
     this.emailVerifiedAt,
     this.promotionAllowed = false,
@@ -96,6 +97,7 @@ class AuthUser {
   final UserRole role;
   final String? phone;
   final String? address;
+  final String? avatarUrl;
   final bool isActive;
   final DateTime? emailVerifiedAt;
   final bool promotionAllowed;
