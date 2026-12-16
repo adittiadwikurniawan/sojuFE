@@ -131,16 +131,31 @@ class NotificationsController extends ChangeNotifier {
 
   static final Set<int> _locallyReadAdminIds = <int>{};
   static final Set<int> _locallyReadCustomerIds = <int>{};
+  static DateTime? _markedAllAdminReadAt;
+  static DateTime? _markedAllCustomerReadAt;
 
   static void resetSharedState() {
     adminUnreadCount.value = 0;
     customerUnreadCount.value = 0;
     _locallyReadAdminIds.clear();
     _locallyReadCustomerIds.clear();
+    _markedAllAdminReadAt = null;
+    _markedAllCustomerReadAt = null;
   }
 
   Set<int> get _locallyReadIds =>
       isCustomer ? _locallyReadCustomerIds : _locallyReadAdminIds;
+
+  DateTime? get _markedAllReadAt =>
+      isCustomer ? _markedAllCustomerReadAt : _markedAllAdminReadAt;
+
+  set _markedAllReadAt(DateTime? value) {
+    if (isCustomer) {
+      _markedAllCustomerReadAt = value;
+    } else {
+      _markedAllAdminReadAt = value;
+    }
+  }
 
   void _syncSharedUnread() {
     final ValueNotifier<int> target =
@@ -200,6 +215,7 @@ class NotificationsController extends ChangeNotifier {
           : (data is List ? data : const <Object?>[]);
 
       final DateTime localNow = DateTime.now();
+      final DateTime? markedAllAt = _markedAllReadAt;
       final List<AppInboxNotification> parsed = rawList
           .map(AppInboxNotification.tryFromJson)
           .whereType<AppInboxNotification>()
@@ -208,8 +224,9 @@ class NotificationsController extends ChangeNotifier {
               _locallyReadIds.remove(n.id);
               return n;
             }
-            if (_locallyReadIds.contains(n.id)) {
-              return n.copyWith(dibacaPada: localNow);
+            if (_locallyReadIds.contains(n.id) ||
+                (markedAllAt != null && !n.dibuatPada.isAfter(markedAllAt))) {
+              return n.copyWith(dibacaPada: markedAllAt ?? localNow);
             }
             return n;
           })
@@ -272,17 +289,25 @@ class NotificationsController extends ChangeNotifier {
 
     final NotificationRemoteDataSource? ds = _dataSource;
     if (ds != null) {
-      try {
-        await ds.markRead(isCustomer: isCustomer, id: id);
-      } catch (_) {
-        // Optimistik: biarkan status lokal tetap terbaca.
+      for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+          await ds.markRead(isCustomer: isCustomer, id: id);
+          break;
+        } catch (_) {
+          if (attempt == 0) {
+            await Future<void>.delayed(const Duration(milliseconds: 400));
+          }
+        }
       }
     }
   }
 
   Future<void> markAllRead() async {
-    if (unreadCount == 0) return;
+    final ValueNotifier<int> sharedTarget =
+        isCustomer ? customerUnreadCount : adminUnreadCount;
+    if (unreadCount == 0 && sharedTarget.value == 0) return;
     final DateTime now = DateTime.now();
+    _markedAllReadAt = now;
     for (final AppInboxNotification n in _items) {
       if (n.isUnread) _locallyReadIds.add(n.id);
     }
@@ -297,10 +322,15 @@ class NotificationsController extends ChangeNotifier {
 
     final NotificationRemoteDataSource? ds = _dataSource;
     if (ds != null) {
-      try {
-        await ds.markAllRead(isCustomer: isCustomer);
-      } catch (_) {
-        // Optimistik: biarkan status lokal tetap terbaca.
+      for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+          await ds.markAllRead(isCustomer: isCustomer);
+          break;
+        } catch (_) {
+          if (attempt == 0) {
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+          }
+        }
       }
     }
   }

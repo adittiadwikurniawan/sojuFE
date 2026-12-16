@@ -32,13 +32,19 @@ class NotificationRemoteDataSource {
     required int id,
   }) {
     return _map(
-      _apiClient.patch('${_basePath(isCustomer: isCustomer)}/$id/read'),
+      _apiClient.patch(
+        '${_basePath(isCustomer: isCustomer)}/$id/read',
+        body: const <String, Object?>{},
+      ),
     );
   }
 
   Future<Map<String, Object?>> markAllRead({required bool isCustomer}) {
     return _map(
-      _apiClient.patch('${_basePath(isCustomer: isCustomer)}/read-all'),
+      _apiClient.patch(
+        '${_basePath(isCustomer: isCustomer)}/read-all',
+        body: const <String, Object?>{},
+      ),
     );
   }
 

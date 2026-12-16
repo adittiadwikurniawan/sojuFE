@@ -9,6 +9,7 @@ import 'package:soju_fe/presentation/screens/notifications/notifications_screen.
 class _FakeNotifApiClient implements ApiClient {
   int markReadCalls = 0;
   int markAllCalls = 0;
+  Object? lastPatchBody;
 
   @override
   Future<ApiResponse> get(
@@ -45,6 +46,7 @@ class _FakeNotifApiClient implements ApiClient {
     Map<String, String>? queryParameters,
     bool authenticated = true,
   }) async {
+    lastPatchBody = body;
     if (path.endsWith('/read-all')) {
       markAllCalls += 1;
     } else if (path.endsWith('/read')) {
@@ -121,5 +123,34 @@ void main() {
     expect(apiClient.markReadCalls, 1);
     expect(navigatedUrl, '/dashboard/orders?kode=PSN-10');
     expect(controller.unreadCount, 0);
+  });
+
+  testWidgets('markAllRead sends empty JSON body and stays 0 across stale polls', (
+    WidgetTester tester,
+  ) async {
+    NotificationsController.resetSharedState();
+    addTearDown(NotificationsController.resetSharedState);
+
+    final _FakeNotifApiClient apiClient = _FakeNotifApiClient();
+    final NotificationsController controller = NotificationsController(
+      dataSource: NotificationRemoteDataSource(apiClient),
+      isCustomer: false,
+      enableOsPushAlerts: false,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(controller.unreadCount, 1);
+
+    await controller.markAllRead();
+    expect(apiClient.markAllCalls, 1);
+    expect(apiClient.lastPatchBody, isA<Map<String, Object?>>());
+    expect(controller.unreadCount, 0);
+    expect(NotificationsController.adminUnreadCount.value, 0);
+
+    // Simulasi polling 6 detik menerima payload lama dari server sebelum update DB selesai
+    await controller.load();
+    expect(controller.unreadCount, 0);
+    expect(NotificationsController.adminUnreadCount.value, 0);
   });
 }
