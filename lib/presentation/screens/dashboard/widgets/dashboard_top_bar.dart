@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -145,9 +143,9 @@ class DashboardTopBar extends StatelessWidget {
       ),
       padding: EdgeInsets.fromLTRB(
         17 * scale,
-        math.max(0, 34 * scale - topInset),
+        14 * scale,
         16 * scale,
-        29 * scale,
+        22 * scale,
       ),
       child: Row(
         children: <Widget>[

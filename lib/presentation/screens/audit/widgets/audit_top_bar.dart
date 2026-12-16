@@ -3,8 +3,6 @@
 // Bilah atas layar Audit & Stok (konsisten dengan gaya frame Figma
 // `546:2937` Analytics: permukaan putih, sudut bawah membulat).
 
-import 'dart:math' as math;
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -44,7 +42,7 @@ class AuditTopBar extends StatelessWidget {
       ),
       padding: EdgeInsets.fromLTRB(
         16 * scale,
-        math.max(0, 20 * scale - topInset),
+        14 * scale,
         16 * scale,
         18 * scale,
       ),

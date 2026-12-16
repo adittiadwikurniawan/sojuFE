@@ -79,7 +79,7 @@ class RoleBadgePill extends StatelessWidget {
   }
 }
 
-/// Emblem logo SOJU / Buku Dapur yang ringkas untuk app bar.
+/// Emblem logo resmi SOJU FnB untuk header autentikasi & app bar.
 class SojuLogoEmblem extends StatelessWidget {
   const SojuLogoEmblem({
     super.key,
@@ -94,24 +94,37 @@ class SojuLogoEmblem extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[SojuColors.brandNavy, SojuColors.brandBlue],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: Colors.white,
+        shape: BoxShape.circle,
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: SojuColors.brandNavy.withOpacity(0.18),
+            color: SojuColors.brandNavy.withOpacity(0.14),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Icon(
-        Icons.restaurant_menu_rounded,
-        color: Colors.white,
-        size: size * 0.54,
+      child: ClipOval(
+        child: Image.asset(
+          'assets/images/soju_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[SojuColors.brandNavy, SojuColors.brandBlue],
+              ),
+            ),
+            child: Icon(
+              Icons.restaurant_menu_rounded,
+              color: Colors.white,
+              size: size * 0.54,
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -1,9 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../providers/notifications/notifications_controller.dart';
 
 /// Bilah atas layar Chatbot Soju (frame `546:3687`, node `546:3691`).
 ///
@@ -57,59 +57,93 @@ class ChatbotTopBar extends StatelessWidget {
         ],
       ),
       padding: EdgeInsets.fromLTRB(
+        14 * scale,
+        topInset + 14 * scale,
+        14 * scale,
         16 * scale,
-        math.max(0, 24 * scale - topInset),
-        16 * scale,
-        18 * scale,
       ),
       child: SizedBox(
-        height: 48 * scale,
-        child: Stack(
-          alignment: Alignment.center,
+        height: 46 * scale,
+        child: Row(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                _CircleButton(
-                  scale: scale,
-                  icon: CupertinoIcons.back,
-                  label: 'Kembali',
-                  onTap: onBack,
-                ),
-                const Spacer(),
-                if (showReindexButton && onKnowledgeTap != null) ...<Widget>[
-                  _CircleButton(
-                    key: const Key('ai_knowledge_button'),
-                    scale: scale,
-                    icon: CupertinoIcons.book,
-                    label: 'Pengetahuan & Persona AI',
-                    onTap: onKnowledgeTap,
+            _CircleButton(
+              scale: scale,
+              icon: CupertinoIcons.back,
+              label: 'Kembali',
+              onTap: onBack,
+            ),
+            SizedBox(width: 10 * scale),
+            Expanded(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 32 * scale,
+                    height: 32 * scale,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: SojuColors.cardBorder,
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/soju_logo.png',
+                        width: 32 * scale,
+                        height: 32 * scale,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                   SizedBox(width: 8 * scale),
-                ],
-                if (showReindexButton) ...<Widget>[
-                  _ReindexButton(
-                    key: const Key('ai_reindex_button'),
-                    scale: scale,
-                    isReindexing: isReindexing,
-                    onTap: isReindexing ? null : onReindexTap,
+                  Flexible(
+                    child: Text(
+                      'SOJU AI',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppTypography.family,
+                        fontSize: 16.5 * scale,
+                        fontWeight: FontWeight.w800,
+                        color: SojuColors.brandNavy,
+                      ),
+                    ),
                   ),
-                  SizedBox(width: 8 * scale),
                 ],
-                _CircleButton(
+              ),
+            ),
+            SizedBox(width: 8 * scale),
+            if (showReindexButton && onKnowledgeTap != null) ...<Widget>[
+              _CircleButton(
+                key: const Key('ai_knowledge_button'),
+                scale: scale,
+                icon: CupertinoIcons.book,
+                label: 'Pengetahuan & Persona AI',
+                onTap: onKnowledgeTap,
+              ),
+              SizedBox(width: 6 * scale),
+            ],
+            if (showReindexButton) ...<Widget>[
+              _ReindexButton(
+                key: const Key('ai_reindex_button'),
+                scale: scale,
+                isReindexing: isReindexing,
+                onTap: isReindexing ? null : onReindexTap,
+              ),
+              SizedBox(width: 6 * scale),
+            ],
+            ValueListenableBuilder<int>(
+              valueListenable: NotificationsController.adminUnreadCount,
+              builder: (BuildContext context, int unread, Widget? _) {
+                return _CircleButton(
                   scale: scale,
                   icon: CupertinoIcons.bell,
                   label: 'Notifikasi',
-                  showDot: true,
+                  showDot: unread > 0,
                   onTap: onNotificationTap,
-                ),
-              ],
-            ),
-            IgnorePointer(
-              child: Image.asset(
-                'assets/images/logo_bukukita.png',
-                height: 34 * scale,
-                fit: BoxFit.contain,
-              ),
+                );
+              },
             ),
           ],
         ),
@@ -140,8 +174,8 @@ class _ReindexButton extends StatelessWidget {
         child: GestureDetector(
           onTap: onTap,
           child: Container(
-            width: 44 * scale,
-            height: 44 * scale,
+            width: 40 * scale,
+            height: 40 * scale,
             decoration: const BoxDecoration(
               color: SojuColors.infoSoft,
               shape: BoxShape.circle,
@@ -193,8 +227,8 @@ class _CircleButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 48 * scale,
-          height: 48 * scale,
+          width: 40 * scale,
+          height: 40 * scale,
           decoration: const BoxDecoration(
             color: SojuColors.surfaceMuted,
             shape: BoxShape.circle,
@@ -202,11 +236,11 @@ class _CircleButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: <Widget>[
-              Icon(icon, size: 22 * scale, color: Colors.black),
+              Icon(icon, size: 20 * scale, color: Colors.black),
               if (showDot)
                 Positioned(
-                  top: 10 * scale,
-                  right: 12 * scale,
+                  top: 9 * scale,
+                  right: 10 * scale,
                   child: Container(
                     width: 6 * scale,
                     height: 6 * scale,

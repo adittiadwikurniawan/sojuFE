@@ -773,7 +773,7 @@ class _AdminOrdersTopBar extends StatelessWidget {
       ),
       padding: EdgeInsets.fromLTRB(
         16 * scale,
-        math.max(0, 24 * scale - topInset),
+        14 * scale,
         16 * scale,
         18 * scale,
       ),

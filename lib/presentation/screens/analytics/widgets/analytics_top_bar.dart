@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
 import '../../../../core/themes/soju_colors.dart';
+import '../../../providers/notifications/notifications_controller.dart';
 
 /// Bilah atas layar Analytics (frame `546:2937`, node `546:2973`).
 class AnalyticsTopBar extends StatelessWidget {
@@ -49,9 +48,9 @@ class AnalyticsTopBar extends StatelessWidget {
       ),
       padding: EdgeInsets.fromLTRB(
         16 * scale,
-        math.max(0, 24 * scale - topInset),
+        topInset + 14 * scale,
         16 * scale,
-        18 * scale,
+        16 * scale,
       ),
       child: SizedBox(
         height: 52 * scale,
@@ -67,11 +66,16 @@ class AnalyticsTopBar extends StatelessWidget {
                   onTap: onBack,
                 ),
                 const Spacer(),
-                _CircleButton(
-                  scale: scale,
-                  icon: Icons.notifications_none,
-                  showDot: true,
-                  onTap: onNotificationTap,
+                ValueListenableBuilder<int>(
+                  valueListenable: NotificationsController.adminUnreadCount,
+                  builder: (BuildContext context, int unread, Widget? _) {
+                    return _CircleButton(
+                      scale: scale,
+                      icon: Icons.notifications_none,
+                      showDot: unread > 0,
+                      onTap: onNotificationTap,
+                    );
+                  },
                 ),
                 SizedBox(width: 8 * scale),
                 Tooltip(

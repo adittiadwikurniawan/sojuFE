@@ -327,7 +327,10 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                   child: Stack(
                     children: <Widget>[
                       ListenableBuilder(
-                        listenable: _catalog,
+                        listenable: Listenable.merge(<Listenable>[
+                          _catalog,
+                          widget.cartController,
+                        ]),
                         builder: (BuildContext context, _) => _buildBody(),
                       ),
                       Positioned(
@@ -823,7 +826,9 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                     16,
                     0,
                     16,
-                    hasMoreMenus ? 16 : 100,
+                    hasMoreMenus
+                        ? 16
+                        : (widget.cartController.isEmpty ? 104 : 172),
                   ),
                   sliver: SliverGrid(
                     gridDelegate:
@@ -849,7 +854,12 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
                 if (hasMoreMenus)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        widget.cartController.isEmpty ? 104 : 172,
+                      ),
                       child: OutlinedButton(
                         key: const Key('catalog_load_more_btn'),
                         onPressed: () =>

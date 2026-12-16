@@ -155,17 +155,32 @@ class _EmailVerificationPendingScreenState
         const SizedBox(height: 24),
         Center(
           child: Container(
-            width: 72,
-            height: 72,
+            width: 80,
+            height: 80,
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFBFDBFE), width: 2),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x1A1E3A8A),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
-            child: const Icon(
-              CupertinoIcons.checkmark_seal_fill,
-              size: 36,
-              color: _primaryBlue,
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/soju_logo.png',
+                width: 80,
+                height: 80,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Icon(
+                  CupertinoIcons.checkmark_seal_fill,
+                  size: 36,
+                  color: _primaryBlue,
+                ),
+              ),
             ),
           ),
         ),

@@ -55,7 +55,7 @@ class ResetPasswordScreen extends StatefulWidget {
 }
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
-  static const String _logoAsset = 'assets/images/logo_bukukita.png';
+  static const String _logoAsset = 'assets/images/soju_logo.png';
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _tokenController =

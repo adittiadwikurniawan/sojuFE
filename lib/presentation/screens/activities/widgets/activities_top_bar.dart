@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/themes/app_typography.dart';
@@ -36,7 +34,7 @@ class ActivitiesTopBar extends StatelessWidget {
       ),
       padding: EdgeInsets.fromLTRB(
         16 * scale,
-        math.max(0, 20 * scale - topInset),
+        14 * scale,
         16 * scale,
         18 * scale,
       ),

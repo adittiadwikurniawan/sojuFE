@@ -70,15 +70,16 @@ class BukuDapurBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final double width = MediaQuery.sizeOf(context).width;
     final double scale = (width > 480 ? 480 : width) / _designWidth;
+    final double bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-    // SafeArea ada di dalam komponen agar setiap pemakai otomatis menghormati
-    // gesture bar / home indicator perangkat.
-    return SafeArea(
-      top: false,
-      maintainBottomViewPadding: true,
+    // Latar putih & lekukan ClipPath membentang sampai bawah layar agar
+    // menyatu mulus dengan gesture bar / 3-tombol navigasi Android, sambil
+    // memberi ruang aman (bottomInset) di bawah ikon tab.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
       child: SizedBox(
         key: const Key('bottom_nav_content'),
-        height: kBottomNavBarHeight * scale,
+        height: kBottomNavBarHeight * scale + bottomInset,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
@@ -109,14 +110,17 @@ class BukuDapurBottomNavBar extends StatelessWidget {
               children: <Widget>[
                 SizedBox(height: _topSpacing * scale),
                 Expanded(
-                  child: Row(
-                    children: <Widget>[
-                      _slot(BottomNavTab.home, scale),
-                      _slot(BottomNavTab.analytics, scale),
-                      const Expanded(child: SizedBox()),
-                      _slot(BottomNavTab.aiAssistant, scale),
-                      _slot(BottomNavTab.audit, scale),
-                    ],
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: bottomInset),
+                    child: Row(
+                      children: <Widget>[
+                        _slot(BottomNavTab.home, scale),
+                        _slot(BottomNavTab.analytics, scale),
+                        const Expanded(child: SizedBox()),
+                        _slot(BottomNavTab.aiAssistant, scale),
+                        _slot(BottomNavTab.audit, scale),
+                      ],
+                    ),
                   ),
                 ),
               ],

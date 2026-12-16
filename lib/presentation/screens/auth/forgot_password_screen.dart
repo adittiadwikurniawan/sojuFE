@@ -55,7 +55,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  static const String _logoAsset = 'assets/images/logo_bukukita.png';
+  static const String _logoAsset = 'assets/images/soju_logo.png';
   static const String _illustrationAsset =
       'assets/images/forgot_password_illustration.png';
   static const String _emailSentAsset =

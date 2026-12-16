@@ -62,8 +62,8 @@ class AuthHeader extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Container(
-            width: 72 * scale,
-            height: 72 * scale,
+            width: 78 * scale,
+            height: 78 * scale,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: SojuColors.surface,
@@ -80,7 +80,7 @@ class AuthHeader extends StatelessWidget {
               ],
             ),
             alignment: Alignment.center,
-            child: SojuLogoEmblem(size: 52 * scale),
+            child: SojuLogoEmblem(size: 70 * scale),
           ),
           SizedBox(height: 12 * scale),
           Text(
