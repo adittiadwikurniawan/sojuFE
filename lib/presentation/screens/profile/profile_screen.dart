@@ -114,7 +114,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final String name = profile?.name ??
         (state.isLoading ? 'Memuat profil...' : 'Profil tidak tersedia');
     final String email = profile?.email ?? '';
-    final String? asset = profile?.avatarAsset;
     final String initials = profile?.initials ?? _initialsOf(name);
 
     return Column(
@@ -140,8 +139,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           size: 105 * scale,
                           scale: scale,
                           initials: initials,
-                          assetPath: asset,
-                          imageUrl: profile?.avatarUrl,
                         ),
                         SizedBox(height: 14 * scale),
                         Padding(

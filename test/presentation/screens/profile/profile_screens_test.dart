@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Akun Saya'), findsOneWidget);
     expect(find.text('Nama'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
-    expect(find.text('No Telepon'), findsOneWidget);
+    expect(find.text('No Telepon'), findsNothing);
 
     await tester.enterText(
       find.byKey(const Key('profile_email_field')),
@@ -129,7 +129,7 @@ void main() {
     expect(find.text('Profil berhasil disimpan.'), findsOneWidget);
   });
 
-  testWidgets('Akun Saya tidak mengizinkan ubah foto tanpa endpoint backend', (
+  testWidgets('Akun Saya tampil bersih tanpa No Telepon & tanpa ubah foto di mobile', (
     WidgetTester tester,
   ) async {
     final ProfileMockDataSource dataSource = ProfileMockDataSource();
@@ -141,8 +141,9 @@ void main() {
       ),
     );
 
+    expect(find.byKey(const Key('profile_phone_field')), findsNothing);
     expect(
-        find.text('Foto profil belum tersedia dari backend.'), findsOneWidget);
+        find.text('Foto profil belum tersedia dari backend.'), findsNothing);
     expect(find.byKey(const Key('profile_photo_sheet')), findsNothing);
     expect(find.byKey(const Key('profile_avatar_edit')), findsOneWidget);
   });

@@ -672,7 +672,7 @@ void main() {
     expect(find.byType(ProfileAccountScreen), findsOneWidget);
     expect(find.text('Nama'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
-    expect(find.text('No Telepon'), findsOneWidget);
+    expect(find.text('No Telepon'), findsNothing);
     expect(router.state.uri.path, AppRoutes.profileAccount);
 
     tester.widget<ProfileTopBar>(find.byType(ProfileTopBar)).onBack!();

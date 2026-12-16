@@ -1,15 +1,10 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/themes/soju_colors.dart';
 import '../../data/data_providers.dart';
 import '../../domain/entities/auth_session_entity.dart';
 import '../../domain/entities/customer_order_entity.dart';
-import '../../domain/entities/profile_entity.dart';
 import '../../presentation/providers/auth/auth_controller.dart';
 import '../../presentation/providers/free_tables/free_table_category_controller.dart';
 import '../../presentation/providers/profile/change_password_controller.dart';
@@ -864,7 +859,6 @@ abstract final class AppRouter {
 
             return ProfileAccountScreen(
               onBack: back,
-              onPickPhoto: _pickProfilePhotoDraft,
               controllerFactory: () => ProfileController(
                 getProfile: DataProviders.getProfile(),
                 updateProfile: DataProviders.updateProfile(),
@@ -1099,33 +1093,6 @@ abstract final class AppRouter {
       onAddTap: () => _showCategoryCreatePopup(context),
       onSeeAllActivities: () => context.push(AppRoutes.activities),
     );
-  }
-
-  static Future<ProfilePhotoDraft?> _pickProfilePhotoDraft() async {
-    try {
-      final ImagePicker picker = ImagePicker();
-      final XFile? picked = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 800,
-        maxHeight: 800,
-        imageQuality: 80,
-      );
-      if (picked == null) {
-        return null;
-      }
-      final Uint8List bytes = await picked.readAsBytes();
-      final String lower = picked.name.toLowerCase();
-      final String mime = lower.endsWith('.png')
-          ? 'image/png'
-          : lower.endsWith('.webp')
-              ? 'image/webp'
-              : 'image/jpeg';
-      return ProfilePhotoDraft(
-        imageUrl: 'data:$mime;base64,${base64Encode(bytes)}',
-      );
-    } catch (_) {
-      return null;
-    }
   }
 
   static void _popOrDashboard(BuildContext context) {
