@@ -160,37 +160,6 @@ class AdminDrawer extends StatelessWidget {
                       onTap: () => onSelectItem(item),
                     ),
                 ],
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(
-                        CupertinoIcons.desktopcomputer,
-                        size: 15,
-                        color: Color(0xFF475569),
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Pusat Promo, Broadcast WA & Ekspor Laporan lengkap tersedia di Web Dashboard.',
-                          style: TextStyle(
-                            fontFamily: AppTypography.family,
-                            fontSize: 11.5,
-                            height: 1.4,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soju_fe/core/errors/app_failure.dart';
 import 'package:soju_fe/core/services/api_client/api_client.dart';
 import 'package:soju_fe/core/services/api_client/api_response.dart';
 import 'package:soju_fe/data/datasources/remote/help_remote_datasource.dart';
@@ -137,7 +136,7 @@ void main() {
     });
 
     test('calls /api/v1/auth/me/avatar for upload and delete', () async {
-      client.responses['POST /api/v1/auth/me/avatar'] = ApiResponse(
+      client.responses['POST /api/v1/auth/me/avatar'] = const ApiResponse(
         statusCode: 200,
         body: <String, Object?>{
           'success': true,
@@ -150,7 +149,7 @@ void main() {
           },
         },
       );
-      client.responses['DELETE /api/v1/auth/me/avatar'] = ApiResponse(
+      client.responses['DELETE /api/v1/auth/me/avatar'] = const ApiResponse(
         statusCode: 200,
         body: <String, Object?>{
           'success': true,

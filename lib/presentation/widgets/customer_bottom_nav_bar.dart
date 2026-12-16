@@ -135,18 +135,6 @@ class _CustomerBottomNavItem extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: <Widget>[
-            if (active)
-              Positioned(
-                top: 0,
-                child: Container(
-                  width: 34 * scale,
-                  height: 3 * scale,
-                  decoration: BoxDecoration(
-                    color: SojuColors.brandNavy,
-                    borderRadius: BorderRadius.circular(18 * scale),
-                  ),
-                ),
-              ),
             Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,

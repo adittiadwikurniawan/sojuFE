@@ -1561,16 +1561,48 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                                     bg: SojuColors.blueSoft,
                                     fg: SojuColors.brandNavy,
                                   ),
-                                  _BadgeChip(
-                                    label: c.promoOptIn
-                                        ? 'Izin Promo'
-                                        : 'Tanpa Promo',
-                                    bg: c.promoOptIn
-                                        ? SojuColors.incomeSoft
-                                        : SojuColors.field,
-                                    fg: c.promoOptIn
-                                        ? SojuColors.positive
-                                        : SojuColors.inkMuted,
+                                  InkWell(
+                                    key: Key('crm_promo_toggle_${c.id}'),
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: () async {
+                                      final ScaffoldMessengerState messenger =
+                                          ScaffoldMessenger.of(context);
+                                      final String? err =
+                                          await DataProviders.updateCustomerCrm(
+                                        customerId: c.id,
+                                        catatanCrm: c.catatanCrm,
+                                        tags: c.tags,
+                                        promosiDiizinkan: !c.promoOptIn,
+                                      );
+                                      if (!mounted) return;
+                                      if (err != null) {
+                                        messenger.showSnackBar(
+                                          SnackBar(content: Text(err)),
+                                        );
+                                      } else {
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              !c.promoOptIn
+                                                  ? 'Izin promo diaktifkan untuk ${c.name}.'
+                                                  : 'Izin promo dimatikan untuk ${c.name}.',
+                                            ),
+                                          ),
+                                        );
+                                        await _controller.loadAll();
+                                      }
+                                    },
+                                    child: _BadgeChip(
+                                      label: c.promoOptIn
+                                          ? 'Izin Promo ✓'
+                                          : 'Tanpa Promo (Ketuk Aktifkan)',
+                                      bg: c.promoOptIn
+                                          ? SojuColors.incomeSoft
+                                          : SojuColors.field,
+                                      fg: c.promoOptIn
+                                          ? SojuColors.positive
+                                          : SojuColors.inkMuted,
+                                    ),
                                   ),
                                   ...c.tags.take(2).map(
                                         (String tag) => _BadgeChip(
@@ -1690,6 +1722,42 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                     color: SojuColors.inkMuted,
                   ),
                 ),
+                if (item.isDraft) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Builder(
+                    builder: (_) {
+                      final int est = state.customers.where((AdminCustomerItem c) {
+                        if (!c.isActive || !c.promoOptIn) return false;
+                        return switch (item.segment) {
+                          CrmCampaignSegment.semuaBerizin => true,
+                          CrmCampaignSegment.pelangganAktif => c.segmen == 'AKTIF',
+                          CrmCampaignSegment.perluFollowUp =>
+                            c.segmen == 'PERLU_FOLLOW_UP',
+                        };
+                      }).length;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Text(
+                          'Estimasi penerima: $est pelanggan aktif (izin promo)',
+                          style: const TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: SojuColors.brandNavy,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 if (!item.isDraft) ...<Widget>[
                   const SizedBox(height: 8),
                   Text(
@@ -1717,19 +1785,19 @@ class _AdminCrmScreenState extends State<AdminCrmScreen> {
                       ),
                     OutlinedButton.icon(
                       key: Key('campaign_wa_queue_${item.id}'),
-                      onPressed: isBusy
-                          ? null
-                          : () => _openWhatsappQueueSheet(item),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: SojuColors.whatsappGreen,
-                        side: const BorderSide(color: Color(0xFFA7F3D0)),
+                        onPressed: isBusy
+                            ? null
+                            : () => _openWhatsappQueueSheet(item),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SojuColors.whatsappGreen,
+                          side: const BorderSide(color: Color(0xFFA7F3D0)),
+                        ),
+                        icon: const Icon(
+                          CupertinoIcons.chat_bubble_text_fill,
+                          size: 14,
+                        ),
+                        label: const Text('Buka WA'),
                       ),
-                      icon: const Icon(
-                        CupertinoIcons.chat_bubble_text_fill,
-                        size: 14,
-                      ),
-                      label: const Text('Antrean WA'),
-                    ),
                     OutlinedButton.icon(
                       key: Key('campaign_test_send_${item.id}'),
                       onPressed: isBusy

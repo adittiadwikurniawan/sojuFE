@@ -149,10 +149,10 @@ class SojuUnderlineTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: SojuColors.cardBorder, width: 1),
-        ),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: List<Widget>.generate(tabs.length, (int index) {
@@ -162,15 +162,12 @@ class SojuUnderlineTabBar extends StatelessWidget {
           return Expanded(
             child: InkWell(
               onTap: () => onSelected(index),
+              borderRadius: BorderRadius.circular(9),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
                 decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: active ? SojuColors.brandNavy : Colors.transparent,
-                      width: 2.5,
-                    ),
-                  ),
+                  color: active ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

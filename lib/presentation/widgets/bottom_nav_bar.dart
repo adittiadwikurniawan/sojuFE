@@ -78,7 +78,6 @@ class BukuDapurBottomNavBar extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: SizedBox(
-        key: const Key('bottom_nav_content'),
         height: kBottomNavBarHeight * scale + bottomInset,
         child: Stack(
           clipBehavior: Clip.none,
@@ -113,6 +112,7 @@ class BukuDapurBottomNavBar extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.only(bottom: bottomInset),
                     child: Row(
+                      key: const Key('bottom_nav_content'),
                       children: <Widget>[
                         _slot(BottomNavTab.home, scale),
                         _slot(BottomNavTab.analytics, scale),
@@ -173,18 +173,6 @@ class _BottomNavItem extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: <Widget>[
-            if (active)
-              Positioned(
-                top: 0,
-                child: Container(
-                  width: 30 * scale,
-                  height: 3 * scale,
-                  decoration: BoxDecoration(
-                    color: SojuColors.brandNavy,
-                    borderRadius: BorderRadius.circular(17.45 * scale),
-                  ),
-                ),
-              ),
             Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -398,18 +386,6 @@ class _AdminBottomNavItem extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: <Widget>[
-            if (active)
-              Positioned(
-                top: 0,
-                child: Container(
-                  width: 28 * scale,
-                  height: 3 * scale,
-                  decoration: BoxDecoration(
-                    color: SojuColors.primary,
-                    borderRadius: BorderRadius.circular(17.45 * scale),
-                  ),
-                ),
-              ),
             Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,

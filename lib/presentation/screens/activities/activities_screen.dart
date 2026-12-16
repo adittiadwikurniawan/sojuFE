@@ -341,7 +341,7 @@ class _ActivityList extends StatelessWidget {
           ActivityTile(
             scale: scale,
             data: activities[i],
-            showDetailAction: true,
+            showDetailAction: onActivityTap != null,
             onDetail: () => onActivityTap != null
                 ? onActivityTap!(activities[i])
                 : showActivityDetailSheet(context, activities[i]),

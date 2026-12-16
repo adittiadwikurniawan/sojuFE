@@ -22,7 +22,9 @@ import '../../presentation/providers/storefront/customer_catalog_controller.dart
 import '../../presentation/providers/customer/customer_checkout_controller.dart';
 import '../../presentation/providers/customer/customer_orders_controller.dart';
 import '../../presentation/providers/customer/customer_profile_controller.dart';
+import '../../presentation/models/activity_view_data.dart';
 import '../../presentation/screens/activities/activities_screen.dart';
+import '../../presentation/widgets/activity_tile.dart';
 import '../../presentation/screens/admin_cms/admin_cms_screen.dart';
 import '../../presentation/screens/admin_crm/admin_crm_screen.dart';
 import '../../presentation/screens/admin_orders/admin_orders_screen.dart';
@@ -811,6 +813,8 @@ abstract final class AppRouter {
             loader: DataProviders.hasApiClient
                 ? DataProviders.fetchLiveActivities
                 : null,
+            onActivityTap: (ActivityData item) =>
+                showActivityDetailSheet(context, item),
             onBack: () => _popOrDashboard(context),
           ),
         ),

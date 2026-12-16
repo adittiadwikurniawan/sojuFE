@@ -97,7 +97,7 @@ class ProfileRemoteDataSource implements ProfileDataSource {
     } else {
       final String? imageData = draft.imageUrl?.trim();
       if (imageData == null || imageData.isEmpty) {
-        throw const ValidationFailure('Pilih foto terlebih dahulu.');
+        throw const EnvelopeFailure(message: 'Pilih foto terlebih dahulu.');
       }
       body = await _send(
         _apiClient.post(

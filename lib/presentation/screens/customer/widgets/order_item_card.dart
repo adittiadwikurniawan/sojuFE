@@ -82,6 +82,35 @@ void showDigitalReceiptSheet(BuildContext context, CustomerOrder order) {
                   _PaymentStatusPill(order: order),
                 ],
               ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Text(
+                  switch (order.status) {
+                    CustomerOrderStatus.menungguKonfirmasi =>
+                      order.paymentStatus == CustomerPaymentStatus.pending
+                          ? 'Menunggu pembayaran diselesaikan. Setelah lunas, dapur akan segera memproses pesanan.'
+                          : 'Pembayaran sudah diterima dan sedang menunggu konfirmasi dapur.',
+                    CustomerOrderStatus.diproses =>
+                      'Pesanan sedang disiapkan oleh dapur SOJU.',
+                    CustomerOrderStatus.selesai =>
+                      'Pesanan telah selesai. Terima kasih telah berbelanja di SOJU!',
+                    CustomerOrderStatus.dibatalkan =>
+                      'Pesanan ini dibatalkan.',
+                  },
+                  style: const TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 12,
+                    height: 1.4,
+                    color: SojuColors.inkMuted,
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
               const Divider(height: 1, color: SojuColors.hairline),
               const SizedBox(height: 12),
@@ -157,9 +186,9 @@ void showDigitalReceiptSheet(BuildContext context, CustomerOrder order) {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  const Text(
-                    'Total Dibayar',
-                    style: TextStyle(
+                  Text(
+                    order.isPaid ? 'Total Dibayar' : 'Total Tagihan',
+                    style: const TextStyle(
                       fontFamily: AppTypography.family,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

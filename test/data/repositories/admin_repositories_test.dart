@@ -161,8 +161,12 @@ void main() {
       expect(summary.cashBalance, 1500000);
       expect(summary.newOrdersCount, 5);
       expect(summary.revenueSummary, isNotNull);
-      expect(summary.recentActivities.length, 1);
-      expect(summary.recentActivities.first.name, 'Penjualan Sosis Solo');
+      expect(summary.recentActivities.length, 2);
+      expect(
+        summary.recentActivities.any((a) => a.name == 'Penjualan Sosis Solo'),
+        isTrue,
+      );
+      expect(summary.recentActivities.any((a) => a.isAudit), isTrue);
     });
 
     test('TransactionRepositoryImpl maps transaction entity with income type', () async {
