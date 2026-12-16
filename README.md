@@ -1,202 +1,76 @@
-# Buku Dapur (Soju) — Flutter Mobile
+# SOJU FnB — Mobile App (`v3.5.0`)
 
-Aplikasi mobile internal untuk Admin Utama & Co-Operator. Repo ini berisi hasil
-slicing UI Figma dan alur data Phase A (mock) dengan clean architecture.
+Aplikasi mobile **Flutter (Android & iOS)** untuk ekosistem **SOJU FnB**, melayani peran **Customer**, **Admin**, dan **Super Admin** dengan arsitektur Clean 5-Layer (`presentation → domain ← data`) dan terhubung langsung ke Backend API produksi (`https://1backend-kakdea-fnb.onrender.com/api/v1`).
 
-## Fitur yang sudah ada
+---
 
-- Splash, onboarding, login, daftar, dan lupa password
-- Dashboard dan bottom navigation
-- Analytics dengan filter tanggal dan ekspor Excel (mock)
-- Chatbot Soju (mock)
-- Audit log dan manajemen stok (baca-saja, mock)
-- Profil dan menu akun (mock)
-- Tabel Bebas — modal **Buat Kategori Baru** (mock create)
-- Date picker / filter tanggal bersama
+## Fitur Utama
 
-## Prasyarat
+- **Customer Storefront:** Katalog menu aktif dengan paginasi rapi, Hero Carousel CMS & Flash Sale, badge promo dan grosir (`promo.badgeLabel` & `grosirHint`), keranjang belanja, kode voucher, checkout Midtrans Snap (`Idempotency-Key`), serta struk pesanan real-time.
+- **Autentikasi Lancar:** Registrasi customer langsung masuk ke halaman utama tanpa tertahan verifikasi email, login JWT yang disimpan aman di `flutter_secure_storage` (Keychain/Keystore), serta lupa kata sandi.
+- **Dashboard Admin & Super Admin:** Ringkasan arus kas, analitik pemasukan/pengeluaran, proses pesanan + pelunasan manual fallback (Super Admin), manajemen promo/voucher, CRM 360° & broadcast WA/Email, serta Asisten AI SOJU (Hybrid RAG + konfirmasi manual draf kas).
+- **Aktivitas & Audit Stok Terpadu:** Feed aktivitas CRUD Audit & Stok yang ringkas, lengkap dengan detail aktor dan waktu WIB.
+- **Notifikasi Real-time:** Sinkronisasi badge belum dibaca yang konsisten saat polling dan pull-to-refresh.
 
-- Flutter **3.24.5 stable** (Dart **3.5.4**)
-- Android Studio + Android SDK (untuk emulator/perangkat Android)
-- Git
+---
 
-Cek versi:
+## Prasyarat & Menjalankan Lokal
+
+- Flutter **3.24.5+ stable** (Dart **3.5.4+**)
+- Android Studio + Android SDK / Xcode (untuk iOS)
 
 ```bash
-flutter --version
-flutter doctor
-```
-
-## Menjalankan aplikasi
-
-```bash
-git clone https://github.com/adittiadwikurniawan/sojuFE.git
-cd sojuFE
 flutter pub get
-flutter devices
-flutter run -d <device-id>
-```
 
-Contoh untuk Android:
-
-```bash
-flutter emulators
-flutter emulators --launch <emulator-id>
+# Jalankan langsung ke backend produksi Render (default)
 flutter run
-```
 
-Opsional di browser (port 3000 agar cocok dengan `CORS_ORIGIN` backend;
-backend development juga mengizinkan port localhost/LAN lain):
-
-```bash
+# Jalankan di Chrome (disarankan port 3000 agar cocok dengan CORS backend lokal)
 flutter run -d chrome --web-port=3000
+
+# Opsional: arahkan ke backend lokal (emulator Android: 10.0.2.2:4000, HP fisik: IP LAN)
+flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.10:4000/api/v1
 ```
 
-Fitur selain auth masih memakai mock Phase A di `lib/data/`; auth memakai
-backend REST.
+---
 
-## Menghubungkan backend auth
-
-Login email/password, daftar, dan login Google sudah memakai REST API backend
-Dea. Backend tetap repo terpisah.
-
-1. Jalankan backend (repo `-1Backend-kakdea-FnB`):
-
-   ```bash
-   npm install
-   npx prisma generate
-   npm run dev
-   ```
-
-   Pastikan `.env` backend berisi `DATABASE_URL`, `JWT_SECRET`, dan
-   `GOOGLE_CLIENT_ID` (OAuth Web Client ID).
-
-2. Jalankan Flutter:
-
-   ```bash
-   # Android memakai backend Render sebagai default
-   flutter run
-
-   # iOS simulator / desktop lokal
-   flutter run -d "iPhone 15"
-
-   # Web (disarankan port 3000)
-   flutter run -d chrome --web-port=3000
-
-   # Opsional: arahkan ke backend lokal saat pengembangan di jaringan LAN
-   flutter run -d <device-id> \\
-     --dart-define=API_BASE_URL=http://192.168.1.10:4000/api/v1
-   ```
-
-   Aplikasi mobile menggunakan URL backend saja; secret database, JWT,
-   Midtrans, email, AI, dan object storage tetap berada di server. Untuk
-   Android emulator, backend lokal dapat diakses melalui `10.0.2.2:4000`;
-   untuk perangkat fisik gunakan alamat IP LAN komputer, bukan `localhost`.
-
-   Untuk macOS, sandbox aplikasi sudah diberi izin
-   `com.apple.security.network.client` dan `keychain-access-groups`. Tanpa
-   keduanya, login bisa gagal walau backend dan URL API sudah benar.
-
-3. Login Google (opsional, butuh Google Cloud Console):
-
-   ```bash
-   flutter run \
-     --dart-define=GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
-     --dart-define=GOOGLE_IOS_CLIENT_ID=<ios-client-id>.apps.googleusercontent.com
-   ```
-
-   - Android: daftarkan package `com.soju.soju_fe` + SHA-1 debug ke Google
-     Cloud Console. SHA-1 debug bisa dilihat dengan:
-     ```bash
-     keytool -list -v -keystore ~/.android/debug.keystore \
-       -alias androiddebugkey -storepass android -keypass android
-     ```
-   - iOS: tambahkan reversed iOS Client ID ke `CFBundleURLSchemes` di
-     `ios/Runner/Info.plist`. Bentuknya seperti
-     `com.googleusercontent.apps.1234567890-abcdef`.
-   - Web: tambahkan authorized JavaScript origin `http://localhost:3000` pada
-     OAuth Web Client ID.
-   - Backend: isi `GOOGLE_CLIENT_ID` dengan Web Client ID yang sama.
-
-Tanpa konfigurasi Google, tombol Google menampilkan pesan bahwa login Google
-belum dikonfigurasi. Token JWT disimpan di secure storage (Keychain/Keystore),
-bukan SharedPreferences.
-
-Lupa password memanggil `POST /auth/forgot-password`. Tautan di email memakai
-`RESET_PASSWORD_URL` di backend (default
-`http://localhost:3000/reset-password`); halaman reset password web belum
-termasuk di repo Flutter ini.
-
-Untuk perangkat iOS fisik yang memakai HTTP LAN:
-
-- `Info.plist` sudah mengaktifkan `NSAllowsLocalNetworking` dan
-  `NSLocalNetworkUsageDescription`.
-- Disarankan memakai hostname `.local` komputer, misalnya
-  `http://MacBook-Pro.local:4000/api/v1`.
-- iOS 17+ memblokir HTTP ke alamat IP secara default. Jika memakai IP, tambahkan
-  IP tersebut ke `NSExceptionDomains` dengan
-  `NSExceptionAllowsInsecureHTTPLoads = true`, atau gunakan HTTPS.
-- Android sudah diizinkan HTTP hanya untuk `10.0.2.2`, `localhost`, dan
-  `127.0.0.1` lewat `network_security_config.xml`; perangkat Android fisik
-  sebaiknya memakai HTTPS atau konfigurasi network security debug.
-
-Akun seed backend: `admin@bukudapur.com` / `password123`.
-
-## Menjalankan pemeriksaan
+## Build Release APK (Produksi)
 
 ```bash
-dart format .
+flutter build apk --release --dart-define=API_BASE_URL=https://1backend-kakdea-fnb.onrender.com/api/v1
+```
+
+Hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
+## Pemeriksaan Kualitas
+
+```bash
 flutter analyze
 flutter test
 ```
 
-Untuk menjalankan test tertentu:
+---
 
-```bash
-flutter test test/presentation/screens/free_tables/free_table_category_screen_test.dart
-```
-
-## Struktur singkat
+## Arsitektur & Struktur Singkat
 
 ```text
 lib/
-├── app/            # app, config, DI, routes, error handling
-├── core/           # common, errors, services, themes, utilities
-├── data/           # datasources (mock/remote), models, repositories
-├── domain/         # entities, failures, repositories, usecases
-├── presentation/   # providers, screens, widgets
+├── app/            # Konfigurasi API, DI, & routing
+├── core/           # Error handling, services, tema, & utilitas WIB
+├── data/           # Datasources (remote/mock), models, & repositories
+├── domain/         # Entities, failures, repository interfaces, & usecases
+├── presentation/   # Providers/controllers, screens, & reusable widgets
 └── main.dart
-test/               # mirror struktur lib/
-assets/
-├── fonts/          # Plus Jakarta Sans & Inter
-└── images/         # aset hasil slicing Figma
+test/               # Unit & widget tests (427 test)
 ```
 
-Arah dependency: `presentation → domain ← data`. Domain tidak boleh bergantung
-pada Flutter UI.
+---
 
-## Catatan Phase A (mock)
+## Dokumentasi Rilis & Lisensi
 
-- Datasource mock dan remote dipilih di `lib/data/data_providers.dart`.
-- Form **Buat Kategori Baru** hanya mengembalikan draft yang dikirim; belum ada
-  kontrak API final. Saat endpoint tersedia, ganti mock dengan implementasi REST
-  di layer `data` tanpa mengubah presentation.
-- Route `/free-tables/create` sudah tersedia, tetapi belum dipasang entry point
-  dari halaman lain.
-- Beberapa aksi (chatbot, ekspor, profil) masih berupa UI/mock.
-
-## Troubleshooting
-
-- **`flutter pub get` gagal** — pastikan Flutter 3.24.5 dan Dart 3.5.4.
-- **Font tidak muncul** — jalankan `flutter pub get`, lalu restart aplikasi
-  (hot reload tidak memuat font baru).
-- **Android license** — jalankan `flutter doctor --android-licenses`.
-- **Build kotor** — `flutter clean && flutter pub get`.
-
-## Konvensi commit
-
-- `feat(scope): ...` untuk fitur baru
-- `fix(scope): ...` untuk perbaikan
-- `test(scope): ...` untuk test
-- `docs: ...` untuk dokumentasi
-- `refactor(scope): ...` untuk perubahan struktur tanpa mengubah perilaku
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — Penjelasan arsitektur 5-layer & konvensi kode
+- [CHANGELOG.md](./CHANGELOG.md) — Riwayat perubahan versi
+- [RELEASE_NOTES.md](./RELEASE_NOTES.md) — Catatan rilis `v3.5.0`
+- [LICENSE](./LICENSE) — Lisensi MIT
