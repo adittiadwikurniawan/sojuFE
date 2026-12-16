@@ -4,6 +4,7 @@
 // `/api/customer/auth/masuk`, `/api/customer/auth/daftar`, dan
 // `/api/customer/profil`.
 
+import '../../../app/config/app_config.dart';
 import '../../../domain/entities/auth_session_entity.dart';
 
 /// DTO user autentikasi lintas peran (Admin/Super Admin dan Pelanggan).
@@ -54,9 +55,10 @@ class AuthUserModel {
     final String? rawRole = _asString(json['peran'] ?? json['role']);
     final String? phone = _asString(json['noTelepon'] ?? json['no_telepon']);
     final String? address = _asString(json['alamat']);
-    final String? avatarUrl = _asString(
+    final String? rawAvatarUrl = _asString(
       json['fotoProfilUrl'] ?? json['foto_profil_url'] ?? json['foto_profil'],
     );
+    final String? avatarUrl = _resolveAvatarUrl(rawAvatarUrl);
     final bool hasCustomerFields = json.containsKey('noTelepon') ||
         json.containsKey('no_telepon') ||
         json.containsKey('alamat') ||
@@ -98,6 +100,18 @@ class AuthUserModel {
       emailVerifiedAt: emailVerifiedAt,
       promotionAllowed: promotionAllowed,
     );
+  }
+
+  static String? _resolveAvatarUrl(String? raw) {
+    if (raw == null) return null;
+    final String clean = raw.trim();
+    if (clean.isEmpty) return null;
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+    final String origin = AppConfig.apiOrigin.trim().replaceAll(RegExp(r'/+$'), '');
+    if (origin.isEmpty) return clean;
+    return clean.startsWith('/') ? '$origin$clean' : '$origin/$clean';
   }
 
   AuthUser toEntity() {

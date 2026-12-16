@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../app/config/app_config.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/services/api_client/api_client.dart';
 import '../../../core/services/api_client/api_response.dart';
@@ -39,7 +40,21 @@ class ProfileRemoteDataSource implements ProfileDataSource {
     };
   }
 
+  static String? _resolveAvatarUrl(Object? raw) {
+    final String? clean = raw?.toString().trim();
+    if (clean == null || clean.isEmpty) return null;
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+    final String origin = AppConfig.apiOrigin.trim().replaceAll(RegExp(r'/+$'), '');
+    if (origin.isEmpty) return clean;
+    return clean.startsWith('/') ? '$origin$clean' : '$origin/$clean';
+  }
+
   Map<String, Object?> _normalizeUserMap(Map<Object?, Object?> data) {
+    final String? resolvedAvatar = _resolveAvatarUrl(
+      data['fotoProfilUrl'] ?? data['foto_profil_url'] ?? data['foto_profil'],
+    );
     return <String, Object?>{
       'id': data['id']?.toString(),
       'nama': data['nama']?.toString() ?? data['name']?.toString(),
@@ -49,7 +64,7 @@ class ProfileRemoteDataSource implements ProfileDataSource {
       'role': _roleLabel(data['peran'] ?? data['role']),
       if (data['foto_profil_asset'] != null)
         'foto_profil_asset': data['foto_profil_asset'],
-      if (data['fotoProfilUrl'] != null) 'foto_profil': data['fotoProfilUrl'],
+      if (resolvedAvatar != null) 'foto_profil': resolvedAvatar,
     };
   }
 
