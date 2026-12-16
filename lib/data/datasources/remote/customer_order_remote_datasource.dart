@@ -16,11 +16,18 @@ class CustomerOrderRemoteDataSource implements CustomerOrderDataSource {
   final ApiClient _apiClient;
 
   @override
-  Future<Map<String, Object?>> checkout(Map<String, Object?> payload) {
+  Future<Map<String, Object?>> checkout(
+    Map<String, Object?> payload, {
+    String? idempotencyKey,
+  }) {
+    final String? cleanKey = idempotencyKey?.trim();
     return _map(
       _apiClient.post(
         '/api/customer/checkout',
         body: payload,
+        headers: (cleanKey != null && cleanKey.isNotEmpty)
+            ? <String, String>{'Idempotency-Key': cleanKey}
+            : null,
       ),
     );
   }

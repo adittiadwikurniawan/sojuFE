@@ -10,6 +10,7 @@ abstract class CustomerOrderRepository {
   Future<Result<CustomerOrder>> checkout({
     required String address,
     String? voucherCode,
+    String? idempotencyKey,
   });
 
   /// Mengambil daftar riwayat pesanan pelanggan aktif.

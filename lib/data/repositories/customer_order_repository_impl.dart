@@ -18,6 +18,7 @@ class CustomerOrderRepositoryImpl implements CustomerOrderRepository {
   Future<Result<CustomerOrder>> checkout({
     required String address,
     String? voucherCode,
+    String? idempotencyKey,
   }) async {
     try {
       final String cleanVoucher = (voucherCode ?? '').trim().toUpperCase();
@@ -27,6 +28,7 @@ class CustomerOrderRepositoryImpl implements CustomerOrderRepository {
           if (cleanVoucher.isNotEmpty) 'voucherKode': cleanVoucher,
           'clientSource': 'mobile',
         },
+        idempotencyKey: idempotencyKey,
       );
       final Object? raw = response['data'];
       if (raw is! Map<String, Object?>) {

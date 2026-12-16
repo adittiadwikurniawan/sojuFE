@@ -2,6 +2,8 @@
 //
 // Controller alur checkout pelanggan SOJU (TASK-025 + Tahap 3 Promo & Voucher).
 
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/common/result.dart';
@@ -38,6 +40,7 @@ class CustomerCheckoutController extends ChangeNotifier {
   String? _addressError;
   String _voucherCode = '';
   CustomerCheckoutPricingPreview? _pricingPreview;
+  String? _pendingIdempotencyKey;
 
   bool get isLoading => _isLoading;
   bool get isPreviewLoading => _isPreviewLoading;
@@ -51,6 +54,7 @@ class CustomerCheckoutController extends ChangeNotifier {
 
   void setDeliveryAddress(String address) {
     _deliveryAddress = address;
+    _pendingIdempotencyKey = null;
     if (_addressError != null && address.trim().isNotEmpty) {
       _addressError = null;
     }
@@ -99,12 +103,14 @@ class CustomerCheckoutController extends ChangeNotifier {
   }) async {
     final String clean = rawCode.trim().toUpperCase();
     _voucherCode = clean;
+    _pendingIdempotencyKey = null;
     _errorMessage = null;
     await loadPricingPreview(items: items, voucherCodeOverride: clean);
   }
 
   Future<void> clearVoucher({required List<CartItem> items}) async {
     _voucherCode = '';
+    _pendingIdempotencyKey = null;
     _errorMessage = null;
     await loadPricingPreview(items: items, voucherCodeOverride: '');
   }
@@ -135,14 +141,19 @@ class CustomerCheckoutController extends ChangeNotifier {
             ? _voucherCode
             : null);
 
+    _pendingIdempotencyKey ??=
+        'mob-${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(999999)}';
+
     final Result<CustomerOrder> result = await _checkoutOrder(
       address: addressToUse,
       voucherCode: effectiveVoucher,
+      idempotencyKey: _pendingIdempotencyKey,
     );
 
     _isLoading = false;
     if (result.isSuccess && result.valueOrNull != null) {
       _order = result.valueOrNull;
+      _pendingIdempotencyKey = null;
       // Backend telah mengosongkan keranjang di database; kosongkan keranjang lokal/badge.
       cartController.reset();
       notifyListeners();
@@ -166,6 +177,7 @@ class CustomerCheckoutController extends ChangeNotifier {
     _addressError = null;
     _voucherCode = '';
     _pricingPreview = null;
+    _pendingIdempotencyKey = null;
     notifyListeners();
   }
 }

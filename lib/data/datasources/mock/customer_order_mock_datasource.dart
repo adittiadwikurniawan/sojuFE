@@ -72,7 +72,10 @@ class CustomerOrderMockDataSource implements CustomerOrderDataSource {
   final List<Map<String, Object?>> _orders;
 
   @override
-  Future<Map<String, Object?>> checkout(Map<String, Object?> payload) async {
+  Future<Map<String, Object?>> checkout(
+    Map<String, Object?> payload, {
+    String? idempotencyKey,
+  }) async {
     final String address = (payload['alamat'] as String?)?.trim() ??
         'Jl. Senopati No. 45, Jakarta Selatan';
     final int nextId = (_orders.isEmpty ? 100 : _orders.first['id'] as int) + 1;

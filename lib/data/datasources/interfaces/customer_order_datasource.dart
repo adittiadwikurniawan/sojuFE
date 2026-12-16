@@ -4,7 +4,10 @@
 
 abstract class CustomerOrderDataSource {
   /// Melakukan checkout pesanan baru (`POST /api/customer/checkout`).
-  Future<Map<String, Object?>> checkout(Map<String, Object?> payload);
+  Future<Map<String, Object?>> checkout(
+    Map<String, Object?> payload, {
+    String? idempotencyKey,
+  });
 
   /// Mengambil daftar pesanan pelanggan (`GET /api/customer/pesanan`).
   Future<Map<String, Object?>> fetchOrders();

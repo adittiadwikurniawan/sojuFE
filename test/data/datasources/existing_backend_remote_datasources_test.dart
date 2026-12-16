@@ -36,6 +36,7 @@ class _FakeApiClient implements ApiClient {
     String path, {
     Object? body,
     Map<String, String>? queryParameters,
+    Map<String, String>? headers,
     bool authenticated = true,
   }) async =>
       _record('POST', path, body, authenticated);

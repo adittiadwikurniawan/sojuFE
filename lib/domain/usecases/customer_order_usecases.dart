@@ -14,8 +14,13 @@ class CheckoutCustomerOrder {
   Future<Result<CustomerOrder>> call({
     required String address,
     String? voucherCode,
+    String? idempotencyKey,
   }) {
-    return _repository.checkout(address: address, voucherCode: voucherCode);
+    return _repository.checkout(
+      address: address,
+      voucherCode: voucherCode,
+      idempotencyKey: idempotencyKey,
+    );
   }
 }
 

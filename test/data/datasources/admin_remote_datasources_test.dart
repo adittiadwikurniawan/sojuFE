@@ -49,7 +49,7 @@ class _FakeApiClient implements ApiClient {
   }
 
   @override
-  Future<ApiResponse> post(String path, {Object? body, Map<String, String>? queryParameters, bool authenticated = true}) => throw UnimplementedError();
+  Future<ApiResponse> post(String path, {Object? body, Map<String, String>? queryParameters, Map<String, String>? headers, bool authenticated = true}) => throw UnimplementedError();
 
   @override
   Future<ApiResponse> put(String path, {Object? body, Map<String, String>? queryParameters, bool authenticated = true}) => throw UnimplementedError();

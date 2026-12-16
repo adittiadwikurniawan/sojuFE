@@ -1213,6 +1213,38 @@ abstract final class DataProviders {
   /// Client HTTP aktif untuk fitur pendataan & utilitas live (null saat mode isolated test).
   static ApiClient? get apiClient => _apiClient;
 
+  /// Fallback khusus `SUPER_ADMIN`: menandai pesanan Midtrans `PENDING` lunas manual
+  /// (`POST /api/v1/customer-orders/:id/mark-paid-manual`).
+  static Future<String?> markOrderPaidManual({
+    required int orderId,
+    String? note,
+  }) async {
+    final ApiClient? client = _apiClient;
+    if (client == null) {
+      return 'Koneksi server belum siap.';
+    }
+    try {
+      final String cleanNote = (note ?? '').trim();
+      final ApiResponse res = await client.post(
+        '/api/v1/customer-orders/$orderId/mark-paid-manual',
+        body: <String, Object?>{
+          if (cleanNote.isNotEmpty) 'catatan': cleanNote,
+        },
+      );
+      if (!res.isSuccess) {
+        final Object? msg = res.body is Map
+            ? (res.body as Map<Object?, Object?>)['message']
+            : null;
+        return msg is String && msg.isNotEmpty
+            ? msg
+            : 'Gagal menandai pelunasan manual.';
+      }
+      return null;
+    } catch (_) {
+      return 'Tidak dapat terhubung ke server untuk pelunasan manual.';
+    }
+  }
+
   /// Menyimpan catatan internal, tag CRM, & izin promo pelanggan (`PATCH /api/v1/customers/:id/crm`).
   static Future<String?> updateCustomerCrm({
     required int customerId,

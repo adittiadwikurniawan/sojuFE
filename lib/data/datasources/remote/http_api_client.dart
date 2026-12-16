@@ -162,6 +162,7 @@ class HttpApiClient implements ApiClient {
     String path, {
     Object? body,
     Map<String, String>? queryParameters,
+    Map<String, String>? headers,
     bool authenticated = true,
   }) {
     return _send(
@@ -169,6 +170,7 @@ class HttpApiClient implements ApiClient {
       path: path,
       body: body,
       queryParameters: queryParameters,
+      extraHeaders: headers,
       authenticated: authenticated,
     );
   }
@@ -226,6 +228,7 @@ class HttpApiClient implements ApiClient {
     required String path,
     Object? body,
     Map<String, String>? queryParameters,
+    Map<String, String>? extraHeaders,
     required bool authenticated,
     bool allowRefreshRetry = true,
   }) async {
@@ -233,6 +236,7 @@ class HttpApiClient implements ApiClient {
     final Map<String, String> headers = <String, String>{
       'Accept': 'application/json',
       if (body != null) 'Content-Type': 'application/json',
+      if (extraHeaders != null) ...extraHeaders,
     };
 
     if (authenticated) {
@@ -266,6 +270,7 @@ class HttpApiClient implements ApiClient {
             path: path,
             body: body,
             queryParameters: queryParameters,
+            extraHeaders: extraHeaders,
             authenticated: authenticated,
             allowRefreshRetry: false,
           );

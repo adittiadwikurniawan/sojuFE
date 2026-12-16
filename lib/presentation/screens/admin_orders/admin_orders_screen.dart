@@ -25,12 +25,14 @@ class AdminOrdersScreen extends StatefulWidget {
     this.onBack,
     this.onMenuTap,
     this.onNotificationTap,
+    this.onMarkPaidManual,
   });
 
   final AdminOrdersController Function() controllerFactory;
   final VoidCallback? onBack;
   final VoidCallback? onMenuTap;
   final VoidCallback? onNotificationTap;
+  final Future<String?> Function(int orderId, {String? note})? onMarkPaidManual;
 
   @override
   State<AdminOrdersScreen> createState() => _AdminOrdersScreenState();
@@ -284,6 +286,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             scale: scale,
             order: order,
             isUpdating: state.isUpdating(order.id),
+            onMarkPaidManual: (widget.onMarkPaidManual != null &&
+                    !order.isPaid &&
+                    order.status != CustomerOrderStatus.dibatalkan)
+                ? () => _confirmMarkPaidManual(context, order, state)
+                : null,
             onStatusChange: (CustomerOrderStatus newStatus) async {
               final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
               if (newStatus == CustomerOrderStatus.selesai && !order.isPaid) {
@@ -321,6 +328,84 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       ),
     );
   }
+
+  Future<void> _confirmMarkPaidManual(
+    BuildContext context,
+    CustomerOrder order,
+    AdminOrdersState state,
+  ) async {
+    final TextEditingController noteController = TextEditingController();
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Konfirmasi Pelunasan Manual'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Tandai pesanan #${order.code} sebagai LUNAS secara manual? Gunakan hanya jika pembayaran sudah diverifikasi masuk di luar webhook otomatis.',
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteController,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan (opsional)',
+                  hintText: 'Contoh: Sudah cek mutasi Midtrans / QRIS',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 2,
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: SojuColors.amberInk,
+              ),
+              child: const Text('Tandai Lunas'),
+            ),
+          ],
+        );
+      },
+    );
+    final String note = noteController.text.trim();
+    noteController.dispose();
+
+    if (confirmed != true || !mounted) return;
+    final String? err = await widget.onMarkPaidManual!(order.id, note: note);
+    if (!mounted) return;
+    if (err != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: SojuColors.expense,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } else {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Pesanan #${order.code} berhasil ditandai Lunas Manual.'),
+            backgroundColor: SojuColors.brandEmerald,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      await _controller.load(status: state.filterStatus, sync: true);
+    }
+  }
 }
 
 class _AdminOrderCard extends StatelessWidget {
@@ -329,12 +414,14 @@ class _AdminOrderCard extends StatelessWidget {
     required this.order,
     required this.isUpdating,
     required this.onStatusChange,
+    this.onMarkPaidManual,
   });
 
   final double scale;
   final CustomerOrder order;
   final bool isUpdating;
   final ValueChanged<CustomerOrderStatus> onStatusChange;
+  final VoidCallback? onMarkPaidManual;
 
   @override
   Widget build(BuildContext context) {
@@ -611,6 +698,34 @@ class _AdminOrderCard extends StatelessWidget {
                   ),
                 ],
               ],
+            ),
+            SizedBox(height: 8 * scale),
+          ],
+          if (onMarkPaidManual != null) ...<Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: Key('order_mark_paid_manual_${order.id}'),
+                onPressed: isUpdating ? null : onMarkPaidManual,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SojuColors.amberInk,
+                  side: const BorderSide(color: Color(0xFFFCD34D)),
+                  backgroundColor: SojuColors.amberSoft,
+                  padding: EdgeInsets.symmetric(vertical: 10 * scale),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10 * scale),
+                  ),
+                ),
+                icon: Icon(CupertinoIcons.checkmark_shield_fill, size: 15 * scale),
+                label: Text(
+                  'Lunas Manual (Super Admin)',
+                  style: TextStyle(
+                    fontFamily: AppTypography.family,
+                    fontSize: 12 * scale,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ),
             SizedBox(height: 8 * scale),
           ],

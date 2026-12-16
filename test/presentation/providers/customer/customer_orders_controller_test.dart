@@ -16,6 +16,7 @@ class _FakeOrderRepo implements CustomerOrderRepository {
   Future<Result<CustomerOrder>> checkout({
     required String address,
     String? voucherCode,
+    String? idempotencyKey,
   }) =>
       throw UnimplementedError();
 

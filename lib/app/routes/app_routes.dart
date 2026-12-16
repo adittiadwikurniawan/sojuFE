@@ -678,10 +678,22 @@ abstract final class AppRouter {
         GoRoute(
           path: AppRoutes.adminOrders,
           builder: (BuildContext context, GoRouterState state) =>
-              AdminOrdersScreen(
-            controllerFactory: DataProviders.createAdminOrdersController,
-            onBack: () => _popOrDashboard(context),
-            onNotificationTap: () => context.push(AppRoutes.notifications),
+              _AuthUserBuilder(
+            controller: authController,
+            builder: (BuildContext context, AuthUser? user) =>
+                AdminOrdersScreen(
+              controllerFactory: DataProviders.createAdminOrdersController,
+              onMarkPaidManual: (user?.role.isSuperAdmin == true &&
+                      DataProviders.hasApiClient)
+                  ? (int id, {String? note}) =>
+                      DataProviders.markOrderPaidManual(
+                        orderId: id,
+                        note: note,
+                      )
+                  : null,
+              onBack: () => _popOrDashboard(context),
+              onNotificationTap: () => context.push(AppRoutes.notifications),
+            ),
           ),
         ),
         GoRoute(
@@ -690,6 +702,7 @@ abstract final class AppRouter {
             onBack: () => _popOrDashboard(context),
             onAccount: () async {
               await context.push(AppRoutes.profileAccount);
+              await authController?.refreshSession();
             },
             onSettings: () => context.push(AppRoutes.profileSettings),
             onHelp: () => context.push(AppRoutes.profileHelp),

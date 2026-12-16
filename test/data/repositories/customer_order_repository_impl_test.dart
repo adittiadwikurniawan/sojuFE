@@ -15,7 +15,10 @@ class _FakeCustomerOrderDataSource implements CustomerOrderDataSource {
   Map<String, Object?>? capturedCheckoutPayload;
 
   @override
-  Future<Map<String, Object?>> checkout(Map<String, Object?> payload) async {
+  Future<Map<String, Object?>> checkout(
+    Map<String, Object?> payload, {
+    String? idempotencyKey,
+  }) async {
     capturedCheckoutPayload = payload;
     if (errorToThrow != null) throw errorToThrow!;
     return checkoutResponse ??

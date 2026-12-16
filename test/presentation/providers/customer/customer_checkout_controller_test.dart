@@ -21,6 +21,7 @@ class _FakeOrderRepo implements CustomerOrderRepository {
   Future<Result<CustomerOrder>> checkout({
     required String address,
     String? voucherCode,
+    String? idempotencyKey,
   }) async {
     capturedAddress = address;
     capturedVoucherCode = voucherCode;
