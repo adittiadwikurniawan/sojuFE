@@ -266,7 +266,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           scale: scale,
                           topInset: topInset,
                           onBack: widget.onBack,
-                          onRefresh: controller.refresh,
                         ),
                         Expanded(
                           child: RefreshIndicator(

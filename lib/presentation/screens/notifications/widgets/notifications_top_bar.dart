@@ -16,7 +16,6 @@ class NotificationsTopBar extends StatelessWidget {
     required this.scale,
     required this.topInset,
     this.onBack,
-    this.onRefresh,
   });
 
   final double scale;
@@ -25,7 +24,6 @@ class NotificationsTopBar extends StatelessWidget {
   final double topInset;
 
   final VoidCallback? onBack;
-  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -74,26 +72,7 @@ class NotificationsTopBar extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (onRefresh != null)
-                  GestureDetector(
-                    key: const Key('notifications_refresh_btn'),
-                    onTap: onRefresh,
-                    child: Container(
-                      width: 49 * scale,
-                      height: 49 * scale,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.refresh_rounded,
-                        size: 20 * scale,
-                        color: SojuColors.primary,
-                      ),
-                    ),
-                  )
-                else
-                  SizedBox(width: 49 * scale, height: 49 * scale),
+                SizedBox(width: 49 * scale, height: 49 * scale),
               ],
             ),
             Text(
