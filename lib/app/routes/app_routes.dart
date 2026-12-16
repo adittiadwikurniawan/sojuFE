@@ -1369,14 +1369,7 @@ class _AuthRoute extends StatelessWidget {
               promotionAllowed: data.promotionAllowed,
             );
             if (success && context.mounted) {
-              final Uri target = Uri(
-                path: AppRoutes.customerVerifyEmailSent,
-                queryParameters: <String, String>{
-                  'nama': data.name.trim(),
-                  'email': data.email.trim(),
-                },
-              );
-              context.go(target.toString());
+              context.go(AppRoutes.customerHome);
             }
           },
           onForgotPasswordWithPortal: (AuthPortal portal) => context.go(

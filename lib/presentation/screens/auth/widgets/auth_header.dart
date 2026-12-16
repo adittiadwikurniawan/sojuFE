@@ -43,16 +43,7 @@ class AuthHeader extends StatelessWidget {
     final double topInset = MediaQuery.paddingOf(context).top;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            SojuColors.brandNavy.withOpacity(0.08),
-            SojuColors.canvas,
-          ],
-        ),
-      ),
+      color: SojuColors.canvas,
       padding: EdgeInsets.fromLTRB(
         20 * scale,
         topInset + 20 * scale,
