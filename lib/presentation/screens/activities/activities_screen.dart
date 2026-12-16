@@ -36,10 +36,13 @@ class ActivitiesScreen extends StatefulWidget {
   State<ActivitiesScreen> createState() => _ActivitiesScreenState();
 }
 
+enum _ActivityFilter { all, cashflow, audit }
+
 class _ActivitiesScreenState extends State<ActivitiesScreen> {
   List<ActivityData>? _loadedActivities;
   bool _loading = false;
   String? _errorMessage;
+  _ActivityFilter _filter = _ActivityFilter.all;
 
   @override
   void initState() {
@@ -74,10 +77,17 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<ActivityData> effectiveList =
+    final List<ActivityData> allActivities =
         widget.loader != null
             ? (_loadedActivities ?? const <ActivityData>[])
             : widget.activities;
+    final List<ActivityData> effectiveList = switch (_filter) {
+      _ActivityFilter.all => allActivities,
+      _ActivityFilter.cashflow =>
+        allActivities.where((ActivityData e) => !e.isAudit).toList(growable: false),
+      _ActivityFilter.audit =>
+        allActivities.where((ActivityData e) => e.isAudit).toList(growable: false),
+    };
 
     return Scaffold(
       backgroundColor: SojuColors.homeBackground,
@@ -121,6 +131,21 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                               _ListHeader(
                                 scale: scale,
                                 count: effectiveList.length,
+                              ),
+                              SizedBox(height: 10 * scale),
+                              _FilterChipsBar(
+                                scale: scale,
+                                selected: _filter,
+                                totalCount: allActivities.length,
+                                cashflowCount: allActivities
+                                    .where((ActivityData e) => !e.isAudit)
+                                    .length,
+                                auditCount: allActivities
+                                    .where((ActivityData e) => e.isAudit)
+                                    .length,
+                                onChanged: (_ActivityFilter next) {
+                                  setState(() => _filter = next);
+                                },
                               ),
                               SizedBox(height: 12 * scale),
                               if (_loading && _loadedActivities == null)
@@ -232,6 +257,69 @@ class _ListHeader extends StatelessWidget {
   }
 }
 
+class _FilterChipsBar extends StatelessWidget {
+  const _FilterChipsBar({
+    required this.scale,
+    required this.selected,
+    required this.totalCount,
+    required this.cashflowCount,
+    required this.auditCount,
+    required this.onChanged,
+  });
+
+  final double scale;
+  final _ActivityFilter selected;
+  final int totalCount;
+  final int cashflowCount;
+  final int auditCount;
+  final ValueChanged<_ActivityFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          _chip('Semua ($totalCount)', _ActivityFilter.all),
+          SizedBox(width: 8 * scale),
+          _chip('Transaksi Kas ($cashflowCount)', _ActivityFilter.cashflow),
+          SizedBox(width: 8 * scale),
+          _chip('Audit & Stok ($auditCount)', _ActivityFilter.audit),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, _ActivityFilter value) {
+    final bool isSelected = selected == value;
+    return GestureDetector(
+      onTap: () => onChanged(value),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 12 * scale,
+          vertical: 7 * scale,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected ? SojuColors.brandNavy : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: isSelected ? SojuColors.brandNavy : const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: AppTypography.family,
+            fontSize: 12 * scale,
+            fontWeight: FontWeight.w600,
+            color: isSelected ? Colors.white : SojuColors.inkMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ActivityList extends StatelessWidget {
   const _ActivityList({
     required this.scale,
@@ -245,32 +333,21 @@ class _ActivityList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Column(
       key: const Key('activities_list'),
-      padding: EdgeInsets.all(14 * scale),
-      decoration: BoxDecoration(
-        color: SojuColors.surface,
-        borderRadius: BorderRadius.circular(18 * scale),
-      ),
-      child: Column(
-        children: <Widget>[
-          for (int i = 0; i < activities.length; i++) ...<Widget>[
-            if (i > 0) ...<Widget>[
-              SizedBox(height: 8 * scale),
-              Container(height: 1, color: SojuColors.hairline),
-              SizedBox(height: 8 * scale),
-            ],
-            ActivityTile(
-              scale: scale,
-              data: activities[i],
-              showDetailAction: onActivityTap != null,
-              onDetail: onActivityTap == null
-                  ? null
-                  : () => onActivityTap!(activities[i]),
-            ),
-          ],
+      children: <Widget>[
+        for (int i = 0; i < activities.length; i++) ...<Widget>[
+          if (i > 0) SizedBox(height: 10 * scale),
+          ActivityTile(
+            scale: scale,
+            data: activities[i],
+            showDetailAction: true,
+            onDetail: () => onActivityTap != null
+                ? onActivityTap!(activities[i])
+                : showActivityDetailSheet(context, activities[i]),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

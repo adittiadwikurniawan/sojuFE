@@ -15,30 +15,58 @@ class ActivityData {
     required this.pack,
     required this.badge,
     required this.imageAsset,
+    this.isAudit = false,
+    this.actorName,
+    this.actorRole,
+    this.module,
+    this.description,
+    this.timestamp,
   });
 
-  /// Judul transaksi / catatan kas (mis. "Order Online Frozen Food").
+  /// Judul transaksi / catatan kas / aktivitas audit.
   final String name;
 
-  /// Kategori & kanal transaksi (mis. "Penjualan Online • Midtrans QRIS").
+  /// Kategori & kanal transaksi atau nama modul audit.
   final String variant;
 
   /// Waktu atau referensi transaksi (mis. "Hari ini, 10:15 WIB").
   final String sku;
 
-  /// Nominal mutasi kas (mis. "+Rp 85.000" atau "-Rp 120.000").
+  /// Nominal mutasi kas (mis. "+Rp 85.000") atau label aksi audit.
   final String pack;
 
-  /// Jenis arus kas: "Pemasukan" atau "Pengeluaran".
+  /// Jenis arus kas: "Pemasukan" / "Pengeluaran", atau aksi audit ("Tambah", "Ubah", "Hapus", "Audit").
   final String badge;
 
   /// Asset opsional (kosong karena menggunakan ikon arus kas modern).
   final String imageAsset;
 
+  /// Menandai apakah item berasal dari log Audit & Stok.
+  final bool isAudit;
+
+  /// Nama admin/super admin yang melakukan aksi (untuk log audit).
+  final String? actorName;
+
+  /// Peran pengelola (mis. "Super Admin", "Admin").
+  final String? actorRole;
+
+  /// Nama modul sistem pada log audit (mis. "PRODUK", "STOK").
+  final String? module;
+
+  /// Keterangan lengkap untuk lembar detail.
+  final String? description;
+
+  /// Timestamp untuk pengurutan gabungan.
+  final DateTime? timestamp;
+
   /// Menentukan apakah transaksi ini berupa pengeluaran / kas keluar.
   bool get isExpense {
+    if (isAudit) return false;
     final String lower = badge.toLowerCase();
-    return lower.contains('keluar') || lower.contains('beban');
+    return lower.contains('pengeluaran') ||
+        lower.contains('keluar') ||
+        lower.contains('beban') ||
+        pack.trim().startsWith('-');
   }
 }
 

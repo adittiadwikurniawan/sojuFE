@@ -262,47 +262,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ),
-                SizedBox(height: 10 * scale),
-                // Aksi Cepat Admin & Super Admin (sesuai desain HTML)
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16 * scale),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _QuickShortcutTile(
-                          scale: scale,
-                          icon: Icons.bar_chart_rounded,
-                          label: 'Data Kas',
-                          color: SojuColors.brandNavy,
-                          bg: SojuColors.blueSoft,
-                          onTap: widget.onAnalyticsTap,
-                        ),
-                      ),
-                      SizedBox(width: 8 * scale),
-                      Expanded(
-                        child: _QuickShortcutTile(
-                          scale: scale,
-                          icon: Icons.notifications_active_outlined,
-                          label: 'Notifikasi',
-                          color: SojuColors.amberInk,
-                          bg: SojuColors.amberSoft,
-                          onTap: widget.onNotificationTap,
-                        ),
-                      ),
-                      SizedBox(width: 8 * scale),
-                      Expanded(
-                        child: _QuickShortcutTile(
-                          scale: scale,
-                          icon: Icons.history_rounded,
-                          label: 'Riwayat',
-                          color: SojuColors.brandEmerald,
-                          bg: SojuColors.incomeSoft,
-                          onTap: widget.onSeeAllActivities,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 SizedBox(height: 14 * scale),
                 _buildMetrics(scale, effectiveData),
                 SizedBox(height: 32 * scale),
@@ -542,23 +501,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final List<Widget> children = <Widget>[];
     for (int i = 0; i < data.activities.length; i++) {
       if (i > 0) {
-        children.add(SizedBox(height: 8 * scale));
-        children.add(
-          Container(
-            height: 1,
-            color: const Color(0xCCC1C1C1),
-          ),
-        );
-        children.add(SizedBox(height: 8 * scale));
+        children.add(SizedBox(height: 10 * scale));
       }
       final DashboardActivityData activity = data.activities[i];
       children.add(
         ActivityTile(
           scale: scale,
           data: activity,
-          onDetail: widget.onActivityDetail == null
-              ? null
-              : () => widget.onActivityDetail!(activity),
+          onDetail: () => widget.onActivityDetail != null
+              ? widget.onActivityDetail!(activity)
+              : showActivityDetailSheet(context, activity),
         ),
       );
     }
@@ -566,74 +518,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16 * scale),
       child: Column(children: children),
-    );
-  }
-}
-
-class _QuickShortcutTile extends StatelessWidget {
-  const _QuickShortcutTile({
-    required this.scale,
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.bg,
-    this.onTap,
-  });
-
-  final double scale;
-  final IconData icon;
-  final String label;
-  final Color color;
-  final Color bg;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: SojuColors.surface,
-      borderRadius: BorderRadius.circular(14 * scale),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14 * scale),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: 8 * scale,
-            vertical: 9 * scale,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14 * scale),
-            border: Border.all(color: SojuColors.cardBorder),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Container(
-                width: 26 * scale,
-                height: 26 * scale,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(8 * scale),
-                ),
-                child: Icon(icon, size: 15 * scale, color: color),
-              ),
-              SizedBox(width: 6 * scale),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 11.5 * scale,
-                    fontWeight: FontWeight.w700,
-                    color: SojuColors.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

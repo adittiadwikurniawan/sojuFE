@@ -24,6 +24,20 @@ int _asInt(Object? value, [int fallback = 0]) {
   return fallback;
 }
 
+String _friendlyModuleLabel(String modul) {
+  return switch (modul.toUpperCase()) {
+    'PRODUK' => 'Menu & Produk',
+    'STOK' => 'Stok Barang',
+    'TRANSAKSI' => 'Transaksi Kas',
+    'PESANAN' => 'Pesanan Pelanggan',
+    'PROMO' || 'VOUCHER' => 'Promo & Voucher',
+    'CMS' => 'Konten CMS',
+    'PENGGUNA' || 'AUTH' => 'Pengguna & Akun',
+    'PELANGGAN' || 'CRM' => 'Pelanggan & CRM',
+    _ => modul.isEmpty ? 'Sistem' : modul,
+  };
+}
+
 class DashboardRepositoryImpl implements DashboardRepository {
   const DashboardRepositoryImpl(this._dataSource);
 
@@ -118,6 +132,8 @@ class DashboardRepositoryImpl implements DashboardRepository {
                       ),
                       badge: isExpense ? 'Pengeluaran' : 'Pemasukan',
                       imageAsset: '',
+                      description: displayTitle,
+                      timestamp: parsedDate,
                     ),
                   );
                 }
@@ -180,12 +196,80 @@ class DashboardRepositoryImpl implements DashboardRepository {
         // Biarkan controller membangun kerangka grafik default Rp 0 / saldo kas.
       }
 
-      // Gunakan transaksi kas riil terbaru (terbalik agar terbaru di atas)
-      // sehingga bagian Aktivitas menampilkan nominal uang masuk/keluar, bukan
-      // log audit sistem mentah seperti "TAMBAH / Ref: 29".
-      final List<DashboardActivityData> activities = cashflowActivities.reversed
-          .take(5)
-          .toList(growable: false);
+      final List<DashboardActivityData> auditActivities =
+          <DashboardActivityData>[];
+      try {
+        final List<Map<String, Object?>> rawAudits =
+            await _dataSource.fetchRecentActivities(limit: 8);
+        for (final Map<String, Object?> entry in rawAudits) {
+          final String aksi =
+              (entry['aksi'] ?? 'AUDIT').toString().trim().toUpperCase();
+          final String modul =
+              (entry['modul'] ?? 'SISTEM').toString().trim().toUpperCase();
+          final String detail = (entry['detail'] ?? '').toString().trim();
+          final DateTime? waktu = entry['waktu'] != null
+              ? DateTime.tryParse(entry['waktu'].toString())?.toLocal()
+              : null;
+          final Object? pengguna = entry['pengguna'];
+          final String? actorName = pengguna is Map
+              ? pengguna['nama']?.toString().trim()
+              : null;
+          final String rawRole = pengguna is Map
+              ? (pengguna['peran'] ?? '').toString().trim().toUpperCase()
+              : '';
+          final String? actorRole = rawRole == 'SUPER_ADMIN'
+              ? 'Super Admin'
+              : (rawRole == 'ADMIN' ? 'Admin' : null);
+
+          final String badge = switch (aksi) {
+            'TAMBAH' || 'CREATE' => 'Tambah',
+            'UBAH' || 'UPDATE' || 'EDIT' => 'Ubah',
+            'HAPUS' || 'DELETE' => 'Hapus',
+            _ => 'Audit',
+          };
+          final String moduleLabel = _friendlyModuleLabel(modul);
+          final String title = detail.isNotEmpty
+              ? detail
+              : '$badge $moduleLabel';
+          final String timeLabel = waktu != null
+              ? '${waktu.day.toString().padLeft(2, '0')}/${waktu.month.toString().padLeft(2, '0')} ${waktu.hour.toString().padLeft(2, '0')}.${waktu.minute.toString().padLeft(2, '0')} WIB'
+              : 'Baru saja';
+
+          auditActivities.add(
+            DashboardActivityData(
+              name: title,
+              variant: 'Audit & Stok • $moduleLabel',
+              sku: timeLabel,
+              pack: badge,
+              badge: badge,
+              imageAsset: '',
+              isAudit: true,
+              actorName: actorName,
+              actorRole: actorRole,
+              module: modul,
+              description: detail.isNotEmpty ? detail : title,
+              timestamp: waktu,
+            ),
+          );
+        }
+      } catch (_) {
+        // Tetap tampilkan mutasi kas bila log audit belum tersedia.
+      }
+
+      final List<DashboardActivityData> merged = <DashboardActivityData>[
+        ...cashflowActivities.reversed,
+        ...auditActivities,
+      ]..sort((DashboardActivityData a, DashboardActivityData b) {
+          final DateTime? ta = a.timestamp;
+          final DateTime? tb = b.timestamp;
+          if (ta == null && tb == null) return 0;
+          if (ta == null) return 1;
+          if (tb == null) return -1;
+          return tb.compareTo(ta);
+        });
+
+      final List<DashboardActivityData> activities =
+          merged.take(6).toList(growable: false);
 
       return Result.success(
         DashboardSummaryEntity(
