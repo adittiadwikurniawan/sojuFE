@@ -153,6 +153,10 @@ class CatalogProduct {
 
   bool get hasVariants => variants.isNotEmpty;
   bool get hasPromoDiscount => promo != null && promo!.diskonNominal > 0;
+  bool get hasPromoBadge =>
+      promo != null && promo!.badgeLabel.trim().isNotEmpty;
+  bool get hasGrosirHint =>
+      promo != null && (promo!.grosirHint?.trim().isNotEmpty ?? false);
   int get displayPrice => hasPromoDiscount ? promo!.hargaPromo : price;
 }
 

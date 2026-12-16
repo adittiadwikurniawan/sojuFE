@@ -127,27 +127,53 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      if (promo != null && product.hasPromoDiscount) ...<Widget>[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFECACA)),
-                          ),
-                          child: Text(
-                            promo.badgeLabel,
+                      if (promo != null && product.hasPromoBadge) ...<Widget>[
+                        Builder(
+                          builder: (BuildContext context) {
+                            final bool isGrosir =
+                                promo.tipe.toUpperCase() == 'GROSIR';
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isGrosir
+                                    ? SojuColors.amberSoft
+                                    : const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isGrosir
+                                      ? const Color(0xFFFDE68A)
+                                      : const Color(0xFFFECACA),
+                                ),
+                              ),
+                              child: Text(
+                                promo.badgeLabel,
+                                style: TextStyle(
+                                  fontFamily: AppTypography.family,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isGrosir
+                                      ? SojuColors.amberInk
+                                      : const Color(0xFFDC2626),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        if (product.hasGrosirHint) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            promo.grosirHint!,
                             style: const TextStyle(
                               fontFamily: AppTypography.family,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFFDC2626),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: SojuColors.amberInk,
                             ),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 6),
                       ],
                       Text(

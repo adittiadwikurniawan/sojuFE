@@ -141,7 +141,9 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
       case _MenuFilter.semua:
         base = all;
       case _MenuFilter.promo:
-        base = all.where((CatalogProduct p) => p.hasPromoDiscount).toList();
+        base = all
+            .where((CatalogProduct p) => p.hasPromoDiscount || p.hasPromoBadge)
+            .toList();
       case _MenuFilter.unggulan:
         final List<int> featuredIds =
             _catalog.heroBanner?.featuredProductIds ?? const <int>[];
@@ -589,8 +591,9 @@ class _CustomerCatalogScreenState extends State<CustomerCatalogScreen> {
             _pickActiveFlashSales(all, _now);
         final CatalogProduct? featuredProduct =
             _pickFeaturedProduct(all, _catalog.heroBanner);
-        final int promoCount =
-            all.where((CatalogProduct p) => p.hasPromoDiscount).length;
+        final int promoCount = all
+            .where((CatalogProduct p) => p.hasPromoDiscount || p.hasPromoBadge)
+            .length;
         final List<String> categories = _extractCategories(all);
         if (_selectedCategory != 'Semua' &&
             !categories.contains(_selectedCategory)) {
@@ -1790,7 +1793,7 @@ class _MenuProductCard extends StatelessWidget {
                               ),
                             ),
                     ),
-                    if (promo != null && product.hasPromoDiscount)
+                    if (promo != null && product.hasPromoBadge)
                       Positioned(
                         top: 8,
                         left: 8,
@@ -1800,7 +1803,9 @@ class _MenuProductCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDC2626),
+                            color: promo.tipe.toUpperCase() == 'GROSIR'
+                                ? SojuColors.brandNavy
+                                : const Color(0xFFDC2626),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1846,6 +1851,20 @@ class _MenuProductCard extends StatelessWidget {
                             fontFamily: AppTypography.family,
                             fontSize: 11,
                             color: SojuColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                      if (product.hasGrosirHint) ...<Widget>[
+                        const SizedBox(height: 3),
+                        Text(
+                          promo!.grosirHint!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.family,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: SojuColors.amberInk,
                           ),
                         ),
                       ],
